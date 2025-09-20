@@ -4,19 +4,231 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@android:color/white"
     tools:context=".ui.keypad.KeypadFragment">
 
+    <!-- Phone number display -->
     <TextView
-        android:id="@+id/text_keypad"
-        android:layout_width="match_parent"
+        android:id="@+id/text_phone_number"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="8dp"
+        android:layout_marginStart="32dp"
+        android:layout_marginTop="32dp"
+        android:layout_marginEnd="32dp"
+        android:layout_marginBottom="48dp"
+        android:text=""
         android:textAlignment="center"
-        android:textSize="20sp"
-        app:layout_constraintBottom_toBottomOf="parent"
+        android:textSize="28sp"
+        android:textColor="@android:color/black"
+        android:fontFamily="monospace"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Keypad Grid -->
+    <GridLayout
+        android:id="@+id/grid_keypad"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="32dp"
+        android:layout_marginEnd="32dp"
+        android:columnCount="3"
+        android:rowCount="4"
+        android:alignmentMode="alignBounds"
+        android:useDefaultMargins="true"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/text_phone_number">
+
+        <!-- Row 1: 1, 2, 3 -->
+        <Button
+            android:id="@+id/btn_1"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:text="1"
+            android:textSize="24sp"
+            android:textColor="@android:color/black"
+            android:background="@drawable/button_keypad_background"
+            android:layout_margin="8dp" />
+
+        <Button
+            android:id="@+id/btn_2"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:text="2\nABC"
+            android:textSize="24sp"
+            android:textColor="@android:color/black"
+            android:background="@drawable/button_keypad_background"
+            android:layout_margin="8dp" />
+
+        <Button
+            android:id="@+id/btn_3"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:text="3\nDEF"
+            android:textSize="24sp"
+            android:textColor="@android:color/black"
+            android:background="@drawable/button_keypad_background"
+            android:layout_margin="8dp" />
+
+        <!-- Row 2: 4, 5, 6 -->
+        <Button
+            android:id="@+id/btn_4"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:text="4\nGHI"
+            android:textSize="24sp"
+            android:textColor="@android:color/black"
+            android:background="@drawable/button_keypad_background"
+            android:layout_margin="8dp" />
+
+        <Button
+            android:id="@+id/btn_5"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:text="5\nJKL"
+            android:textSize="24sp"
+            android:textColor="@android:color/black"
+            android:background="@drawable/button_keypad_background"
+            android:layout_margin="8dp" />
+
+        <Button
+            android:id="@+id/btn_6"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:text="6\nMNO"
+            android:textSize="24sp"
+            android:textColor="@android:color/black"
+            android:background="@drawable/button_keypad_background"
+            android:layout_margin="8dp" />
+
+        <!-- Row 3: 7, 8, 9 -->
+        <Button
+            android:id="@+id/btn_7"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:text="7\nPQRS"
+            android:textSize="24sp"
+            android:textColor="@android:color/black"
+            android:background="@drawable/button_keypad_background"
+            android:layout_margin="8dp" />
+
+        <Button
+            android:id="@+id/btn_8"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:text="8\nTUV"
+            android:textSize="24sp"
+            android:textColor="@android:color/black"
+            android:background="@drawable/button_keypad_background"
+            android:layout_margin="8dp" />
+
+        <Button
+            android:id="@+id/btn_9"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:text="9\nWXYZ"
+            android:textSize="24sp"
+            android:textColor="@android:color/black"
+            android:background="@drawable/button_keypad_background"
+            android:layout_margin="8dp" />
+
+        <!-- Row 4: *, 0, # -->
+        <Button
+            android:id="@+id/btn_star"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:text="*"
+            android:textSize="24sp"
+            android:textColor="@android:color/black"
+            android:background="@drawable/button_keypad_background"
+            android:layout_margin="8dp" />
+
+        <Button
+            android:id="@+id/btn_0"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:text="0\n+"
+            android:textSize="24sp"
+            android:textColor="@android:color/black"
+            android:background="@drawable/button_keypad_background"
+            android:layout_margin="8dp" />
+
+        <Button
+            android:id="@+id/btn_hash"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:text="#"
+            android:textSize="24sp"
+            android:textColor="@android:color/black"
+            android:background="@drawable/button_keypad_background"
+            android:layout_margin="8dp" />
+
+    </GridLayout>
+
+    <!-- Call and Delete buttons -->
+    <LinearLayout
+        android:id="@+id/layout_action_buttons"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp"
+        android:layout_marginBottom="32dp"
+        android:orientation="horizontal"
+        android:gravity="center"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/grid_keypad">
+
+        <!-- Call Button -->
+        <ImageView
+            android:id="@+id/btn_call"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/button_call_background"
+            android:src="@drawable/ic_call"
+            android:scaleType="centerInside"
+            android:padding="16dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <!-- Delete Button -->
+        <ImageView
+            android:id="@+id/btn_delete"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/button_delete_background"
+            android:src="@drawable/ic_delete"
+            android:scaleType="centerInside"
+            android:padding="12dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </LinearLayout>
+
 </androidx.constraintlayout.widget.ConstraintLayout>
