@@ -9,18 +9,23 @@ import androidx.navigation.findNavController
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
+import com.example.mycall.call.CallOutgoingManager
 import com.example.mycall.databinding.ActivityMainBinding
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private lateinit var callOutgoingManager: CallOutgoingManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // Khởi tạo CallOutgoingManager
+        callOutgoingManager = CallOutgoingManager(this)
 
         val navView: BottomNavigationView = binding.navView
 
@@ -53,11 +58,26 @@ class MainActivity : AppCompatActivity() {
                 val data = intent.data
                 if (data != null && data.scheme == "tel") {
                     val phoneNumber = data.schemeSpecificPart
-                    Toast.makeText(this, "Gọi số: $phoneNumber", Toast.LENGTH_SHORT).show()
-                    // Điều hướng đến màn hình keypad với số điện thoại
-                    navigateToKeypadWithNumber(phoneNumber)
+                    handlePhoneCall(phoneNumber)
                 }
             }
+        }
+    }
+    
+    private fun handlePhoneCall(phoneNumber: String) {
+        // Kiểm tra xem có thể thực hiện cuộc gọi không
+        if (!callOutgoingManager.canMakeCall()) {
+            val error = callOutgoingManager.getCallError()
+            Toast.makeText(this, "Không thể thực hiện cuộc gọi: $error", Toast.LENGTH_LONG).show()
+            return
+        }
+        
+        // Thực hiện cuộc gọi
+        val success = callOutgoingManager.makeOutgoingCall(phoneNumber)
+        if (success) {
+            Toast.makeText(this, "Đang gọi $phoneNumber...", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
         }
     }
 

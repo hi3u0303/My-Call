@@ -7,12 +7,16 @@ import android.content.SharedPreferences
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.example.mycall.MainActivity
 import com.example.mycall.R
 import com.example.mycall.databinding.ActivityPermissionBinding
+import com.example.mycall.debug.DefaultDialerDebugger
+import com.example.mycall.debug.DefaultDialerComprehensiveDebugger
+import com.example.mycall.ui.permission.PermissionHelper
 
 class PermissionActivity : AppCompatActivity() {
 
@@ -20,6 +24,7 @@ class PermissionActivity : AppCompatActivity() {
     private lateinit var sharedPreferences: SharedPreferences
     private val PREFS_NAME = "MyCallPrefs"
     private val KEY_PERMISSION_COMPLETED = "permission_completed"
+    
 
     // Launcher để xử lý kết quả đặt làm dialer mặc định
     private val requestRoleLauncher = registerForActivityResult(
@@ -31,7 +36,8 @@ class PermissionActivity : AppCompatActivity() {
             savePermissionCompleted()
             navigateToMain()
         } else {
-            Toast.makeText(this, "Không thể đặt làm dialer mặc định.", Toast.LENGTH_SHORT).show()
+            val errorInfo = DefaultDialerDebugger.getDetailedErrorInfo(this)
+            Toast.makeText(this, "Không thể đặt làm dialer mặc định.\n$errorInfo", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -45,7 +51,14 @@ class PermissionActivity : AppCompatActivity() {
         sharedPreferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
         setupClickListeners()
-        checkDefaultDialerStatus()
+        checkPermissionsAndDefaultDialer()
+        
+        // Debug thông tin default dialer
+        DefaultDialerDebugger.debugDefaultDialerStatus(this)
+        
+        // Comprehensive debug
+        val debugReport = DefaultDialerComprehensiveDebugger.comprehensiveDebug(this)
+        Log.d("PermissionActivity", "Comprehensive Debug Report:\n$debugReport")
     }
 
     private fun setupClickListeners() {
@@ -60,7 +73,21 @@ class PermissionActivity : AppCompatActivity() {
         }
     }
 
-    private fun checkDefaultDialerStatus() {
+    private fun checkPermissionsAndDefaultDialer() {
+        // Kiểm tra permissions trước
+        if (!PermissionHelper.hasAllRequiredPermissions(this)) {
+            Toast.makeText(this, "Cần cấp quyền để sử dụng ứng dụng", Toast.LENGTH_SHORT).show()
+            PermissionHelper.requestRequiredPermissions(this, REQUEST_PERMISSIONS_CODE)
+            return
+        }
+        
+        // Kiểm tra notification permission
+        if (!PermissionHelper.hasNotificationPermission(this)) {
+            PermissionHelper.requestNotificationPermissions(this, REQUEST_NOTIFICATION_PERMISSIONS_CODE)
+            return
+        }
+        
+        // Kiểm tra default dialer status
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val roleManager = getSystemService(RoleManager::class.java)
             if (roleManager.isRoleAvailable(RoleManager.ROLE_DIALER) && roleManager.isRoleHeld(RoleManager.ROLE_DIALER)) {
@@ -105,7 +132,40 @@ class PermissionActivity : AppCompatActivity() {
             .apply()
     }
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        
+        when (requestCode) {
+            REQUEST_PERMISSIONS_CODE -> {
+                if (PermissionHelper.isPermissionGranted(grantResults)) {
+                    Toast.makeText(this, "Đã cấp quyền thành công!", Toast.LENGTH_SHORT).show()
+                    // Tiếp tục kiểm tra default dialer
+                    checkPermissionsAndDefaultDialer()
+                } else {
+                    val errorInfo = PermissionHelper.getPermissionErrorInfo(this)
+                    Toast.makeText(this, "Cần cấp quyền để sử dụng ứng dụng:\n$errorInfo", Toast.LENGTH_LONG).show()
+                }
+            }
+            REQUEST_NOTIFICATION_PERMISSIONS_CODE -> {
+                if (PermissionHelper.isPermissionGranted(grantResults)) {
+                    Toast.makeText(this, "Đã cấp quyền thông báo!", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Không có quyền thông báo, một số tính năng có thể không hoạt động", Toast.LENGTH_LONG).show()
+                }
+                // Tiếp tục kiểm tra default dialer
+                checkPermissionsAndDefaultDialer()
+            }
+        }
+    }
+
     companion object {
+        private const val REQUEST_PERMISSIONS_CODE = 1001
+        private const val REQUEST_NOTIFICATION_PERMISSIONS_CODE = 1002
+        
         fun isPermissionCompleted(context: Context): Boolean {
             val prefs = context.getSharedPreferences("MyCallPrefs", Context.MODE_PRIVATE)
             return prefs.getBoolean("permission_completed", false)
