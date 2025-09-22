@@ -1,5 +1,6 @@
 package com.example.mycall.call
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -7,6 +8,7 @@ import android.os.Bundle
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import android.util.Log
+import androidx.annotation.RequiresPermission
 import androidx.core.content.ContextCompat
 import com.example.mycall.data.sim.SIMAccount
 import com.example.mycall.data.sim.SIMHelper
@@ -126,6 +128,7 @@ class CallOutgoingManager(private val context: Context) {
     /**
      * Hiển thị thông báo cuộc gọi đi
      */
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     private fun showOutgoingCallNotification(
         phoneNumber: String,
         callerDisplayName: String?,
@@ -176,6 +179,7 @@ class CallOutgoingManager(private val context: Context) {
     /**
      * Lấy danh sách PhoneAccountHandle có sẵn
      */
+    @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
     private fun getAvailablePhoneAccountHandles(): List<PhoneAccountHandle> {
         return try {
             telecomManager.callCapablePhoneAccounts.toList()
@@ -188,6 +192,7 @@ class CallOutgoingManager(private val context: Context) {
     /**
      * Lấy PhoneAccountHandle phù hợp với SIM account
      */
+    @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
     private fun getPhoneAccountHandleForSIM(simAccount: SIMAccount): PhoneAccountHandle? {
         val availableHandles = getAvailablePhoneAccountHandles()
         
@@ -227,6 +232,7 @@ class CallOutgoingManager(private val context: Context) {
     /**
      * Debug: In ra thông tin tất cả PhoneAccountHandle có sẵn
      */
+    @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
     fun debugPhoneAccountHandles() {
         val handles = getAvailablePhoneAccountHandles()
         Log.d(TAG, "Available PhoneAccountHandles:")
@@ -238,6 +244,7 @@ class CallOutgoingManager(private val context: Context) {
     /**
      * Test: Kiểm tra khớp SIM với PhoneAccountHandle
      */
+    @RequiresPermission(Manifest.permission.READ_PHONE_STATE)
     fun testSIMToPhoneAccountMapping(simAccount: SIMAccount): Boolean {
         Log.d(TAG, "Testing SIM mapping for: ${simAccount.displayName} (ID: ${simAccount.subscriptionId}, Slot: ${simAccount.slotIndex})")
         

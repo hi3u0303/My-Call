@@ -13,6 +13,14 @@ import com.example.mycall.ui.call.CallActivity
 class CallService : InCallService() {
     
     private var currentCall: Call? = null
+    private lateinit var callManager: CallManager
+    
+    override fun onCreate() {
+        super.onCreate()
+        callManager = CallManager.getInstance()
+        callManager.setInCallService(this)
+        Log.d(TAG, "CallService created")
+    }
     
     override fun onCallAdded(call: Call) {
         super.onCallAdded(call)
@@ -21,6 +29,9 @@ class CallService : InCallService() {
         
         // Đăng ký callback cho cuộc gọi
         call.registerCallback(callCallback)
+        
+        // Thông báo cho CallManager
+        callManager.onCallAdded(call)
         
         // Mở CallActivity để hiển thị giao diện cuộc gọi
         openCallActivity(call)
@@ -33,6 +44,9 @@ class CallService : InCallService() {
         // Hủy đăng ký callback
         call.unregisterCallback(callCallback)
         
+        // Thông báo cho CallManager
+        callManager.onCallRemoved(call)
+        
         if (currentCall == call) {
             currentCall = null
         }
@@ -41,9 +55,9 @@ class CallService : InCallService() {
     private fun openCallActivity(call: Call) {
         val intent = Intent(this, CallActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("call_id", call.details.handle?.toString())
-            putExtra("call_state", call.state)
-            putExtra("caller_display_name", call.details.callerDisplayName)
+            putExtra(CallActivity.EXTRA_CALL_HANDLE, call.details.handle?.toString())
+            putExtra(CallActivity.EXTRA_CALL_STATE, call.details.state)
+            putExtra(CallActivity.EXTRA_CALL_DISPLAY_NAME, call.details.callerDisplayName)
         }
         startActivity(intent)
     }

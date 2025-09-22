@@ -1,5 +1,6 @@
 package com.example.mycall.debug
 
+import android.Manifest
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
@@ -9,6 +10,7 @@ import android.os.Build
 import android.provider.Settings
 import android.telecom.TelecomManager
 import android.util.Log
+import androidx.annotation.RequiresPermission
 import java.util.*
 
 /**
@@ -49,9 +51,13 @@ object DefaultDialerComprehensiveDebugger {
         report.appendLine(checkServices(context))
         report.appendLine()
         
-        // 5. Kiểm tra TelecomManager
+        // 5. Kiểm tra TelecomManager (chỉ khi có quyền)
         report.appendLine("5. TELECOM MANAGER CHECK:")
-        report.appendLine(checkTelecomManager(context))
+        if (context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) {
+            report.appendLine(checkTelecomManager(context))
+        } else {
+            report.appendLine("  ❌ Cannot check TelecomManager: Missing READ_PHONE_STATE permission")
+        }
         report.appendLine()
         
         // 6. Kiểm tra RoleManager
@@ -180,6 +186,12 @@ object DefaultDialerComprehensiveDebugger {
     private fun checkTelecomManager(context: Context): String {
         val result = StringBuilder()
         
+        // Kiểm tra quyền trước khi truy cập
+        if (context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            result.appendLine("  ❌ Cannot access TelecomManager: Missing READ_PHONE_STATE permission")
+            return result.toString()
+        }
+        
         try {
             val telecomManager = context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
             val defaultDialerPackage = telecomManager.defaultDialerPackage
@@ -272,10 +284,18 @@ object DefaultDialerComprehensiveDebugger {
             result.appendLine("  ❌ Grant missing permissions: ${missingPermissions.joinToString(", ")}")
         }
         
-        // Kiểm tra default dialer status
-        val telecomManager = context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
-        if (telecomManager.defaultDialerPackage != context.packageName) {
-            result.appendLine("  ❌ Set app as default dialer in Settings > Apps > Default apps > Phone app")
+        // Kiểm tra default dialer status (chỉ khi có quyền)
+        if (context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) {
+            try {
+                val telecomManager = context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
+                if (telecomManager.defaultDialerPackage != context.packageName) {
+                    result.appendLine("  ❌ Set app as default dialer in Settings > Apps > Default apps > Phone app")
+                }
+            } catch (e: Exception) {
+                result.appendLine("  ❌ Cannot check default dialer status: ${e.message}")
+            }
+        } else {
+            result.appendLine("  ❌ Cannot check default dialer status: Missing READ_PHONE_STATE permission")
         }
         
         // Kiểm tra RoleManager

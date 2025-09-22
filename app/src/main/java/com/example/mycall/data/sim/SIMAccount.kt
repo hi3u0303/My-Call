@@ -21,7 +21,7 @@ data class SIMAccount(
                 subscriptionId = info.subscriptionId,
                 displayName = info.displayName?.toString() ?: "SIM ${info.simSlotIndex + 1}",
                 carrierName = info.carrierName?.toString() ?: "Unknown Carrier",
-                phoneNumber = info.number,
+                phoneNumber = info.number?.toString(),
                 isActive = true, // Note: isActive không có sẵn trong SubscriptionInfo
                 slotIndex = info.simSlotIndex,
                 iconTint = info.iconTint

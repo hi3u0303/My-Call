@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -69,6 +70,7 @@ class CallNotificationManager(private val context: Context) {
     /**
      * Hiển thị thông báo cuộc gọi đến
      */
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     fun showIncomingCallNotification(
         callerName: String,
         callerNumber: String,
@@ -143,6 +145,7 @@ class CallNotificationManager(private val context: Context) {
     /**
      * Hiển thị thông báo cuộc gọi đi
      */
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     fun showOutgoingCallNotification(
         callerName: String,
         callerNumber: String,

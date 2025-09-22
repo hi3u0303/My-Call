@@ -5,15 +5,17 @@ import android.content.SharedPreferences
 import android.util.Log
 
 /**
- * CallScreeningHelper để quản lý danh sách số bị chặn và spam
+ * Helper class để quản lý call screening (lọc cuộc gọi)
  */
 class CallScreeningHelper(private val context: Context) {
     
-    private val sharedPreferences: SharedPreferences = 
-        context.getSharedPreferences("CallScreeningPrefs", Context.MODE_PRIVATE)
+    private val prefs: SharedPreferences = context.getSharedPreferences("call_screening", Context.MODE_PRIVATE)
+    private val BLOCKED_NUMBERS_KEY = "blocked_numbers"
+    private val SPAM_NUMBERS_KEY = "spam_numbers"
     
-    private val KEY_BLOCKED_NUMBERS = "blocked_numbers"
-    private val KEY_SPAM_NUMBERS = "spam_numbers"
+    companion object {
+        private const val TAG = "CallScreeningHelper"
+    }
     
     /**
      * Kiểm tra số có bị chặn không
@@ -26,10 +28,7 @@ class CallScreeningHelper(private val context: Context) {
             normalizedNumber.contains(blockedNumber) || blockedNumber.contains(normalizedNumber)
         }
         
-        if (isBlocked) {
-            Log.d(TAG, "Number $phoneNumber is blocked")
-        }
-        
+        Log.d(TAG, "Checking if $phoneNumber is blocked: $isBlocked")
         return isBlocked
     }
     
@@ -44,10 +43,7 @@ class CallScreeningHelper(private val context: Context) {
             normalizedNumber.contains(spamNumber) || spamNumber.contains(normalizedNumber)
         }
         
-        if (isSpam) {
-            Log.d(TAG, "Number $phoneNumber is marked as spam")
-        }
-        
+        Log.d(TAG, "Checking if $phoneNumber is spam: $isSpam")
         return isSpam
     }
     
@@ -58,8 +54,8 @@ class CallScreeningHelper(private val context: Context) {
         val blockedNumbers = getBlockedNumbers().toMutableSet()
         blockedNumbers.add(normalizePhoneNumber(phoneNumber))
         
-        sharedPreferences.edit()
-            .putStringSet(KEY_BLOCKED_NUMBERS, blockedNumbers)
+        prefs.edit()
+            .putStringSet(BLOCKED_NUMBERS_KEY, blockedNumbers)
             .apply()
         
         Log.d(TAG, "Added $phoneNumber to blocked list")
@@ -72,8 +68,8 @@ class CallScreeningHelper(private val context: Context) {
         val blockedNumbers = getBlockedNumbers().toMutableSet()
         blockedNumbers.remove(normalizePhoneNumber(phoneNumber))
         
-        sharedPreferences.edit()
-            .putStringSet(KEY_BLOCKED_NUMBERS, blockedNumbers)
+        prefs.edit()
+            .putStringSet(BLOCKED_NUMBERS_KEY, blockedNumbers)
             .apply()
         
         Log.d(TAG, "Removed $phoneNumber from blocked list")
@@ -86,8 +82,8 @@ class CallScreeningHelper(private val context: Context) {
         val spamNumbers = getSpamNumbers().toMutableSet()
         spamNumbers.add(normalizePhoneNumber(phoneNumber))
         
-        sharedPreferences.edit()
-            .putStringSet(KEY_SPAM_NUMBERS, spamNumbers)
+        prefs.edit()
+            .putStringSet(SPAM_NUMBERS_KEY, spamNumbers)
             .apply()
         
         Log.d(TAG, "Added $phoneNumber to spam list")
@@ -100,8 +96,8 @@ class CallScreeningHelper(private val context: Context) {
         val spamNumbers = getSpamNumbers().toMutableSet()
         spamNumbers.remove(normalizePhoneNumber(phoneNumber))
         
-        sharedPreferences.edit()
-            .putStringSet(KEY_SPAM_NUMBERS, spamNumbers)
+        prefs.edit()
+            .putStringSet(SPAM_NUMBERS_KEY, spamNumbers)
             .apply()
         
         Log.d(TAG, "Removed $phoneNumber from spam list")
@@ -111,14 +107,14 @@ class CallScreeningHelper(private val context: Context) {
      * Lấy danh sách số bị chặn
      */
     fun getBlockedNumbers(): Set<String> {
-        return sharedPreferences.getStringSet(KEY_BLOCKED_NUMBERS, emptySet()) ?: emptySet()
+        return prefs.getStringSet(BLOCKED_NUMBERS_KEY, emptySet()) ?: emptySet()
     }
     
     /**
      * Lấy danh sách số spam
      */
     fun getSpamNumbers(): Set<String> {
-        return sharedPreferences.getStringSet(KEY_SPAM_NUMBERS, emptySet()) ?: emptySet()
+        return prefs.getStringSet(SPAM_NUMBERS_KEY, emptySet()) ?: emptySet()
     }
     
     /**
@@ -129,22 +125,38 @@ class CallScreeningHelper(private val context: Context) {
     }
     
     /**
-     * Kiểm tra số có phải số điện thoại hợp lệ không
+     * Kiểm tra số có phải số khẩn cấp không
      */
-    fun isValidPhoneNumber(phoneNumber: String): Boolean {
-        val normalized = normalizePhoneNumber(phoneNumber)
-        return normalized.length >= 7 && normalized.length <= 15
+    fun isEmergencyNumber(phoneNumber: String): Boolean {
+        val emergencyNumbers = listOf("112", "113", "114", "115", "911", "999")
+        val normalizedNumber = normalizePhoneNumber(phoneNumber)
+        
+        return emergencyNumbers.any { emergency ->
+            normalizedNumber.contains(emergency) || emergency.contains(normalizedNumber)
+        }
     }
     
     /**
-     * Lấy thông tin về số điện thoại
+     * Kiểm tra số có phải số quốc tế không
+     */
+    fun isInternationalNumber(phoneNumber: String): Boolean {
+        val normalizedNumber = normalizePhoneNumber(phoneNumber)
+        return normalizedNumber.startsWith("+") || normalizedNumber.startsWith("00")
+    }
+    
+    /**
+     * Lấy thông tin chi tiết về số điện thoại
      */
     fun getNumberInfo(phoneNumber: String): NumberInfo {
+        val normalizedNumber = normalizePhoneNumber(phoneNumber)
+        
         return NumberInfo(
-            number = phoneNumber,
+            originalNumber = phoneNumber,
+            normalizedNumber = normalizedNumber,
             isBlocked = isBlockedNumber(phoneNumber),
             isSpam = isSpamNumber(phoneNumber),
-            isValid = isValidPhoneNumber(phoneNumber)
+            isEmergency = isEmergencyNumber(phoneNumber),
+            isInternational = isInternationalNumber(phoneNumber)
         )
     }
     
@@ -152,13 +164,11 @@ class CallScreeningHelper(private val context: Context) {
      * Data class chứa thông tin về số điện thoại
      */
     data class NumberInfo(
-        val number: String,
+        val originalNumber: String,
+        val normalizedNumber: String,
         val isBlocked: Boolean,
         val isSpam: Boolean,
-        val isValid: Boolean
+        val isEmergency: Boolean,
+        val isInternational: Boolean
     )
-    
-    companion object {
-        private const val TAG = "CallScreeningHelper"
-    }
 }

@@ -13,4 +13,15 @@
     <color name="red_500">#FFF44336</color>
     <color name="green_500">#FF4CAF50</color>
     <color name="gray_600">#FF757575</color>
+    
+    <!-- Colors for dialer interface -->
+    <color name="background_color">#FFFFFFFF</color>
+    <color name="text_primary">#FF000000</color>
+    <color name="text_secondary">#FF757575</color>
+    <color name="primary_color">#FF4CAF50</color>
+    <color name="secondary_color">#FF2196F3</color>
+    <color name="dialpad_button_background">#FFE0E0E0</color>
+    <color name="delete_button_background">#FFE0E0E0</color>
+    <color name="icon_color_blue">#FF2196F3</color>
+    <color name="icon_color_white">#FFFFFFFF</color>
 </resources>

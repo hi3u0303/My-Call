@@ -18,6 +18,7 @@ object PermissionHelper {
         Manifest.permission.CALL_PHONE,
         Manifest.permission.READ_PHONE_STATE,
         Manifest.permission.ANSWER_PHONE_CALLS,
+        Manifest.permission.MANAGE_OWN_CALLS,
         Manifest.permission.READ_CALL_LOG,
         Manifest.permission.WRITE_CALL_LOG,
         Manifest.permission.READ_CONTACTS,
@@ -28,6 +29,9 @@ object PermissionHelper {
     val NOTIFICATION_PERMISSIONS = arrayOf(
         Manifest.permission.POST_NOTIFICATIONS
     )
+    
+    // Tất cả permissions cần thiết bao gồm cả notification
+    val ALL_PERMISSIONS = REQUIRED_PERMISSIONS + NOTIFICATION_PERMISSIONS
     
     /**
      * Kiểm tra xem có tất cả permissions cần thiết không
@@ -47,6 +51,13 @@ object PermissionHelper {
         } else {
             true // Android cũ hơn không cần permission này
         }
+    }
+    
+    /**
+     * Kiểm tra xem có tất cả permissions bao gồm cả notification không
+     */
+    fun hasAllPermissionsIncludingNotifications(context: Context): Boolean {
+        return hasAllRequiredPermissions(context) && hasNotificationPermission(context)
     }
     
     /**

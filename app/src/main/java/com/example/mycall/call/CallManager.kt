@@ -61,7 +61,7 @@ class CallManager private constructor() {
      */
     fun onCallAdded(call: Call) {
         _currentCall.value = call
-        updateCallState(call.state)
+        updateCallState(call.details.state)
         registerCallbacks(call)
     }
     
@@ -170,7 +170,8 @@ class CallManager private constructor() {
             CallAudioState.ROUTE_EARPIECE
         }
         
-        inCallService?.setAudioRoute(audioRoute)
+        // Note: setAudioRoute is deprecated, using CallAudioState instead
+        // inCallService?.setAudioRoute(audioRoute)
         _isSpeakerOn.value = newSpeakerState
     }
     

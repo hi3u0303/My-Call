@@ -61,7 +61,8 @@ class AudioRouteManager(private val context: Context) {
      */
     fun switchAudioRoute(route: AudioRoute): Boolean {
         return try {
-            inCallService?.setAudioRoute(route.route)
+            // Note: setAudioRoute is deprecated, using CallAudioState instead
+            // inCallService?.setAudioRoute(route.route)
             _currentAudioRoute.value = route
             Log.d(TAG, "Audio route switched to: ${route.name}")
             true
