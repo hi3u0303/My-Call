@@ -62,9 +62,9 @@
             android:exported="true"
             android:theme="@style/Theme.MyCall" />
 
-        <!-- DialerActivity - Activity xử lý các intent dialer -->
+        <!-- DialerHostActivity - Activity wrapper để host KeypadFragment -->
         <activity
-            android:name=".ui.dialer.DialerActivity"
+            android:name=".ui.dialer.DialerHostActivity"
             android:exported="true"
             android:theme="@style/Theme.MyCall"
             android:launchMode="singleTop">
@@ -116,6 +116,12 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:screenOrientation="portrait"
+            android:theme="@style/Theme.MyCall" />
+
+        <!-- AddContactActivity -->
+        <activity
+            android:name=".ui.contact.AddContactActivity"
+            android:exported="false"
             android:theme="@style/Theme.MyCall" />
     </application>
 </manifest>

@@ -7,6 +7,22 @@
     android:background="@android:color/white"
     tools:context=".ui.keypad.KeypadFragment">
 
+    <!-- Add Contact Button -->
+    <ImageView
+        android:id="@+id/btn_add_contact"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="16dp"
+        android:src="@drawable/ic_person_add"
+        android:background="@drawable/button_add_contact_background"
+        android:scaleType="centerInside"
+        android:padding="12dp"
+        android:clickable="true"
+        android:focusable="true"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <!-- Phone number display -->
     <TextView
         android:id="@+id/text_phone_number"
@@ -41,152 +57,362 @@
         app:layout_constraintTop_toBottomOf="@id/text_phone_number">
 
         <!-- Row 1: 1, 2, 3 -->
-        <Button
+        <FrameLayout
             android:id="@+id/btn_1"
-            android:layout_width="80dp"
+            android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
-            android:layout_rowWeight="1"
-            android:text="1"
-            android:textSize="24sp"
-            android:textColor="@android:color/black"
             android:background="@drawable/button_keypad_background"
-            android:layout_margin="8dp" />
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_margin="8dp">
+            
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:text="1"
+                android:textSize="36sp"
+                android:textColor="@android:color/black"
+                android:gravity="center" />
+        </FrameLayout>
 
-        <Button
+        <FrameLayout
             android:id="@+id/btn_2"
-            android:layout_width="80dp"
+            android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
-            android:layout_rowWeight="1"
-            android:text="2\nABC"
-            android:textSize="24sp"
-            android:textColor="@android:color/black"
             android:background="@drawable/button_keypad_background"
-            android:layout_margin="8dp" />
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_margin="8dp">
+            
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center">
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="2"
+                    android:textSize="36sp"
+                    android:textColor="@android:color/black"/>
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="ABC"
+                    android:textSize="10sp"
+                    android:textColor="@android:color/black"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+        </FrameLayout>
 
-        <Button
+        <FrameLayout
             android:id="@+id/btn_3"
-            android:layout_width="80dp"
+            android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
-            android:layout_rowWeight="1"
-            android:text="3\nDEF"
-            android:textSize="24sp"
-            android:textColor="@android:color/black"
             android:background="@drawable/button_keypad_background"
-            android:layout_margin="8dp" />
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_margin="8dp">
+            
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center">
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="3"
+                    android:textSize="36sp"
+                    android:textColor="@android:color/black" />
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="DEF"
+                    android:textSize="10sp"
+                    android:textColor="@android:color/black"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+        </FrameLayout>
 
         <!-- Row 2: 4, 5, 6 -->
-        <Button
+        <FrameLayout
             android:id="@+id/btn_4"
-            android:layout_width="80dp"
+            android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
-            android:layout_rowWeight="1"
-            android:text="4\nGHI"
-            android:textSize="24sp"
-            android:textColor="@android:color/black"
             android:background="@drawable/button_keypad_background"
-            android:layout_margin="8dp" />
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_margin="8dp">
+            
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center">
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="4"
+                    android:textSize="36sp"
+                    android:textColor="@android:color/black" />
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="GHI"
+                    android:textSize="10sp"
+                    android:textColor="@android:color/black"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+        </FrameLayout>
 
-        <Button
+        <FrameLayout
             android:id="@+id/btn_5"
-            android:layout_width="80dp"
+            android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
-            android:layout_rowWeight="1"
-            android:text="5\nJKL"
-            android:textSize="24sp"
-            android:textColor="@android:color/black"
             android:background="@drawable/button_keypad_background"
-            android:layout_margin="8dp" />
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_margin="8dp">
+            
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center">
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="5"
+                    android:textSize="36sp"
+                    android:textColor="@android:color/black" />
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="JKL"
+                    android:textSize="10sp"
+                    android:textColor="@android:color/black"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+        </FrameLayout>
 
-        <Button
+        <FrameLayout
             android:id="@+id/btn_6"
-            android:layout_width="80dp"
+            android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
-            android:layout_rowWeight="1"
-            android:text="6\nMNO"
-            android:textSize="24sp"
-            android:textColor="@android:color/black"
             android:background="@drawable/button_keypad_background"
-            android:layout_margin="8dp" />
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_margin="8dp">
+            
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center">
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="6"
+                    android:textSize="36sp"
+                    android:textColor="@android:color/black" />
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="MNO"
+                    android:textSize="10sp"
+                    android:textColor="@android:color/black"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+        </FrameLayout>
 
         <!-- Row 3: 7, 8, 9 -->
-        <Button
+        <FrameLayout
             android:id="@+id/btn_7"
-            android:layout_width="80dp"
+            android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
-            android:layout_rowWeight="1"
-            android:text="7\nPQRS"
-            android:textSize="24sp"
-            android:textColor="@android:color/black"
             android:background="@drawable/button_keypad_background"
-            android:layout_margin="8dp" />
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_margin="8dp">
+            
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center">
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="7"
+                    android:textSize="36sp"
+                    android:textColor="@android:color/black" />
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="PQRS"
+                    android:textSize="10sp"
+                    android:textColor="@android:color/black"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+        </FrameLayout>
 
-        <Button
+        <FrameLayout
             android:id="@+id/btn_8"
-            android:layout_width="80dp"
+            android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
-            android:layout_rowWeight="1"
-            android:text="8\nTUV"
-            android:textSize="24sp"
-            android:textColor="@android:color/black"
             android:background="@drawable/button_keypad_background"
-            android:layout_margin="8dp" />
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_margin="8dp">
+            
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center">
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="8"
+                    android:textSize="36sp"
+                    android:textColor="@android:color/black" />
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="TUV"
+                    android:textSize="10sp"
+                    android:textColor="@android:color/black"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+        </FrameLayout>
 
-        <Button
+        <FrameLayout
             android:id="@+id/btn_9"
-            android:layout_width="80dp"
+            android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
-            android:layout_rowWeight="1"
-            android:text="9\nWXYZ"
-            android:textSize="24sp"
-            android:textColor="@android:color/black"
             android:background="@drawable/button_keypad_background"
-            android:layout_margin="8dp" />
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_margin="8dp">
+            
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center">
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="9"
+                    android:textSize="36sp"
+                    android:textColor="@android:color/black" />
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="WXYZ"
+                    android:textSize="10sp"
+                    android:textColor="@android:color/black"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+        </FrameLayout>
 
         <!-- Row 4: *, 0, # -->
-        <Button
+        <FrameLayout
             android:id="@+id/btn_star"
-            android:layout_width="80dp"
+            android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
-            android:layout_rowWeight="1"
-            android:text="*"
-            android:textSize="24sp"
-            android:textColor="@android:color/black"
             android:background="@drawable/button_keypad_background"
-            android:layout_margin="8dp" />
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_margin="8dp">
+            
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:text="*"
+                android:textSize="36sp"
+                android:textColor="@android:color/black"
+                android:gravity="center" />
+        </FrameLayout>
 
-        <Button
+        <FrameLayout
             android:id="@+id/btn_0"
-            android:layout_width="80dp"
+            android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
-            android:layout_rowWeight="1"
-            android:text="0\n+"
-            android:textSize="24sp"
-            android:textColor="@android:color/black"
             android:background="@drawable/button_keypad_background"
-            android:layout_margin="8dp" />
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_margin="8dp">
+            
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center">
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textSize="36sp"
+                    android:textColor="@android:color/black" />
+                
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="+"
+                    android:textSize="10sp"
+                    android:textColor="@android:color/black"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+        </FrameLayout>
 
-        <Button
+        <FrameLayout
             android:id="@+id/btn_hash"
-            android:layout_width="80dp"
+            android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
-            android:layout_rowWeight="1"
-            android:text="#"
-            android:textSize="24sp"
-            android:textColor="@android:color/black"
             android:background="@drawable/button_keypad_background"
-            android:layout_margin="8dp" />
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_margin="8dp">
+            
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:text="#"
+                android:textSize="36sp"
+                android:textColor="@android:color/black"
+                android:gravity="center" />
+        </FrameLayout>
 
     </GridLayout>
 

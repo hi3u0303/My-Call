@@ -6,11 +6,11 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.telecom.TelecomManager
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
-import android.widget.ImageView
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -22,6 +22,8 @@ import com.example.mycall.data.sim.SIMAccount
 import com.example.mycall.data.sim.SIMHelper
 import com.example.mycall.call.CallOutgoingManager
 import com.example.mycall.databinding.FragmentKeypadBinding
+import com.example.mycall.ui.contact.AddContactActivity
+import com.example.mycall.ui.permission.PermissionHelper
 
 class KeypadFragment : Fragment() {
 
@@ -52,22 +54,107 @@ class KeypadFragment : Fragment() {
         setupKeypadButtons()
         setupActionButtons()
         loadSIMData()
+        
+        // Xử lý intent từ activity nếu có
+        handleIntentFromActivity()
 
         return root
     }
+    
+    /**
+     * Xử lý intent từ activity để có thể được chọn làm dialer mặc định
+     */
+    private fun handleIntentFromActivity() {
+        val activity = requireActivity()
+        val intent = activity.intent
+        
+        Log.d("KeypadFragment", "Handling intent: ${intent.action}")
+        Log.d("KeypadFragment", "Intent data: ${intent.data}")
+        
+        when (intent.action) {
+            Intent.ACTION_DIAL, Intent.ACTION_VIEW -> {
+                // Lấy số điện thoại từ intent
+                val number = getPhoneNumberFromIntent(intent)
+                Log.d("KeypadFragment", "Phone number from intent: $number")
+                
+                if (number != null) {
+                    phoneNumber = number
+                    updatePhoneNumberDisplay()
+                }
+            }
+            Intent.ACTION_CALL -> {
+                // Xử lý call trực tiếp
+                val number = getPhoneNumberFromIntent(intent)
+                if (number != null) {
+                    phoneNumber = number
+                    updatePhoneNumberDisplay()
+                    makeCallFromIntent(phoneNumber)
+                }
+            }
+        }
+    }
+    
+    private fun getPhoneNumberFromIntent(intent: Intent): String? {
+        val data = intent.data
+        return when {
+            data != null && data.scheme == "tel" -> {
+                data.schemeSpecificPart
+            }
+            intent.hasExtra(Intent.EXTRA_PHONE_NUMBER) -> {
+                intent.getStringExtra(Intent.EXTRA_PHONE_NUMBER)
+            }
+            else -> null
+        }
+    }
+    
+    private fun makeCallFromIntent(phoneNumber: String) {
+        Log.d("KeypadFragment", "=== MAKING CALL FROM INTENT TO: $phoneNumber ===")
+        
+        // Kiểm tra quyền CALL_PHONE
+        if (ActivityCompat.checkSelfPermission(requireContext(), Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+            Log.w("KeypadFragment", "Missing CALL_PHONE permission")
+            Toast.makeText(context, "Cần quyền gọi điện để thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+            PermissionHelper.requestRequiredPermissions(requireActivity(), REQUEST_CALL_PERMISSION)
+            return
+        }
+
+        try {
+            Log.d("KeypadFragment", "Creating call intent for: $phoneNumber")
+            
+            // Sử dụng hệ thống gọi điện - CallService sẽ tự động xử lý
+            val callIntent = Intent(Intent.ACTION_CALL).apply {
+                data = Uri.parse("tel:$phoneNumber")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            
+            Log.d("KeypadFragment", "Starting call intent")
+            startActivity(callIntent)
+            
+            Log.d("KeypadFragment", "Call intent started successfully")
+        } catch (e: Exception) {
+            Log.e("KeypadFragment", "Error making call", e)
+            Toast.makeText(context, "Không thể thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     private fun setupKeypadButtons() {
-        val buttons = listOf(
-            binding.btn1, binding.btn2, binding.btn3,
-            binding.btn4, binding.btn5, binding.btn6,
-            binding.btn7, binding.btn8, binding.btn9,
-            binding.btnStar, binding.btn0, binding.btnHash
+        val keypadButtons = listOf(
+            binding.btn1 to "1",
+            binding.btn2 to "2", 
+            binding.btn3 to "3",
+            binding.btn4 to "4",
+            binding.btn5 to "5",
+            binding.btn6 to "6",
+            binding.btn7 to "7",
+            binding.btn8 to "8",
+            binding.btn9 to "9",
+            binding.btnStar to "*",
+            binding.btn0 to "0",
+            binding.btnHash to "#"
         )
 
-        buttons.forEach { button ->
-            button.setOnClickListener { view ->
-                val buttonText = (view as Button).text.toString()
-                val digit = buttonText.split("\n")[0] // Get only the main digit/character
+        keypadButtons.forEach { (frameLayout, digit) ->
+            frameLayout.setOnClickListener {
                 addDigit(digit)
             }
         }
@@ -86,6 +173,11 @@ class KeypadFragment : Fragment() {
 
         binding.btnDelete.setOnClickListener {
             deleteLastDigit()
+        }
+        
+        // Add Contact button
+        binding.btnAddContact.setOnClickListener {
+            openAddContactActivity()
         }
     }
     
@@ -197,10 +289,14 @@ class KeypadFragment : Fragment() {
                 }
             }
             REQUEST_CALL_PERMISSION -> {
-                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    // Permission granted, user can make call now
+                if (PermissionHelper.isPermissionGranted(grantResults)) {
+                    Toast.makeText(context, "Đã cấp quyền gọi điện!", Toast.LENGTH_SHORT).show()
+                    // Thử gọi lại nếu có số điện thoại từ intent
+                    if (phoneNumber.isNotEmpty()) {
+                        makeCallFromIntent(phoneNumber)
+                    }
                 } else {
-                    Toast.makeText(context, "Cần quyền gọi điện", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Cần quyền gọi điện để thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -211,8 +307,29 @@ class KeypadFragment : Fragment() {
         _binding = null
     }
     
+    private fun openAddContactActivity() {
+        val intent = Intent(requireContext(), AddContactActivity::class.java)
+        // Truyền số điện thoại hiện tại nếu có
+        if (phoneNumber.isNotEmpty()) {
+            intent.putExtra(AddContactActivity.EXTRA_PHONE_NUMBER, phoneNumber)
+        }
+        startActivityForResult(intent, REQUEST_ADD_CONTACT)
+    }
+    
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_ADD_CONTACT && resultCode == android.app.Activity.RESULT_OK) {
+            val contactSaved = data?.getBooleanExtra(AddContactActivity.EXTRA_CONTACT_SAVED, false) ?: false
+            if (contactSaved) {
+                val contactName = data?.getStringExtra(AddContactActivity.EXTRA_CONTACT_NAME) ?: ""
+                Toast.makeText(context, "Đã lưu liên lạc: $contactName", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    
     companion object {
         private const val REQUEST_PERMISSIONS = 1001
         private const val REQUEST_CALL_PERMISSION = 1002
+        private const val REQUEST_ADD_CONTACT = 1003
     }
 }

@@ -81,50 +81,196 @@
 
     </LinearLayout>
 
-    <!-- Controls cho cuộc gọi -->
+    <!-- Call Controls Container -->
     <LinearLayout
-        android:id="@+id/layout_call_controls"
+        android:id="@+id/layout_call_controls_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:gravity="center"
         android:padding="32dp"
-        app:layout_constraintBottom_toTopOf="@id/layout_action_buttons"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- Mute Button -->
-        <ImageButton
-            android:id="@+id/button_mute"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:src="@drawable/ic_mic"
-            android:background="@drawable/bg_call_button"
-            android:layout_marginEnd="32dp"
-            android:contentDescription="Tắt tiếng" />
+        <!-- Top Row Controls -->
+        <LinearLayout
+            android:id="@+id/layout_top_controls"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:layout_marginBottom="24dp">
 
-        <!-- Speaker Button -->
-        <ImageButton
-            android:id="@+id/button_speaker"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:src="@drawable/ic_speaker"
-            android:background="@drawable/bg_call_button"
-            android:layout_marginEnd="32dp"
-            android:contentDescription="Loa ngoài" />
+            <!-- Speaker Button -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:layout_marginEnd="32dp">
 
-        <!-- Hold Button -->
-        <ImageButton
-            android:id="@+id/button_hold"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:src="@drawable/ic_pause"
-            android:background="@drawable/bg_call_button"
-            android:contentDescription="Tạm dừng" />
+                <ImageButton
+                    android:id="@+id/button_speaker"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:src="@drawable/ic_speaker"
+                    android:background="@drawable/bg_call_button"
+                    android:contentDescription="Loa ngoài" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Speaker"
+                    android:textSize="12sp"
+                    android:textColor="@android:color/white"
+                    android:layout_marginTop="8dp" />
+
+            </LinearLayout>
+
+            <!-- Hold Button -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:layout_marginEnd="32dp">
+
+                <ImageButton
+                    android:id="@+id/button_hold"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:src="@drawable/ic_pause"
+                    android:background="@drawable/bg_call_button"
+                    android:contentDescription="Tạm dừng" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Hold Call"
+                    android:textSize="12sp"
+                    android:textColor="@android:color/white"
+                    android:layout_marginTop="8dp" />
+
+            </LinearLayout>
+
+            <!-- Mute Button -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center">
+
+                <ImageButton
+                    android:id="@+id/button_mute"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:src="@drawable/ic_mic"
+                    android:background="@drawable/bg_call_button"
+                    android:contentDescription="Tắt tiếng" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Mute"
+                    android:textSize="12sp"
+                    android:textColor="@android:color/white"
+                    android:layout_marginTop="8dp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- Bottom Row Controls -->
+        <LinearLayout
+            android:id="@+id/layout_bottom_controls"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center">
+
+            <!-- Add Button -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:layout_marginEnd="32dp">
+
+                <ImageButton
+                    android:id="@+id/button_add"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:src="@drawable/ic_person_add"
+                    android:background="@drawable/bg_call_button"
+                    android:contentDescription="Thêm" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Add"
+                    android:textSize="12sp"
+                    android:textColor="@android:color/white"
+                    android:layout_marginTop="8dp" />
+
+            </LinearLayout>
+
+            <!-- End Call Button -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:layout_marginEnd="32dp">
+
+                <ImageButton
+                    android:id="@+id/button_end_call"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:src="@drawable/ic_call_end"
+                    android:background="@drawable/bg_decline_button"
+                    android:contentDescription="Kết thúc" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="End"
+                    android:textSize="12sp"
+                    android:textColor="@android:color/white"
+                    android:layout_marginTop="8dp" />
+
+            </LinearLayout>
+
+            <!-- Keypad Button -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center">
+
+                <ImageButton
+                    android:id="@+id/button_keypad"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:src="@drawable/ic_keypad"
+                    android:background="@drawable/bg_call_button"
+                    android:contentDescription="Bàn phím" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Keypad"
+                    android:textSize="12sp"
+                    android:textColor="@android:color/white"
+                    android:layout_marginTop="8dp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
 
     </LinearLayout>
 
-    <!-- Action Buttons -->
+    <!-- Action Buttons for Incoming Calls -->
     <LinearLayout
         android:id="@+id/layout_action_buttons"
         android:layout_width="match_parent"
@@ -132,6 +278,7 @@
         android:orientation="horizontal"
         android:gravity="center"
         android:padding="32dp"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">

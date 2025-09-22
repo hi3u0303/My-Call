@@ -126,8 +126,15 @@ class CallManager private constructor() {
     /**
      * Kết thúc cuộc gọi
      */
-    fun disconnectCall() {
+    fun endCall() {
         _currentCall.value?.disconnect()
+    }
+    
+    /**
+     * Gửi DTMF tone
+     */
+    fun sendDtmf(digit: String) {
+        _currentCall.value?.playDtmfTone(digit.first())
     }
     
     /**

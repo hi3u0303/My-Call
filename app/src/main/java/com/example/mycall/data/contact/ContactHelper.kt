@@ -151,6 +151,67 @@ class ContactHelper(private val context: Context) {
     }
     
     /**
+     * Lưu liên lạc vào SIM
+     * Note: Android không hỗ trợ lưu trực tiếp vào SIM, sẽ lưu vào hệ thống contacts
+     */
+    fun saveContactToSIM(contact: Contact, simId: Int): Boolean {
+        return try {
+            val values = android.content.ContentValues().apply {
+                put(ContactsContract.RawContacts.ACCOUNT_NAME, "SIM_$simId")
+                put(ContactsContract.RawContacts.ACCOUNT_TYPE, "com.android.sim")
+            }
+            
+            val rawContactUri = context.contentResolver.insert(
+                ContactsContract.RawContacts.CONTENT_URI,
+                values
+            )
+            
+            if (rawContactUri != null) {
+                val rawContactId = rawContactUri.lastPathSegment?.toLongOrNull()
+                
+                if (rawContactId != null) {
+                    // Thêm tên
+                    val nameValues = android.content.ContentValues().apply {
+                        put(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
+                        put(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE)
+                        put(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, contact.displayName)
+                    }
+                    context.contentResolver.insert(ContactsContract.Data.CONTENT_URI, nameValues)
+                    
+                    // Thêm số điện thoại
+                    val phoneValues = android.content.ContentValues().apply {
+                        put(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
+                        put(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+                        put(ContactsContract.CommonDataKinds.Phone.NUMBER, contact.phoneNumber)
+                        put(ContactsContract.CommonDataKinds.Phone.TYPE, ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE)
+                    }
+                    context.contentResolver.insert(ContactsContract.Data.CONTENT_URI, phoneValues)
+                    
+                    // Thêm email nếu có
+                    contact.email?.let { email ->
+                        val emailValues = android.content.ContentValues().apply {
+                            put(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
+                            put(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE)
+                            put(ContactsContract.CommonDataKinds.Email.ADDRESS, email)
+                            put(ContactsContract.CommonDataKinds.Email.TYPE, ContactsContract.CommonDataKinds.Email.TYPE_HOME)
+                        }
+                        context.contentResolver.insert(ContactsContract.Data.CONTENT_URI, emailValues)
+                    }
+                    
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error saving contact to SIM", e)
+            false
+        }
+    }
+    
+    /**
      * Data class cho thống kê liên lạc
      */
     data class ContactStatistics(

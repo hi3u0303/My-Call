@@ -6,8 +6,6 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.navigation.findNavController
-import androidx.navigation.ui.AppBarConfiguration
-import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
 import com.example.mycall.call.CallOutgoingManager
 import com.example.mycall.databinding.ActivityMainBinding
@@ -31,14 +29,7 @@ class MainActivity : AppCompatActivity() {
 
         val navController = findNavController(R.id.nav_host_fragment_activity_main)
         
-        // Passing each menu ID as a set of Ids because each
-        // menu should be considered as top level destinations.
-        val appBarConfiguration = AppBarConfiguration(
-            setOf(
-                R.id.navigation_favorites, R.id.navigation_recents, R.id.navigation_contacts, R.id.navigation_keypad, R.id.navigation_setting
-            )
-        )
-        setupActionBarWithNavController(navController, appBarConfiguration)
+        // Setup navigation without ActionBar
         navView.setupWithNavController(navController)
 
         // Xử lý intent từ hệ thống khi ứng dụng được gọi làm dialer

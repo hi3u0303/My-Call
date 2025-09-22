@@ -39,7 +39,7 @@ class SIMSelectionDialog(
     
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = super.onCreateDialog(savedInstanceState)
-        dialog.setTitle("Chọn SIM để gọi")
+        // dialog.setTitle("Chọn SIM để gọi") // Removed header
         return dialog
     }
 }

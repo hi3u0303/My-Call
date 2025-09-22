@@ -11,6 +11,9 @@ import android.util.Log
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Button
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Observer
@@ -39,9 +42,16 @@ class CallActivity : AppCompatActivity() {
     private lateinit var buttonMute: ImageButton
     private lateinit var buttonSpeaker: ImageButton
     private lateinit var buttonHold: ImageButton
+    private lateinit var buttonAdd: ImageButton
+    private lateinit var buttonEndCall: ImageButton
+    private lateinit var buttonKeypad: ImageButton
     
     private lateinit var layoutActionButtons: LinearLayout
-    private lateinit var layoutCallControls: LinearLayout
+    private lateinit var layoutCallControlsContainer: LinearLayout
+    private lateinit var layoutTopControls: LinearLayout
+    private lateinit var layoutBottomControls: LinearLayout
+    
+    private var keypadDialog: AlertDialog? = null
     
     private var callerName: String? = null
     private var callerNumber: String? = null
@@ -70,9 +80,14 @@ class CallActivity : AppCompatActivity() {
         buttonMute = findViewById(R.id.button_mute)
         buttonSpeaker = findViewById(R.id.button_speaker)
         buttonHold = findViewById(R.id.button_hold)
+        buttonAdd = findViewById(R.id.button_add)
+        buttonEndCall = findViewById(R.id.button_end_call)
+        buttonKeypad = findViewById(R.id.button_keypad)
         
         layoutActionButtons = findViewById(R.id.layout_action_buttons)
-        layoutCallControls = findViewById(R.id.layout_call_controls)
+        layoutCallControlsContainer = findViewById(R.id.layout_call_controls_container)
+        layoutTopControls = findViewById(R.id.layout_top_controls)
+        layoutBottomControls = findViewById(R.id.layout_bottom_controls)
     }
     
     private fun initCallManager() {
@@ -129,6 +144,20 @@ class CallActivity : AppCompatActivity() {
                 callManager.holdCall()
             }
         }
+        
+        buttonAdd.setOnClickListener {
+            // TODO: Implement add call functionality
+            Toast.makeText(this, "Chức năng Add sẽ được triển khai", Toast.LENGTH_SHORT).show()
+        }
+        
+        buttonEndCall.setOnClickListener {
+            callManager.endCall()
+            finish()
+        }
+        
+        buttonKeypad.setOnClickListener {
+            showKeypadDialog()
+        }
     }
     
     private fun observeCallState() {
@@ -172,22 +201,22 @@ class CallActivity : AppCompatActivity() {
             CallState.RINGING -> {
                 textCallStatus.text = "Cuộc gọi đến"
                 layoutActionButtons.visibility = android.view.View.VISIBLE
-                layoutCallControls.visibility = android.view.View.GONE
+                layoutCallControlsContainer.visibility = android.view.View.GONE
             }
             CallState.CONNECTING -> {
                 textCallStatus.text = "Đang kết nối..."
                 layoutActionButtons.visibility = android.view.View.GONE
-                layoutCallControls.visibility = android.view.View.VISIBLE
+                layoutCallControlsContainer.visibility = android.view.View.VISIBLE
             }
             CallState.ACTIVE -> {
                 textCallStatus.text = "Đang gọi"
                 layoutActionButtons.visibility = android.view.View.GONE
-                layoutCallControls.visibility = android.view.View.VISIBLE
+                layoutCallControlsContainer.visibility = android.view.View.VISIBLE
             }
             CallState.HOLDING -> {
                 textCallStatus.text = "Tạm dừng"
                 layoutActionButtons.visibility = android.view.View.GONE
-                layoutCallControls.visibility = android.view.View.VISIBLE
+                layoutCallControlsContainer.visibility = android.view.View.VISIBLE
             }
             CallState.DISCONNECTED -> {
                 textCallStatus.text = "Cuộc gọi kết thúc"
@@ -212,7 +241,74 @@ class CallActivity : AppCompatActivity() {
         updateUIForCallState(callState)
     }
     
+    private fun showKeypadDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_keypad, null)
+        val displayText = dialogView.findViewById<TextView>(R.id.text_keypad_display)
+        val clearButton = dialogView.findViewById<Button>(R.id.btn_keypad_clear)
+        val closeButton = dialogView.findViewById<Button>(R.id.btn_keypad_close)
+        
+        var currentInput = ""
+        
+        // Setup number buttons
+        val numberButtons = listOf(
+            dialogView.findViewById<Button>(R.id.btn_keypad_0),
+            dialogView.findViewById<Button>(R.id.btn_keypad_1),
+            dialogView.findViewById<Button>(R.id.btn_keypad_2),
+            dialogView.findViewById<Button>(R.id.btn_keypad_3),
+            dialogView.findViewById<Button>(R.id.btn_keypad_4),
+            dialogView.findViewById<Button>(R.id.btn_keypad_5),
+            dialogView.findViewById<Button>(R.id.btn_keypad_6),
+            dialogView.findViewById<Button>(R.id.btn_keypad_7),
+            dialogView.findViewById<Button>(R.id.btn_keypad_8),
+            dialogView.findViewById<Button>(R.id.btn_keypad_9),
+            dialogView.findViewById<Button>(R.id.btn_keypad_star),
+            dialogView.findViewById<Button>(R.id.btn_keypad_hash)
+        )
+        
+        numberButtons.forEachIndexed { index, button ->
+            button.setOnClickListener {
+                val digit = when (index) {
+                    0 -> "0"
+                    1 -> "1"
+                    2 -> "2"
+                    3 -> "3"
+                    4 -> "4"
+                    5 -> "5"
+                    6 -> "6"
+                    7 -> "7"
+                    8 -> "8"
+                    9 -> "9"
+                    10 -> "*"
+                    11 -> "#"
+                    else -> ""
+                }
+                currentInput += digit
+                displayText.text = currentInput
+                
+                // Send DTMF tone
+                callManager.sendDtmf(digit)
+            }
+        }
+        
+        clearButton.setOnClickListener {
+            currentInput = ""
+            displayText.text = ""
+        }
+        
+        closeButton.setOnClickListener {
+            keypadDialog?.dismiss()
+        }
+        
+        keypadDialog = AlertDialog.Builder(this)
+            .setView(dialogView)
+            .setCancelable(true)
+            .create()
+        
+        keypadDialog?.show()
+    }
+    
     override fun onDestroy() {
+        keypadDialog?.dismiss()
         super.onDestroy()
         Log.d(TAG, "CallActivity destroyed")
     }
