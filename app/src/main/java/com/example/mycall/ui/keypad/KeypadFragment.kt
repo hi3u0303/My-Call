@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.telecom.TelecomManager
 import android.util.Log
 import android.view.LayoutInflater
@@ -14,6 +16,9 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.os.Vibrator
+import android.os.VibrationEffect
+import android.content.Context
 import androidx.core.app.ActivityCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -40,6 +45,16 @@ class KeypadFragment : Fragment() {
     private var phoneNumber = ""
     private var availableSIMs = listOf<SIMAccount>()
     private var searchResults = listOf<ContactSearchResult>()
+    
+    // Constants
+    private val MAX_PHONE_DIGITS = 13
+    private val DELETE_DELAY_MS = 100L // Thời gian delay khi giữ nút xóa
+    private val DELETE_REPEAT_DELAY_MS = 50L // Thời gian delay giữa các lần xóa liên tục
+    
+    // Delete button handling
+    private var deleteHandler: Handler? = null
+    private var deleteRunnable: Runnable? = null
+    private var isDeletePressed = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -56,6 +71,9 @@ class KeypadFragment : Fragment() {
         simHelper = SIMHelper(requireContext())
         callOutgoingManager = CallOutgoingManager(requireContext())
         contactSearchHelper = ContactSearchHelper(requireContext())
+        
+        // Khôi phục số điện thoại từ ViewModel nếu có
+        restorePhoneNumberFromViewModel(keypadViewModel)
         
         setupKeypadButtons()
         setupActionButtons()
@@ -178,8 +196,15 @@ class KeypadFragment : Fragment() {
             }
         }
 
+        // Cải thiện nút xóa với chức năng giữ để xóa nhanh
         binding.btnDelete.setOnClickListener {
             deleteLastDigit()
+        }
+        
+        // Xử lý giữ nút xóa để xóa liên tục
+        binding.btnDelete.setOnLongClickListener {
+            startContinuousDelete()
+            true
         }
         
         // Add Contact button
@@ -223,9 +248,19 @@ class KeypadFragment : Fragment() {
     }
 
     private fun addDigit(digit: String) {
+        // Kiểm tra giới hạn số điện thoại
+        if (phoneNumber.length >= MAX_PHONE_DIGITS) {
+            // Rung điện thoại khi vượt quá giới hạn
+            vibratePhone()
+            return
+        }
+        
         phoneNumber += digit
         updatePhoneNumberDisplay()
         performContactSearch()
+        
+        // Lưu số điện thoại vào ViewModel
+        savePhoneNumberToViewModel()
     }
 
     private fun deleteLastDigit() {
@@ -233,6 +268,9 @@ class KeypadFragment : Fragment() {
             phoneNumber = phoneNumber.dropLast(1)
             updatePhoneNumberDisplay()
             performContactSearch()
+            
+            // Lưu số điện thoại vào ViewModel
+            savePhoneNumberToViewModel()
         }
     }
 
@@ -328,7 +366,15 @@ class KeypadFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        // Dừng xóa liên tục nếu đang chạy
+        stopContinuousDelete()
         _binding = null
+    }
+    
+    override fun onPause() {
+        super.onPause()
+        // Dừng xóa liên tục khi fragment bị pause
+        stopContinuousDelete()
     }
     
     private fun openAddContactActivity(phoneNumber: String? = null) {
@@ -432,6 +478,83 @@ class KeypadFragment : Fragment() {
                 Toast.makeText(context, "Đã lưu liên lạc: $contactName", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+    
+    /**
+     * Rung điện thoại khi vượt quá giới hạn số điện thoại
+     */
+    private fun vibratePhone() {
+        try {
+            val vibrator = requireContext().getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(100, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(100)
+            }
+        } catch (e: Exception) {
+            Log.e("KeypadFragment", "Error vibrating phone", e)
+        }
+    }
+    
+    /**
+     * Lưu số điện thoại vào ViewModel để khôi phục khi quay lại fragment
+     */
+    private fun savePhoneNumberToViewModel() {
+        try {
+            val keypadViewModel = ViewModelProvider(this).get(KeypadViewModel::class.java)
+            keypadViewModel.setPhoneNumber(phoneNumber)
+        } catch (e: Exception) {
+            Log.e("KeypadFragment", "Error saving phone number to ViewModel", e)
+        }
+    }
+    
+    /**
+     * Khôi phục số điện thoại từ ViewModel
+     */
+    private fun restorePhoneNumberFromViewModel(keypadViewModel: KeypadViewModel) {
+        try {
+            val savedPhoneNumber = keypadViewModel.getPhoneNumber()
+            if (savedPhoneNumber.isNotEmpty()) {
+                phoneNumber = savedPhoneNumber
+                updatePhoneNumberDisplay()
+                performContactSearch()
+            }
+        } catch (e: Exception) {
+            Log.e("KeypadFragment", "Error restoring phone number from ViewModel", e)
+        }
+    }
+    
+    /**
+     * Bắt đầu xóa liên tục khi giữ nút xóa
+     */
+    private fun startContinuousDelete() {
+        if (isDeletePressed) return
+        
+        isDeletePressed = true
+        deleteHandler = Handler(Looper.getMainLooper())
+        
+        deleteRunnable = object : Runnable {
+            override fun run() {
+                if (isDeletePressed && phoneNumber.isNotEmpty()) {
+                    deleteLastDigit()
+                    deleteHandler?.postDelayed(this, DELETE_REPEAT_DELAY_MS)
+                }
+            }
+        }
+        
+        // Bắt đầu xóa sau một khoảng delay ngắn
+        deleteHandler?.postDelayed(deleteRunnable!!, DELETE_DELAY_MS)
+    }
+    
+    /**
+     * Dừng xóa liên tục
+     */
+    private fun stopContinuousDelete() {
+        isDeletePressed = false
+        deleteRunnable?.let { deleteHandler?.removeCallbacks(it) }
+        deleteHandler = null
+        deleteRunnable = null
     }
     
     companion object {
