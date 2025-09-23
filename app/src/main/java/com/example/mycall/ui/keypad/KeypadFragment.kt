@@ -214,10 +214,11 @@ class KeypadFragment : Fragment() {
     }
     
     private fun setupSearchResultViews() {
-        // Click listener cho contact search result
+        // Click listener cho contact search result - thực hiện cuộc gọi
         binding.layoutContactSearchResult.setOnClickListener {
             if (searchResults.isNotEmpty()) {
-                openSearchResultsActivity()
+                val firstResult = searchResults.first()
+                makeCallToContact(firstResult.phoneNumber)
             }
         }
         
@@ -302,6 +303,66 @@ class KeypadFragment : Fragment() {
         
         if (!success) {
             Toast.makeText(context, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    /**
+     * Thực hiện cuộc gọi đến số liên lạc được chọn
+     */
+    private fun makeCallToContact(contactPhoneNumber: String) {
+        Log.d("KeypadFragment", "Making call to contact: $contactPhoneNumber")
+        
+        // Kiểm tra quyền CALL_PHONE
+        if (!checkCallPermission()) {
+            Toast.makeText(context, "Cần quyền gọi điện để thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+            requestCallPermission()
+            return
+        }
+        
+        // Kiểm tra có thể thực hiện cuộc gọi không
+        if (!callOutgoingManager.canMakeCall()) {
+            val error = callOutgoingManager.getCallError()
+            Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+            return
+        }
+        
+        // Chọn SIM để gọi
+        if (simHelper.isDualSIM()) {
+            // Hiển thị dialog chọn SIM cho cuộc gọi liên lạc
+            val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
+                performCallToContact(contactPhoneNumber, selectedSIM)
+            }
+            dialog.show(parentFragmentManager, "sim_selection_contact")
+        } else {
+            // Gọi trực tiếp với SIM mặc định
+            performCallToContact(contactPhoneNumber, simHelper.getDefaultSIMForCall())
+        }
+    }
+    
+    /**
+     * Thực hiện cuộc gọi đến liên lạc với SIM đã chọn
+     */
+    private fun performCallToContact(contactPhoneNumber: String, simAccount: SIMAccount) {
+        try {
+            Log.d("KeypadFragment", "Performing call to contact: $contactPhoneNumber with SIM: ${simAccount.displayName}")
+            
+            val success = callOutgoingManager.makeOutgoingCall(
+                phoneNumber = contactPhoneNumber,
+                callerDisplayName = null,
+                simAccount = simAccount
+            )
+            
+            if (success) {
+                Log.d("KeypadFragment", "Call to contact initiated successfully")
+                // Cập nhật số điện thoại hiện tại thành số của liên lạc
+                phoneNumber = contactPhoneNumber
+                updatePhoneNumberDisplay()
+            } else {
+                Toast.makeText(context, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            Log.e("KeypadFragment", "Error making call to contact", e)
+            Toast.makeText(context, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
     
