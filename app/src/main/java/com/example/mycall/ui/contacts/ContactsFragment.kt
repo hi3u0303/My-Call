@@ -14,6 +14,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import android.text.TextWatcher
 import androidx.core.app.ActivityCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -33,16 +34,13 @@ class ContactsFragment : Fragment() {
     private lateinit var contactHelper: ContactHelper
     private lateinit var contactAdapter: ContactAdapter
     private var contactList = mutableListOf<Contact>()
-    private var selectedSIM: SIMAccount? = null
+    private var allContacts = mutableListOf<Contact>() // Lưu tất cả contacts để search
     
     // UI Components
-    private lateinit var textSimName: TextView
-    private lateinit var textContactCount: TextView
     private lateinit var recyclerContactList: RecyclerView
-    private lateinit var buttonSelectSIM: Button
     private lateinit var editTextSearch: EditText
-    private lateinit var buttonSearch: Button
-    private lateinit var imageSimIcon: ImageView
+    private lateinit var buttonAddContact: ImageView
+    private lateinit var buttonVoiceSearch: ImageView
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -58,18 +56,16 @@ class ContactsFragment : Fragment() {
         initViews(root)
         setupRecyclerView()
         setupClickListeners()
+        loadAllContacts() // Tự động load tất cả contacts khi mở fragment
         
         return root
     }
     
     private fun initViews(root: View) {
-        textSimName = root.findViewById(R.id.text_sim_name)
-        textContactCount = root.findViewById(R.id.text_contact_count)
         recyclerContactList = root.findViewById(R.id.recycler_contact_list)
-        buttonSelectSIM = root.findViewById(R.id.button_select_sim)
         editTextSearch = root.findViewById(R.id.edit_text_search)
-        buttonSearch = root.findViewById(R.id.button_search)
-        imageSimIcon = root.findViewById(R.id.image_sim_icon)
+        buttonAddContact = root.findViewById(R.id.button_add_contact)
+        buttonVoiceSearch = root.findViewById(R.id.button_voice_search)
     }
     
     private fun setupRecyclerView() {
@@ -89,72 +85,84 @@ class ContactsFragment : Fragment() {
     }
     
     private fun setupClickListeners() {
-        buttonSelectSIM.setOnClickListener {
-            showSIMSelectionDialog()
+        buttonAddContact.setOnClickListener {
+            // TODO: Implement add contact functionality
+            Toast.makeText(context, "Add Contact", Toast.LENGTH_SHORT).show()
         }
         
-        buttonSearch.setOnClickListener {
-            searchContacts()
+        buttonVoiceSearch.setOnClickListener {
+            // TODO: Implement voice search functionality
+            Toast.makeText(context, "Voice Search", Toast.LENGTH_SHORT).show()
         }
-    }
-    
-    private fun showSIMSelectionDialog() {
-        if (checkPermissions()) {
-            val availableSIMs = simHelper.getAvailableSIMCards()
-            val dialog = SIMSelectionDialog(availableSIMs) { sim ->
-                selectedSIM = sim
-                updateSIMInfo(sim)
-                loadContactsFromSIM(sim)
+        
+        // Real-time search as user types
+        editTextSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                searchContacts()
             }
-            dialog.show(parentFragmentManager, "sim_selection")
-        } else {
-            requestPermissions()
-        }
+        })
     }
     
-    private fun updateSIMInfo(sim: SIMAccount) {
-        textSimName.text = sim.displayName
-        imageSimIcon.setImageResource(R.drawable.ic_sim_card)
-    }
-    
-    private fun loadContactsFromSIM(sim: SIMAccount) {
-        if (checkContactPermissions()) {
+    /**
+     * Tự động load tất cả contacts từ tất cả SIM có sẵn
+     */
+    private fun loadAllContacts() {
+        if (checkPermissions() && checkContactPermissions()) {
             try {
-                val contacts = contactHelper.getContactsFromSIM(sim.subscriptionId)
+                val availableSIMs = simHelper.getAvailableSIMCards()
+                allContacts.clear()
                 contactList.clear()
-                contactList.addAll(contacts)
+                
+                // Load contacts từ tất cả SIM
+                for (sim in availableSIMs) {
+                    val simContacts = contactHelper.getContactsFromSIM(sim.subscriptionId)
+                    allContacts.addAll(simContacts)
+                }
+                
+                // Sort contacts alphabetically
+                allContacts.sortBy { it.displayName.lowercase() }
+                
+                // Hiển thị tất cả contacts
+                contactList.addAll(allContacts)
                 contactAdapter.notifyDataSetChanged()
                 
-                updateContactStatus(contacts)
-                
-                Toast.makeText(context, "Đã tải ${contacts.size} liên lạc từ ${sim.displayName}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Đã tải ${allContacts.size} liên lạc từ ${availableSIMs.size} SIM", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Log.e("ContactsFragment", "Error loading contacts", e)
+                Log.e("ContactsFragment", "Error loading all contacts", e)
                 Toast.makeText(context, "Lỗi khi tải danh sách liên lạc", Toast.LENGTH_SHORT).show()
             }
         } else {
-            requestContactPermissions()
+            // Request permissions nếu chưa có
+            if (!checkPermissions()) {
+                requestPermissions()
+            } else if (!checkContactPermissions()) {
+                requestContactPermissions()
+            }
         }
     }
     
-    private fun updateContactStatus(contacts: List<Contact>) {
-        textContactCount.text = "Số liên lạc: ${contacts.size}"
-    }
+    
+    
     
     private fun searchContacts() {
         val query = editTextSearch.text.toString().trim()
         if (query.isEmpty()) {
-            // Hiển thị lại tất cả liên lạc của SIM đã chọn
-            selectedSIM?.let { sim ->
-                loadContactsFromSIM(sim)
-            }
+            // Hiển thị lại tất cả liên lạc
+            contactList.clear()
+            contactList.addAll(allContacts)
+            contactAdapter.notifyDataSetChanged()
         } else {
-            val searchResults = contactHelper.searchContacts(query)
+            // Tìm kiếm trong tất cả contacts đã load
+            val searchResults = allContacts.filter { contact ->
+                contact.displayName.contains(query, ignoreCase = true) ||
+                contact.phoneNumber.contains(query, ignoreCase = true)
+            }
+            
             contactList.clear()
             contactList.addAll(searchResults)
             contactAdapter.notifyDataSetChanged()
-            
-            updateContactStatus(searchResults)
         }
     }
     
@@ -170,9 +178,13 @@ class ContactsFragment : Fragment() {
             
             startActivity(intent)
             
-            // Lưu SIM đã sử dụng cho số này
-            selectedSIM?.let { sim ->
-                simHelper.saveCustomSIM(phoneNumber, sim)
+            // Lưu SIM đã sử dụng cho số này (nếu có)
+            if (simId != -1) {
+                val availableSIMs = simHelper.getAvailableSIMCards()
+                val usedSIM = availableSIMs.find { it.subscriptionId == simId }
+                usedSIM?.let { sim ->
+                    simHelper.saveCustomSIM(phoneNumber, sim)
+                }
             }
         } else {
             requestCallPermission()
@@ -239,16 +251,16 @@ class ContactsFragment : Fragment() {
         when (requestCode) {
             REQUEST_PERMISSIONS -> {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    showSIMSelectionDialog()
+                    // Tự động load contacts sau khi có quyền SIM
+                    loadAllContacts()
                 } else {
                     Toast.makeText(context, "Cần quyền truy cập thông tin SIM", Toast.LENGTH_LONG).show()
                 }
             }
             REQUEST_CONTACT_PERMISSIONS -> {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    selectedSIM?.let { sim ->
-                        loadContactsFromSIM(sim)
-                    }
+                    // Tự động load contacts sau khi có quyền danh bạ
+                    loadAllContacts()
                 } else {
                     Toast.makeText(context, "Cần quyền truy cập danh bạ", Toast.LENGTH_LONG).show()
                 }

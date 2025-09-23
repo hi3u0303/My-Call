@@ -3,22 +3,22 @@
 
     <item
         android:id="@+id/navigation_favorites"
-        android:icon="@drawable/ic_favorites_black_24dp"
+        android:icon="@drawable/ic_favorites"
         android:title="@string/title_favorites" />
 
     <item
         android:id="@+id/navigation_recents"
-        android:icon="@drawable/ic_recents_black_24dp"
+        android:icon="@drawable/ic_recents"
         android:title="@string/title_recents" />
 
     <item
         android:id="@+id/navigation_contacts"
-        android:icon="@drawable/ic_contacts_black_24dp"
+        android:icon="@drawable/ic_person"
         android:title="@string/title_contacts" />
 
     <item
         android:id="@+id/navigation_keypad"
-        android:icon="@drawable/ic_keypad_black_24dp"
+        android:icon="@drawable/ic_keypad"
         android:title="@string/title_keypad" />
 
     <item
