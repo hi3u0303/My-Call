@@ -29,6 +29,7 @@ import com.example.mycall.data.sim.SIMAccount
 import com.example.mycall.data.sim.SIMHelper
 import com.example.mycall.ui.adapter.ContactAdapter
 import com.example.mycall.ui.contact.AddContactActivity
+import com.example.mycall.ui.contact.ContactDetailActivity
 
 class ContactsFragment : Fragment() {
 
@@ -78,6 +79,9 @@ class ContactsFragment : Fragment() {
             },
             onFavoriteClick = { contact ->
                 toggleFavorite(contact)
+            },
+            onContactClick = { contact ->
+                openContactDetail(contact)
             }
         )
         
@@ -205,6 +209,20 @@ class ContactsFragment : Fragment() {
     private fun toggleFavorite(contact: Contact) {
         // TODO: Implement favorite toggle logic
         Toast.makeText(context, "Đã ${if (contact.isFavorite) "bỏ" else "thêm"} yêu thích ${contact.displayName}", Toast.LENGTH_SHORT).show()
+    }
+    
+    private fun openContactDetail(contact: Contact) {
+        val intent = Intent(requireContext(), ContactDetailActivity::class.java)
+        intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_NAME, contact.displayName)
+        intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_PHONE, contact.phoneNumber)
+        intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_SIM_ID, contact.simId)
+        intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_SIM_NAME, contact.simName)
+        intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_EMAIL, contact.email ?: "")
+        intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_FAVORITE, contact.isFavorite)
+        intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_NOTE, contact.note)
+        intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_EMERGENCY, contact.isEmergency)
+        intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_BLOCKED, contact.isBlocked)
+        startActivity(intent)
     }
     
     private fun checkPermissions(): Boolean {

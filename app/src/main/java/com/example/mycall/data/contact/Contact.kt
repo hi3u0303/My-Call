@@ -11,7 +11,10 @@ data class Contact(
     val simName: String,
     val photoUri: String? = null,
     val email: String? = null,
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val note: String? = null,
+    val isEmergency: Boolean = false,
+    val isBlocked: Boolean = false
 ) {
     companion object {
         fun getDisplayPhoneNumber(phoneNumber: String): String {

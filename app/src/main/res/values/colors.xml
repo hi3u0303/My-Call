@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="light_gray">#F5F5F5</color>
+    <color name="blue">#2196F3</color>
+    
+    <!-- Standard Material Design colors -->
     <color name="purple_200">#FFBB86FC</color>
     <color name="purple_500">#FF6200EE</color>
     <color name="purple_700">#FF3700B3</color>
@@ -8,20 +12,12 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     
-    <!-- Colors for permission screen -->
-    <color name="blue_500">#FF2196F3</color>
-    <color name="red_500">#FFF44336</color>
-    <color name="green_500">#FF4CAF50</color>
-    <color name="gray_600">#FF757575</color>
-    
-    <!-- Colors for dialer interface -->
-    <color name="background_color">#FFFFFFFF</color>
-    <color name="text_primary">#FF000000</color>
-    <color name="text_secondary">#FF757575</color>
-    <color name="primary_color">#FF4CAF50</color>
-    <color name="secondary_color">#FF2196F3</color>
-    <color name="dialpad_button_background">#FFE0E0E0</color>
-    <color name="delete_button_background">#FFE0E0E0</color>
-    <color name="icon_color_blue">#FF2196F3</color>
-    <color name="icon_color_white">#FFFFFFFF</color>
+    <!-- Additional colors for the app -->
+    <color name="blue_500">#2196F3</color>
+    <color name="primary_color">#2196F3</color>
+    <color name="gray_600">#757575</color>
+    <color name="green_500">#4CAF50</color>
+    <color name="delete_button_background">#F44336</color>
+    <color name="dialpad_button_background">#E0E0E0</color>
+    <color name="text_secondary">#757575</color>
 </resources>

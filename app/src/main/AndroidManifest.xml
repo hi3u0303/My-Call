@@ -126,6 +126,12 @@
             android:exported="false"
             android:theme="@style/Theme.MyCall" />
 
+        <!-- ContactDetailActivity -->
+        <activity
+            android:name=".ui.contact.ContactDetailActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MyCall" />
+
         <!-- ContactSearchResultsActivity -->
         <activity
             android:name=".ui.search.ContactSearchResultsActivity"

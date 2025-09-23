@@ -11,7 +11,8 @@ import com.example.mycall.data.contact.Contact
 class ContactAdapter(
     private val contactList: List<Contact>,
     private val onCallClick: (Contact) -> Unit,
-    private val onFavoriteClick: (Contact) -> Unit
+    private val onFavoriteClick: (Contact) -> Unit,
+    private val onContactClick: (Contact) -> Unit
 ) : RecyclerView.Adapter<ContactAdapter.ContactViewHolder>() {
 
     class ContactViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -30,9 +31,9 @@ class ContactAdapter(
         // Hiển thị tên liên lạc
         holder.textContactName.text = contact.displayName
         
-        // Click vào item để gọi
+        // Click vào item để xem chi tiết
         holder.itemView.setOnClickListener {
-            onCallClick(contact)
+            onContactClick(contact)
         }
     }
 
