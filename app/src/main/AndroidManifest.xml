@@ -61,7 +61,8 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.MyCall" />
+            android:theme="@style/Theme.MyCall"
+            android:windowSoftInputMode="adjustPan" />
 
         <!-- DialerHostActivity - Activity wrapper để host KeypadFragment -->
         <activity

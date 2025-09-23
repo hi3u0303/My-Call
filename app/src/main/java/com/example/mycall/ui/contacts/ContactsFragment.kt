@@ -9,12 +9,14 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import android.text.TextWatcher
+import androidx.core.content.ContextCompat
 import androidx.core.app.ActivityCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -26,6 +28,7 @@ import com.example.mycall.data.contact.ContactHelper
 import com.example.mycall.data.sim.SIMAccount
 import com.example.mycall.data.sim.SIMHelper
 import com.example.mycall.ui.adapter.ContactAdapter
+import com.example.mycall.ui.contact.AddContactActivity
 
 class ContactsFragment : Fragment() {
 
@@ -86,13 +89,20 @@ class ContactsFragment : Fragment() {
     
     private fun setupClickListeners() {
         buttonAddContact.setOnClickListener {
-            // TODO: Implement add contact functionality
-            Toast.makeText(context, "Add Contact", Toast.LENGTH_SHORT).show()
+            // Chuyển tới activity add contact
+            val intent = Intent(requireContext(), AddContactActivity::class.java)
+            startActivityForResult(intent, REQUEST_ADD_CONTACT)
         }
         
         buttonVoiceSearch.setOnClickListener {
-            // TODO: Implement voice search functionality
-            Toast.makeText(context, "Voice Search", Toast.LENGTH_SHORT).show()
+            val currentText = editTextSearch.text.toString()
+            if (currentText.isNotEmpty()) {
+                // Clear text and hide keyboard
+                clearSearchAndHideKeyboard()
+            } else {
+                // TODO: Implement voice search functionality
+                Toast.makeText(context, "Voice Search", Toast.LENGTH_SHORT).show()
+            }
         }
         
         // Real-time search as user types
@@ -101,6 +111,7 @@ class ContactsFragment : Fragment() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: android.text.Editable?) {
                 searchContacts()
+                updateVoiceSearchButton()
             }
         })
     }
@@ -275,10 +286,55 @@ class ContactsFragment : Fragment() {
         }
     }
     
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        when (requestCode) {
+            REQUEST_ADD_CONTACT -> {
+                if (resultCode == android.app.Activity.RESULT_OK) {
+                    // Contact đã được thêm thành công, reload danh sách
+                    loadAllContacts()
+                    
+                    // Hiển thị thông báo thành công nếu có
+                    data?.let { intent ->
+                        val contactName = intent.getStringExtra(AddContactActivity.EXTRA_CONTACT_NAME)
+                        if (!contactName.isNullOrEmpty()) {
+                            Toast.makeText(context, "Đã thêm liên lạc: $contactName", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    private fun updateVoiceSearchButton() {
+        val hasText = editTextSearch.text.toString().isNotEmpty()
+        if (hasText) {
+            // Show delete icon when there's text
+            buttonVoiceSearch.setImageResource(R.drawable.ic_delete)
+        } else {
+            // Show mic icon when no text
+            buttonVoiceSearch.setImageResource(R.drawable.ic_mic)
+        }
+    }
+    
+    private fun clearSearchAndHideKeyboard() {
+        // Clear the search text
+        editTextSearch.setText("")
+        
+        // Hide keyboard
+        val inputMethodManager = ContextCompat.getSystemService(requireContext(), InputMethodManager::class.java)
+        inputMethodManager?.hideSoftInputFromWindow(editTextSearch.windowToken, 0)
+        
+        // Clear focus from EditText
+        editTextSearch.clearFocus()
+    }
+    
     companion object {
         private const val REQUEST_PERMISSIONS = 1001
         private const val REQUEST_CONTACT_PERMISSIONS = 1002
         private const val REQUEST_CALL_PERMISSION = 1003
+        private const val REQUEST_ADD_CONTACT = 1004
     }
 }
 

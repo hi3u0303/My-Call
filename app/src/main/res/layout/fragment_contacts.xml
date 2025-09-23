@@ -29,11 +29,11 @@
         <ImageView
             android:id="@+id/button_add_contact"
             android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:src="@drawable/ic_add"
+            android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Add Contact"
             android:padding="4dp"
-            android:contentDescription="Add Contact" />
+            android:src="@drawable/ic_add" />
 
     </LinearLayout>
 
@@ -43,22 +43,23 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="16dp"
-        android:paddingTop="8dp"
+        android:layout_margin="16dp"
         android:gravity="center_vertical"
-        app:layout_constraintTop_toBottomOf="@id/layout_header">
+        app:layout_constraintTop_toBottomOf="@id/layout_header"
+        android:background="@drawable/search_background">
 
         <ImageView
             android:layout_width="20dp"
             android:layout_height="20dp"
             android:src="@drawable/ic_search"
-            android:layout_marginEnd="12dp"
+            android:layout_marginEnd="8dp"
+            android:layout_marginStart="8dp"
             android:alpha="0.6" />
 
         <EditText
             android:id="@+id/edit_text_search"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="32dp"
             android:layout_weight="1"
             android:hint="Search"
             android:background="@android:color/transparent"
@@ -89,9 +90,10 @@
             android:id="@+id/recycler_contact_list"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:padding="16dp"
-            android:paddingEnd="48dp"
-            android:clipToPadding="false" />
+            android:paddingStart="8dp"
+            android:paddingEnd="28dp"
+            android:clipToPadding="false"
+            android:layout_marginTop="10dp"/>
 
         <!-- Alphabet Scroll Bar -->
         <LinearLayout
@@ -100,14 +102,13 @@
             android:layout_height="match_parent"
             android:layout_gravity="end"
             android:orientation="vertical"
-            android:gravity="center"
             android:padding="4dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="A"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -115,7 +116,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="B"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -123,7 +124,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="C"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -131,7 +132,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="D"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -139,7 +140,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="E"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -147,7 +148,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="F"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -155,7 +156,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="G"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -163,7 +164,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="H"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -171,7 +172,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="I"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -179,7 +180,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="J"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -187,7 +188,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="K"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -195,7 +196,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="L"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -203,7 +204,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="M"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -211,7 +212,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="N"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -219,7 +220,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="O"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -227,7 +228,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="P"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -235,7 +236,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Q"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -243,7 +244,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="R"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -251,7 +252,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="S"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -259,7 +260,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="T"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -267,7 +268,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="U"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -275,7 +276,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="V"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -283,7 +284,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="W"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -291,7 +292,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="X"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -299,7 +300,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Y"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -307,7 +308,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Z"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
@@ -315,7 +316,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="#"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="@android:color/darker_gray"
                 android:padding="2dp" />
 
