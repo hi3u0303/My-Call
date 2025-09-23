@@ -10,14 +10,13 @@
     <!-- Add Contact Button -->
     <ImageView
         android:id="@+id/btn_add_contact"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_marginTop="16dp"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginTop="10dp"
         android:layout_marginEnd="16dp"
         android:src="@drawable/ic_person_add"
         android:background="@drawable/button_add_contact_background"
         android:scaleType="centerInside"
-        android:padding="12dp"
         android:clickable="true"
         android:focusable="true"
         app:layout_constraintTop_toTopOf="parent"
@@ -29,17 +28,112 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="32dp"
-        android:layout_marginTop="32dp"
+        android:layout_marginTop="36dp"
         android:layout_marginEnd="32dp"
-        android:layout_marginBottom="48dp"
+        android:layout_marginBottom="24dp"
         android:text=""
+        android:textStyle="bold"
         android:textAlignment="center"
-        android:textSize="28sp"
+        android:textSize="36sp"
         android:textColor="@android:color/black"
         android:fontFamily="monospace"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Contact search result -->
+    <LinearLayout
+        android:id="@+id/layout_contact_search_result"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="32dp"
+        android:layout_marginEnd="32dp"
+        android:layout_marginBottom="8dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:visibility="gone"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="?android:attr/selectableItemBackground"
+        android:layout_marginRight="12dp"
+        android:paddingLeft="12dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/text_phone_number">
+
+        <!-- Contact icon -->
+        <ImageView
+            android:id="@+id/img_contact_icon"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="12dp"
+            android:src="@drawable/ic_person"
+            android:scaleType="centerInside" />
+
+        <!-- Contact info -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/text_contact_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textSize="16sp"
+                android:textColor="@android:color/black"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/text_contact_number"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textSize="14sp"
+                android:textColor="@android:color/darker_gray" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- More results indicator -->
+    <LinearLayout
+        android:id="@+id/layout_more_results"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="32dp"
+        android:layout_marginBottom="16dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:visibility="gone"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="?android:attr/selectableItemBackground"
+        android:padding="14dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/layout_contact_search_result">
+
+        <!-- More results icon -->
+        <ImageView
+            android:id="@+id/img_more_results_icon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="8dp"
+            android:src="@drawable/ic_more_person"
+            android:scaleType="centerInside" />
+
+        <!-- More results text -->
+        <TextView
+            android:id="@+id/text_more_results"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textSize="14sp"
+            android:textColor="@android:color/holo_blue_dark" />
+
+    </LinearLayout>
 
     <!-- Keypad Grid -->
     <GridLayout
@@ -47,14 +141,15 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="32dp"
+        android:layout_marginTop="188dp"
         android:layout_marginEnd="32dp"
+        android:alignmentMode="alignBounds"
         android:columnCount="3"
         android:rowCount="4"
-        android:alignmentMode="alignBounds"
         android:useDefaultMargins="true"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/text_phone_number">
+        app:layout_constraintTop_toTopOf="parent">
 
         <!-- Row 1: 1, 2, 3 -->
         <FrameLayout
@@ -62,18 +157,19 @@
             android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
+            android:layout_margin="8dp"
             android:background="@drawable/button_keypad_background"
             android:clickable="true"
-            android:focusable="true"
-            android:layout_margin="8dp">
-            
+            android:focusable="true">
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:gravity="center"
                 android:text="1"
-                android:textSize="36sp"
                 android:textColor="@android:color/black"
-                android:gravity="center" />
+                android:textSize="30sp"
+                android:textStyle="bold" />
         </FrameLayout>
 
         <FrameLayout
@@ -81,31 +177,33 @@
             android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
+            android:layout_margin="8dp"
             android:background="@drawable/button_keypad_background"
             android:clickable="true"
-            android:focusable="true"
-            android:layout_margin="8dp">
-            
+            android:focusable="true">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:gravity="center">
-                
+                android:gravity="center"
+                android:orientation="vertical">
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="2"
-                    android:textSize="36sp"
-                    android:textColor="@android:color/black"/>
-                
+                    android:textColor="@android:color/black"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ABC"
-                    android:textSize="10sp"
+                    android:layout_marginTop="2dp"
+                    android:text="A B C"
                     android:textColor="@android:color/black"
-                    android:layout_marginTop="2dp" />
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
 
@@ -114,31 +212,33 @@
             android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
+            android:layout_margin="8dp"
             android:background="@drawable/button_keypad_background"
             android:clickable="true"
-            android:focusable="true"
-            android:layout_margin="8dp">
-            
+            android:focusable="true">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:gravity="center">
-                
+                android:gravity="center"
+                android:orientation="vertical">
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="3"
-                    android:textSize="36sp"
-                    android:textColor="@android:color/black" />
-                
+                    android:textColor="@android:color/black"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="DEF"
-                    android:textSize="10sp"
+                    android:layout_marginTop="2dp"
+                    android:text="D E F"
                     android:textColor="@android:color/black"
-                    android:layout_marginTop="2dp" />
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
 
@@ -148,31 +248,33 @@
             android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
+            android:layout_margin="8dp"
             android:background="@drawable/button_keypad_background"
             android:clickable="true"
-            android:focusable="true"
-            android:layout_margin="8dp">
-            
+            android:focusable="true">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:gravity="center">
-                
+                android:gravity="center"
+                android:orientation="vertical">
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="4"
-                    android:textSize="36sp"
-                    android:textColor="@android:color/black" />
-                
+                    android:textColor="@android:color/black"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="GHI"
-                    android:textSize="10sp"
+                    android:layout_marginTop="2dp"
+                    android:text="G H I"
                     android:textColor="@android:color/black"
-                    android:layout_marginTop="2dp" />
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
 
@@ -181,31 +283,33 @@
             android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
+            android:layout_margin="8dp"
             android:background="@drawable/button_keypad_background"
             android:clickable="true"
-            android:focusable="true"
-            android:layout_margin="8dp">
-            
+            android:focusable="true">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:gravity="center">
-                
+                android:gravity="center"
+                android:orientation="vertical">
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="5"
-                    android:textSize="36sp"
-                    android:textColor="@android:color/black" />
-                
+                    android:textColor="@android:color/black"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="JKL"
-                    android:textSize="10sp"
+                    android:layout_marginTop="2dp"
+                    android:text="J K L"
                     android:textColor="@android:color/black"
-                    android:layout_marginTop="2dp" />
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
 
@@ -214,31 +318,33 @@
             android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
+            android:layout_margin="8dp"
             android:background="@drawable/button_keypad_background"
             android:clickable="true"
-            android:focusable="true"
-            android:layout_margin="8dp">
-            
+            android:focusable="true">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:gravity="center">
-                
+                android:gravity="center"
+                android:orientation="vertical">
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="6"
-                    android:textSize="36sp"
-                    android:textColor="@android:color/black" />
-                
+                    android:textColor="@android:color/black"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="MNO"
-                    android:textSize="10sp"
+                    android:layout_marginTop="2dp"
+                    android:text="M N O"
                     android:textColor="@android:color/black"
-                    android:layout_marginTop="2dp" />
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
 
@@ -248,31 +354,33 @@
             android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
+            android:layout_margin="8dp"
             android:background="@drawable/button_keypad_background"
             android:clickable="true"
-            android:focusable="true"
-            android:layout_margin="8dp">
-            
+            android:focusable="true">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:gravity="center">
-                
+                android:gravity="center"
+                android:orientation="vertical">
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="7"
-                    android:textSize="36sp"
-                    android:textColor="@android:color/black" />
-                
+                    android:textColor="@android:color/black"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="PQRS"
-                    android:textSize="10sp"
+                    android:layout_marginTop="2dp"
+                    android:text="P Q R S"
                     android:textColor="@android:color/black"
-                    android:layout_marginTop="2dp" />
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
 
@@ -281,31 +389,33 @@
             android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
+            android:layout_margin="8dp"
             android:background="@drawable/button_keypad_background"
             android:clickable="true"
-            android:focusable="true"
-            android:layout_margin="8dp">
-            
+            android:focusable="true">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:gravity="center">
-                
+                android:gravity="center"
+                android:orientation="vertical">
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="8"
-                    android:textSize="36sp"
-                    android:textColor="@android:color/black" />
-                
+                    android:textColor="@android:color/black"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="TUV"
-                    android:textSize="10sp"
+                    android:layout_marginTop="2dp"
+                    android:text="T U V"
                     android:textColor="@android:color/black"
-                    android:layout_marginTop="2dp" />
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
 
@@ -314,31 +424,33 @@
             android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
+            android:layout_margin="8dp"
             android:background="@drawable/button_keypad_background"
             android:clickable="true"
-            android:focusable="true"
-            android:layout_margin="8dp">
-            
+            android:focusable="true">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:gravity="center">
-                
+                android:gravity="center"
+                android:orientation="vertical">
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="9"
-                    android:textSize="36sp"
-                    android:textColor="@android:color/black" />
-                
+                    android:textColor="@android:color/black"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="WXYZ"
-                    android:textSize="10sp"
+                    android:layout_marginTop="2dp"
+                    android:text="W X Y Z"
                     android:textColor="@android:color/black"
-                    android:layout_marginTop="2dp" />
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
 
@@ -348,18 +460,18 @@
             android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
+            android:layout_margin="8dp"
             android:background="@drawable/button_keypad_background"
             android:clickable="true"
-            android:focusable="true"
-            android:layout_margin="8dp">
-            
+            android:focusable="true">
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:gravity="center"
                 android:text="*"
-                android:textSize="36sp"
                 android:textColor="@android:color/black"
-                android:gravity="center" />
+                android:textSize="50sp" />
         </FrameLayout>
 
         <FrameLayout
@@ -367,31 +479,33 @@
             android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
+            android:layout_margin="8dp"
             android:background="@drawable/button_keypad_background"
             android:clickable="true"
-            android:focusable="true"
-            android:layout_margin="8dp">
-            
+            android:focusable="true">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:gravity="center">
-                
+                android:gravity="center"
+                android:orientation="vertical">
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="0"
-                    android:textSize="36sp"
-                    android:textColor="@android:color/black" />
-                
+                    android:textColor="@android:color/black"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
                     android:text="+"
-                    android:textSize="10sp"
                     android:textColor="@android:color/black"
-                    android:layout_marginTop="2dp" />
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
 
@@ -400,61 +514,53 @@
             android:layout_width="0dp"
             android:layout_height="80dp"
             android:layout_columnWeight="1"
+            android:layout_margin="8dp"
             android:background="@drawable/button_keypad_background"
             android:clickable="true"
-            android:focusable="true"
-            android:layout_margin="8dp">
-            
+            android:focusable="true">
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:gravity="center"
                 android:text="#"
-                android:textSize="36sp"
                 android:textColor="@android:color/black"
-                android:gravity="center" />
+                android:textSize="30sp"
+                android:textStyle="bold" />
         </FrameLayout>
 
     </GridLayout>
 
-    <!-- Call and Delete buttons -->
-    <LinearLayout
-        android:id="@+id/layout_action_buttons"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+    <!-- Call Button -->
+    <ImageView
+        android:id="@+id/btn_call"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
         android:layout_marginTop="32dp"
-        android:layout_marginBottom="32dp"
-        android:orientation="horizontal"
-        android:gravity="center"
+        android:layout_marginBottom="76dp"
+        android:background="@drawable/button_call_background"
+        android:src="@drawable/ic_call"
+        android:scaleType="centerInside"
+        android:padding="16dp"
+        android:clickable="true"
+        android:focusable="true"
+        app:layout_constraintTop_toBottomOf="@id/grid_keypad"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/grid_keypad">
+        app:layout_constraintEnd_toEndOf="parent" />
 
-        <!-- Call Button -->
-        <ImageView
-            android:id="@+id/btn_call"
-            android:layout_width="72dp"
-            android:layout_height="72dp"
-            android:layout_marginEnd="16dp"
-            android:background="@drawable/button_call_background"
-            android:src="@drawable/ic_call"
-            android:scaleType="centerInside"
-            android:padding="16dp"
-            android:clickable="true"
-            android:focusable="true" />
-
-        <!-- Delete Button -->
-        <ImageView
-            android:id="@+id/btn_delete"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/button_delete_background"
-            android:src="@drawable/ic_delete"
-            android:scaleType="centerInside"
-            android:padding="12dp"
-            android:clickable="true"
-            android:focusable="true" />
-
-    </LinearLayout>
+    <!-- Delete Button -->
+    <ImageView
+        android:id="@+id/btn_delete"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="30dp"
+        android:src="@drawable/btn_delete"
+        android:scaleType="centerInside"
+        android:clickable="true"
+        android:focusable="true"
+        app:layout_constraintTop_toTopOf="@id/btn_call"
+        app:layout_constraintBottom_toBottomOf="@id/btn_call"
+        app:layout_constraintStart_toEndOf="@id/btn_call" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

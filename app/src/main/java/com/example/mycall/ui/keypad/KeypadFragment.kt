@@ -20,9 +20,12 @@ import androidx.lifecycle.ViewModelProvider
 import com.example.mycall.R
 import com.example.mycall.data.sim.SIMAccount
 import com.example.mycall.data.sim.SIMHelper
+import com.example.mycall.data.contact.ContactSearchHelper
+import com.example.mycall.data.contact.ContactSearchResult
 import com.example.mycall.call.CallOutgoingManager
 import com.example.mycall.databinding.FragmentKeypadBinding
 import com.example.mycall.ui.contact.AddContactActivity
+import com.example.mycall.ui.search.ContactSearchResultsActivity
 import com.example.mycall.ui.permission.PermissionHelper
 
 class KeypadFragment : Fragment() {
@@ -33,8 +36,10 @@ class KeypadFragment : Fragment() {
     private lateinit var phoneNumberTextView: TextView
     private lateinit var simHelper: SIMHelper
     private lateinit var callOutgoingManager: CallOutgoingManager
+    private lateinit var contactSearchHelper: ContactSearchHelper
     private var phoneNumber = ""
     private var availableSIMs = listOf<SIMAccount>()
+    private var searchResults = listOf<ContactSearchResult>()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -50,9 +55,11 @@ class KeypadFragment : Fragment() {
         phoneNumberTextView = binding.textPhoneNumber
         simHelper = SIMHelper(requireContext())
         callOutgoingManager = CallOutgoingManager(requireContext())
+        contactSearchHelper = ContactSearchHelper(requireContext())
         
         setupKeypadButtons()
         setupActionButtons()
+        setupSearchResultViews()
         loadSIMData()
         
         // Xử lý intent từ activity nếu có
@@ -181,6 +188,21 @@ class KeypadFragment : Fragment() {
         }
     }
     
+    private fun setupSearchResultViews() {
+        // Click listener cho contact search result
+        binding.layoutContactSearchResult.setOnClickListener {
+            if (searchResults.isNotEmpty()) {
+                openSearchResultsActivity()
+            }
+        }
+        
+        // Click listener cho "more results" layout
+        binding.layoutMoreResults.setOnClickListener {
+            openSearchResultsActivity()
+        }
+
+    }
+    
     private fun loadSIMData() {
         if (checkPermissions()) {
             availableSIMs = simHelper.getAvailableSIMCards()
@@ -203,12 +225,14 @@ class KeypadFragment : Fragment() {
     private fun addDigit(digit: String) {
         phoneNumber += digit
         updatePhoneNumberDisplay()
+        performContactSearch()
     }
 
     private fun deleteLastDigit() {
         if (phoneNumber.isNotEmpty()) {
             phoneNumber = phoneNumber.dropLast(1)
             updatePhoneNumberDisplay()
+            performContactSearch()
         }
     }
 
@@ -307,13 +331,96 @@ class KeypadFragment : Fragment() {
         _binding = null
     }
     
-    private fun openAddContactActivity() {
+    private fun openAddContactActivity(phoneNumber: String? = null) {
         val intent = Intent(requireContext(), AddContactActivity::class.java)
         // Truyền số điện thoại hiện tại nếu có
-        if (phoneNumber.isNotEmpty()) {
-            intent.putExtra(AddContactActivity.EXTRA_PHONE_NUMBER, phoneNumber)
+        val numberToPass = phoneNumber ?: this.phoneNumber
+        if (numberToPass.isNotEmpty()) {
+            intent.putExtra(AddContactActivity.EXTRA_PHONE_NUMBER, numberToPass)
         }
         startActivityForResult(intent, REQUEST_ADD_CONTACT)
+    }
+    
+    private fun performContactSearch() {
+        if (phoneNumber.isEmpty()) {
+            hideSearchResults()
+            return
+        }
+        
+        try {
+            searchResults = contactSearchHelper.searchContacts(phoneNumber)
+            updateSearchResultViews()
+        } catch (e: Exception) {
+            Log.e("KeypadFragment", "Error performing contact search", e)
+            hideSearchResults()
+        }
+    }
+    
+    private fun updateSearchResultViews() {
+        if (searchResults.isEmpty()) {
+            hideSearchResults()
+            return
+        }
+        
+        // Hiển thị kết quả đầu tiên
+        val firstResult = searchResults.first()
+        binding.textContactName.text = firstResult.displayName
+        
+        // Làm đậm phần số điện thoại đang nhập
+        val highlightedNumber = highlightPhoneNumber(firstResult.phoneNumber, phoneNumber)
+        binding.textContactNumber.text = highlightedNumber
+        
+        // Hiển thị layout kết quả tìm kiếm
+        binding.layoutContactSearchResult.visibility = View.VISIBLE
+        
+        // Hiển thị "X more" nếu có nhiều hơn 1 kết quả
+        if (searchResults.size > 1) {
+            val moreCount = searchResults.size - 1
+            binding.textMoreResults.text = "$moreCount more..."
+            binding.layoutMoreResults.visibility = View.VISIBLE
+        } else {
+            binding.layoutMoreResults.visibility = View.GONE
+        }
+    }
+    
+    /**
+     * Đổi màu phần số điện thoại trùng khớp với số đang nhập thành màu đen
+     */
+    private fun highlightPhoneNumber(fullNumber: String, searchQuery: String): CharSequence {
+        if (searchQuery.isEmpty()) return fullNumber
+        
+        val spannableString = android.text.SpannableString(fullNumber)
+        val searchQueryLower = searchQuery.lowercase()
+        val fullNumberLower = fullNumber.lowercase()
+        
+        // Tìm vị trí của search query trong số điện thoại
+        val startIndex = fullNumberLower.indexOf(searchQueryLower)
+        if (startIndex != -1) {
+            val endIndex = startIndex + searchQuery.length
+            spannableString.setSpan(
+                android.text.style.ForegroundColorSpan(android.graphics.Color.BLACK),
+                startIndex,
+                endIndex,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        
+        return spannableString
+    }
+    
+    private fun hideSearchResults() {
+        binding.layoutContactSearchResult.visibility = View.GONE
+        binding.layoutMoreResults.visibility = View.GONE
+        searchResults = emptyList()
+    }
+    
+    private fun openSearchResultsActivity() {
+        if (phoneNumber.isEmpty()) return
+        
+        val intent = Intent(requireContext(), ContactSearchResultsActivity::class.java).apply {
+            putExtra(ContactSearchResultsActivity.EXTRA_SEARCH_QUERY, phoneNumber)
+        }
+        startActivity(intent)
     }
     
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

@@ -123,5 +123,11 @@
             android:name=".ui.contact.AddContactActivity"
             android:exported="false"
             android:theme="@style/Theme.MyCall" />
+
+        <!-- ContactSearchResultsActivity -->
+        <activity
+            android:name=".ui.search.ContactSearchResultsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MyCall" />
     </application>
 </manifest>
