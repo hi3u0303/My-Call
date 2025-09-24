@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.mycall.R
 import com.example.mycall.data.contact.Contact
 import com.example.mycall.data.contact.ContactHelper
+import com.example.mycall.data.contact.ContactCache
 import com.example.mycall.data.sim.SIMAccount
 import com.example.mycall.data.sim.SIMHelper
 import com.example.mycall.ui.adapter.ContactAdapter
@@ -36,6 +37,7 @@ class ContactsFragment : Fragment() {
     private lateinit var contactsViewModel: ContactsViewModel
     private lateinit var simHelper: SIMHelper
     private lateinit var contactHelper: ContactHelper
+    private lateinit var contactCache: ContactCache
     private lateinit var contactAdapter: ContactAdapter
     private var contactList = mutableListOf<Contact>()
     private var allContacts = mutableListOf<Contact>() // Lưu tất cả contacts để search
@@ -54,6 +56,7 @@ class ContactsFragment : Fragment() {
         contactsViewModel = ViewModelProvider(this).get(ContactsViewModel::class.java)
         simHelper = SIMHelper(requireContext())
         contactHelper = ContactHelper(requireContext())
+        contactCache = ContactCache(requireContext())
         
         val root = inflater.inflate(R.layout.fragment_contacts, container, false)
         
@@ -121,29 +124,32 @@ class ContactsFragment : Fragment() {
     }
     
     /**
-     * Tự động load tất cả contacts từ tất cả SIM có sẵn
+     * Tự động load tất cả contacts từ cache hoặc SIM (tối ưu hóa)
      */
     private fun loadAllContacts() {
         if (checkPermissions() && checkContactPermissions()) {
             try {
-                val availableSIMs = simHelper.getAvailableSIMCards()
+                val startTime = System.currentTimeMillis()
+                
+                // Sử dụng cache để load contacts
+                val cachedContacts = contactCache.getAllContacts()
+                
                 allContacts.clear()
                 contactList.clear()
                 
-                // Load contacts từ tất cả SIM
-                for (sim in availableSIMs) {
-                    val simContacts = contactHelper.getContactsFromSIM(sim.subscriptionId)
-                    allContacts.addAll(simContacts)
-                }
-                
                 // Sort contacts alphabetically
-                allContacts.sortBy { it.displayName.lowercase() }
+                allContacts.addAll(cachedContacts.sortedBy { it.displayName.lowercase() })
                 
                 // Hiển thị tất cả contacts
                 contactList.addAll(allContacts)
                 contactAdapter.notifyDataSetChanged()
                 
-                Toast.makeText(context, "Đã tải ${allContacts.size} liên lạc từ ${availableSIMs.size} SIM", Toast.LENGTH_SHORT).show()
+                val loadTime = System.currentTimeMillis() - startTime
+                val availableSIMs = simHelper.getAvailableSIMCards()
+                
+                Log.d("ContactsFragment", "Loaded ${allContacts.size} contacts in ${loadTime}ms from ${availableSIMs.size} SIM(s)")
+                Toast.makeText(context, "Đã tải ${allContacts.size} liên lạc từ ${availableSIMs.size} SIM (${loadTime}ms)", Toast.LENGTH_SHORT).show()
+                
             } catch (e: Exception) {
                 Log.e("ContactsFragment", "Error loading all contacts", e)
                 Toast.makeText(context, "Lỗi khi tải danh sách liên lạc", Toast.LENGTH_SHORT).show()
@@ -164,16 +170,13 @@ class ContactsFragment : Fragment() {
     private fun searchContacts() {
         val query = editTextSearch.text.toString().trim()
         if (query.isEmpty()) {
-            // Hiển thị lại tất cả liên lạc
+            // Hiển thị lại tất cả liên lạc từ cache
             contactList.clear()
             contactList.addAll(allContacts)
             contactAdapter.notifyDataSetChanged()
         } else {
-            // Tìm kiếm trong tất cả contacts đã load
-            val searchResults = allContacts.filter { contact ->
-                contact.displayName.contains(query, ignoreCase = true) ||
-                contact.phoneNumber.contains(query, ignoreCase = true)
-            }
+            // Sử dụng cache để tìm kiếm
+            val searchResults = contactCache.searchContacts(query)
             
             contactList.clear()
             contactList.addAll(searchResults)
@@ -280,7 +283,8 @@ class ContactsFragment : Fragment() {
         when (requestCode) {
             REQUEST_PERMISSIONS -> {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    // Tự động load contacts sau khi có quyền SIM
+                    // Refresh cache và load contacts sau khi có quyền SIM
+                    contactCache.refreshCache()
                     loadAllContacts()
                 } else {
                     Toast.makeText(context, "Cần quyền truy cập thông tin SIM", Toast.LENGTH_LONG).show()
@@ -288,7 +292,8 @@ class ContactsFragment : Fragment() {
             }
             REQUEST_CONTACT_PERMISSIONS -> {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    // Tự động load contacts sau khi có quyền danh bạ
+                    // Refresh cache và load contacts sau khi có quyền danh bạ
+                    contactCache.refreshCache()
                     loadAllContacts()
                 } else {
                     Toast.makeText(context, "Cần quyền truy cập danh bạ", Toast.LENGTH_LONG).show()
@@ -310,7 +315,8 @@ class ContactsFragment : Fragment() {
         when (requestCode) {
             REQUEST_ADD_CONTACT -> {
                 if (resultCode == android.app.Activity.RESULT_OK) {
-                    // Contact đã được thêm thành công, reload danh sách
+                    // Contact đã được thêm thành công, refresh cache và reload danh sách
+                    contactCache.refreshCache()
                     loadAllContacts()
                     
                     // Hiển thị thông báo thành công nếu có

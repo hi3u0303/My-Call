@@ -5,6 +5,7 @@ import android.database.Cursor
 import android.provider.ContactsContract
 import android.util.Log
 import com.example.mycall.data.sim.SIMHelper
+import com.example.mycall.data.sim.SIMAccount
 
 /**
  * ContactHelper để lấy danh sách liên lạc từ SIM và hệ thống
@@ -47,6 +48,10 @@ class ContactHelper(private val context: Context) {
             null
         }
         
+        // Cache SIM info để tránh gọi getAvailableSIMCards() nhiều lần
+        val simName = simHelper.getAvailableSIMCards()
+            .find { sim -> sim.subscriptionId == simId }?.displayName ?: "SIM không xác định"
+        
         cursor?.use {
             val idIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
             val nameIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
@@ -64,15 +69,12 @@ class ContactHelper(private val context: Context) {
                         
                         // Chỉ thêm liên lạc nếu có số điện thoại
                         if (phoneNumber.isNotEmpty()) {
-                            val simName = simHelper.getAvailableSIMCards()
-                                .find { sim -> sim.subscriptionId == simId }?.displayName ?: "SIM không xác định"
-                            
                             val contact = Contact(
                                 id = id,
                                 displayName = displayName,
                                 phoneNumber = phoneNumber,
                                 simId = simId,
-                                simName = simName,
+                                simName = simName, // Sử dụng cached value
                                 photoUri = photoUri
                             )
                             
@@ -89,6 +91,74 @@ class ContactHelper(private val context: Context) {
         }
         
         return contacts.distinctBy { it.phoneNumber } // Loại bỏ trùng lặp
+    }
+    
+    /**
+     * Lấy tất cả liên lạc một lần duy nhất (tối ưu hóa)
+     * Cache SIM info để tránh gọi getAvailableSIMCards() nhiều lần
+     */
+    fun getAllContactsOptimized(): List<Contact> {
+        val contacts = mutableListOf<Contact>()
+        
+        val projection = arrayOf(
+            ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+            ContactsContract.CommonDataKinds.Phone.NUMBER,
+            ContactsContract.CommonDataKinds.Phone.PHOTO_URI,
+            ContactsContract.CommonDataKinds.Email.ADDRESS
+        )
+        
+        // Cache SIM info một lần duy nhất
+        val availableSIMs = simHelper.getAvailableSIMCards()
+        val defaultSim = availableSIMs.firstOrNull() ?: SIMAccount.getDefaultSIM()
+        
+        val cursor: Cursor? = try {
+            context.contentResolver.query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                projection,
+                null,
+                null,
+                "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC"
+            )
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Permission denied for contacts", e)
+            null
+        }
+        
+        cursor?.use {
+            val idIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
+            val nameIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+            val numberIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+            val photoIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.PHOTO_URI)
+            
+            if (idIndex >= 0 && nameIndex >= 0 && numberIndex >= 0 && photoIndex >= 0) {
+                while (it.moveToNext()) {
+                    try {
+                        val id = it.getLong(idIndex)
+                        val displayName = it.getString(nameIndex) ?: "Không tên"
+                        val phoneNumber = it.getString(numberIndex) ?: ""
+                        val photoUri = it.getString(photoIndex)
+                        
+                        if (phoneNumber.isNotEmpty()) {
+                            val contact = Contact(
+                                id = id,
+                                displayName = displayName,
+                                phoneNumber = phoneNumber,
+                                simId = defaultSim.subscriptionId,
+                                simName = defaultSim.displayName,
+                                photoUri = photoUri
+                            )
+                            
+                            contacts.add(contact)
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error processing contact", e)
+                    }
+                }
+            }
+        }
+        
+        return contacts.distinctBy { it.phoneNumber }
     }
     
     /**

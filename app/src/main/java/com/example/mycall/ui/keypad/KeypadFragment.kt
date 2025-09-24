@@ -19,6 +19,9 @@ import android.widget.Toast
 import android.os.Vibrator
 import android.os.VibrationEffect
 import android.content.Context
+import android.content.res.Configuration
+import android.util.DisplayMetrics
+import android.view.WindowManager
 import androidx.core.app.ActivityCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -74,6 +77,9 @@ class KeypadFragment : Fragment() {
         
         // Khôi phục số điện thoại từ ViewModel nếu có
         restorePhoneNumberFromViewModel(keypadViewModel)
+        
+        // Apply responsive sizing based on screen size
+        applyResponsiveSizing()
         
         setupKeypadButtons()
         setupActionButtons()
@@ -616,6 +622,98 @@ class KeypadFragment : Fragment() {
         deleteRunnable?.let { deleteHandler?.removeCallbacks(it) }
         deleteHandler = null
         deleteRunnable = null
+    }
+    
+    /**
+     * Apply responsive sizing based on screen size and density
+     */
+    private fun applyResponsiveSizing() {
+        val context = requireContext()
+        val displayMetrics = DisplayMetrics()
+        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        windowManager.defaultDisplay.getMetrics(displayMetrics)
+        
+        val screenWidthDp = displayMetrics.widthPixels / displayMetrics.density
+        val screenHeightDp = displayMetrics.heightPixels / displayMetrics.density
+        val smallestWidthDp = minOf(screenWidthDp, screenHeightDp)
+        
+        Log.d("KeypadFragment", "Screen dimensions: ${displayMetrics.widthPixels}x${displayMetrics.heightPixels}")
+        Log.d("KeypadFragment", "Screen density: ${displayMetrics.density}")
+        Log.d("KeypadFragment", "Screen width DP: $screenWidthDp, height DP: $screenHeightDp")
+        Log.d("KeypadFragment", "Smallest width DP: $smallestWidthDp")
+        
+        // Adjust keypad button sizes based on screen size
+        adjustKeypadButtonSizes(smallestWidthDp, displayMetrics.density)
+        
+        // Adjust phone number text size based on screen width
+        adjustPhoneNumberTextSize(screenWidthDp)
+        
+        // Adjust call button size based on screen size
+        adjustCallButtonSize(smallestWidthDp)
+    }
+    
+    /**
+     * Adjust keypad button sizes based on screen size
+     */
+    private fun adjustKeypadButtonSizes(smallestWidthDp: Float, density: Float) {
+        val keypadButtons = listOf(
+            binding.btn1, binding.btn2, binding.btn3,
+            binding.btn4, binding.btn5, binding.btn6,
+            binding.btn7, binding.btn8, binding.btn9,
+            binding.btnStar, binding.btn0, binding.btnHash
+        )
+        
+        // Calculate dynamic button height based on screen size
+        val baseButtonHeight = when {
+            smallestWidthDp < 360 -> 60f // Small screens
+            smallestWidthDp < 600 -> 80f // Normal screens
+            else -> 100f // Large screens
+        }
+        
+        val buttonHeightPx = (baseButtonHeight * density).toInt()
+        
+        keypadButtons.forEach { button ->
+            val layoutParams = button.layoutParams
+            layoutParams.height = buttonHeightPx
+            button.layoutParams = layoutParams
+        }
+        
+        Log.d("KeypadFragment", "Adjusted keypad button height to: ${buttonHeightPx}px ($baseButtonHeight dp)")
+    }
+    
+    /**
+     * Adjust phone number text size based on screen width
+     */
+    private fun adjustPhoneNumberTextSize(screenWidthDp: Float) {
+        val baseTextSize = when {
+            screenWidthDp < 360 -> 28f // Small screens
+            screenWidthDp < 600 -> 36f // Normal screens
+            else -> 48f // Large screens
+        }
+        
+        phoneNumberTextView.textSize = baseTextSize
+        Log.d("KeypadFragment", "Adjusted phone number text size to: ${baseTextSize}sp")
+    }
+    
+    /**
+     * Adjust call button size based on screen size
+     */
+    private fun adjustCallButtonSize(smallestWidthDp: Float) {
+        val baseButtonSize = when {
+            smallestWidthDp < 360 -> 60f // Small screens
+            smallestWidthDp < 600 -> 72f // Normal screens
+            else -> 88f // Large screens
+        }
+        
+        val density = resources.displayMetrics.density
+        val buttonSizePx = (baseButtonSize * density).toInt()
+        
+        val layoutParams = binding.btnCall.layoutParams
+        layoutParams.width = buttonSizePx
+        layoutParams.height = buttonSizePx
+        binding.btnCall.layoutParams = layoutParams
+        
+        Log.d("KeypadFragment", "Adjusted call button size to: ${buttonSizePx}px ($baseButtonSize dp)")
     }
     
     companion object {

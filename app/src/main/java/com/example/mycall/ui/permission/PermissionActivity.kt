@@ -15,6 +15,9 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresPermission
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.example.mycall.MainActivity
 import com.example.mycall.R
 import com.example.mycall.databinding.ActivityPermissionBinding
@@ -68,9 +71,15 @@ class PermissionActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
+        // Enable edge-to-edge display
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        
         binding = ActivityPermissionBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
+        
+        // Setup system window insets handling
+        setupSystemWindowInsets()
+        
         // Khởi tạo SharedPreferences
         sharedPreferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
 
@@ -297,6 +306,14 @@ class PermissionActivity : AppCompatActivity() {
                 // Tiếp tục kiểm tra default dialer
                 checkPermissionsAndDefaultDialer()
             }
+        }
+    }
+    
+    private fun setupSystemWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+            windowInsets
         }
     }
 

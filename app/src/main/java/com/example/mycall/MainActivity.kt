@@ -5,6 +5,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.findNavController
 import androidx.navigation.ui.setupWithNavController
 import com.example.mycall.call.CallOutgoingManager
@@ -18,6 +21,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Enable edge-to-edge display
+        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -43,6 +49,9 @@ class MainActivity : AppCompatActivity() {
         
         // Setup navigation without ActionBar
         navView.setupWithNavController(navController)
+
+        // Setup system window insets handling
+        setupSystemWindowInsets()
 
         // Xử lý intent từ hệ thống khi ứng dụng được gọi làm dialer
         handleIncomingIntent(intent)
@@ -90,5 +99,24 @@ class MainActivity : AppCompatActivity() {
             putString("phone_number", phoneNumber)
         }
         navController.navigate(R.id.navigation_keypad, bundle)
+    }
+
+    private fun setupSystemWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            
+            // Apply padding to main container (excluding bottom for navigation)
+            view.setPadding(insets.left, insets.top, insets.right, 0)
+            
+            // Apply bottom padding to bottom navigation
+            binding.navView.setPadding(
+                binding.navView.paddingLeft,
+                binding.navView.paddingTop,
+                binding.navView.paddingRight,
+                insets.bottom
+            )
+            
+            windowInsets
+        }
     }
 }
