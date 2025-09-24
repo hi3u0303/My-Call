@@ -29,6 +29,18 @@ class MainActivity : AppCompatActivity() {
 
         val navController = findNavController(R.id.nav_host_fragment_activity_main)
         
+        // Configure BottomNavigationView to show both icons and text labels
+        navView.labelVisibilityMode = BottomNavigationView.LABEL_VISIBILITY_LABELED
+        
+        // Apply color selector for text labels
+        navView.itemTextColor = getColorStateList(R.color.bottom_nav_text_color)
+        
+        // Disable icon tinting to use original PNG colors
+        navView.itemIconTintList = null
+        
+        // Remove ripple effect while keeping color and icon selectors
+        navView.itemRippleColor = null
+        
         // Setup navigation without ActionBar
         navView.setupWithNavController(navController)
 
