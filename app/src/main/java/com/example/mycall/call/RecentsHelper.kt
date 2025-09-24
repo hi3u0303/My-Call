@@ -19,7 +19,7 @@ data class CallLogEntry(
     val duration: Long,
     val simId: Int,
     val simName: String
-)
+) : java.io.Serializable
 
 /**
  * RecentsHelper để quản lý lịch sử cuộc gọi

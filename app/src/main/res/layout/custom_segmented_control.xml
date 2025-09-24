@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.motion.widget.MotionLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/motion_layout_segmented"
+    android:layout_width="148dp"
+    android:layout_height="28dp"
+    android:maxWidth="200dp"
+    android:background="@drawable/segmented_button_background"
+    android:padding="2dp"
+    app:layoutDescription="@xml/segmented_control_scene">
+
+    <!-- Highlight background -->
+    <View
+        android:id="@+id/highlight_view"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@drawable/segmented_button_selected"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="@id/text_all"
+        app:layout_constraintEnd_toEndOf="@id/text_all" />
+
+    <!-- All text -->
+    <TextView
+        android:id="@+id/text_all"
+        android:layout_width="72dp"
+        android:layout_height="match_parent"
+        android:text="All"
+        android:textColor="@android:color/black"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:paddingHorizontal="16dp"
+        android:gravity="center"
+        android:clickable="true"
+        android:focusable="true"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Missed text -->
+    <TextView
+        android:id="@+id/text_missed"
+        android:layout_width="72dp"
+        android:layout_height="match_parent"
+        android:text="Missed"
+        android:textColor="@android:color/darker_gray"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:paddingHorizontal="16dp"
+
+        android:gravity="center"
+        android:clickable="true"
+        android:focusable="true"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toEndOf="@id/text_all"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+</androidx.constraintlayout.motion.widget.MotionLayout>
