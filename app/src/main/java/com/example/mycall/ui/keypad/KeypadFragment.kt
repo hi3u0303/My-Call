@@ -23,6 +23,8 @@ import android.content.res.Configuration
 import android.util.DisplayMetrics
 import android.view.WindowManager
 import androidx.core.app.ActivityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.example.mycall.R
@@ -35,6 +37,7 @@ import com.example.mycall.databinding.FragmentKeypadBinding
 import com.example.mycall.ui.contact.AddContactActivity
 import com.example.mycall.ui.search.ContactSearchResultsActivity
 import com.example.mycall.ui.permission.PermissionHelper
+import com.example.mycall.MainActivity
 
 class KeypadFragment : Fragment() {
 
@@ -80,6 +83,18 @@ class KeypadFragment : Fragment() {
         
         // Apply responsive sizing based on screen size
         applyResponsiveSizing()
+        
+        // Setup system window insets handling
+        setupSystemWindowInsets()
+        
+        // Setup bottom navigation height listener
+        setupBottomNavigationHeightListener()
+        
+        // Apply initial margin adjustment
+        applyInitialMarginAdjustment()
+        
+        // Setup guideline positioning
+        setupGuidelinePositioning()
         
         setupKeypadButtons()
         setupActionButtons()
@@ -211,6 +226,19 @@ class KeypadFragment : Fragment() {
         binding.btnDelete.setOnLongClickListener {
             startContinuousDelete()
             true
+        }
+        
+        // Xử lý sự kiện touch để phát hiện khi thả tay ra khỏi nút delete
+        binding.btnDelete.setOnTouchListener { _, event ->
+            when (event.action) {
+                android.view.MotionEvent.ACTION_UP, 
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    // Dừng xóa liên tục khi thả tay ra
+                    stopContinuousDelete()
+                    false
+                }
+                else -> false
+            }
         }
         
         // Add Contact button
@@ -494,6 +522,9 @@ class KeypadFragment : Fragment() {
         } else {
             binding.layoutMoreResults.visibility = View.GONE
         }
+        
+        // Keypad position is now fixed by guideline, no need to adjust
+        Log.d("KeypadFragment", "Search results updated - keypad position remains fixed")
     }
     
     /**
@@ -525,6 +556,9 @@ class KeypadFragment : Fragment() {
         binding.layoutContactSearchResult.visibility = View.GONE
         binding.layoutMoreResults.visibility = View.GONE
         searchResults = emptyList()
+        
+        // Keypad position is now fixed by guideline, no need to adjust
+        Log.d("KeypadFragment", "Search results hidden - keypad position remains fixed")
     }
     
     private fun openSearchResultsActivity() {
@@ -596,7 +630,8 @@ class KeypadFragment : Fragment() {
      * Bắt đầu xóa liên tục khi giữ nút xóa
      */
     private fun startContinuousDelete() {
-        if (isDeletePressed) return
+        // Đảm bảo dừng bất kỳ quá trình xóa nào đang chạy trước đó
+        stopContinuousDelete()
         
         isDeletePressed = true
         deleteHandler = Handler(Looper.getMainLooper())
@@ -606,6 +641,9 @@ class KeypadFragment : Fragment() {
                 if (isDeletePressed && phoneNumber.isNotEmpty()) {
                     deleteLastDigit()
                     deleteHandler?.postDelayed(this, DELETE_REPEAT_DELAY_MS)
+                } else {
+                    // Tự động dừng nếu không còn số để xóa hoặc không còn được nhấn
+                    stopContinuousDelete()
                 }
             }
         }
@@ -619,7 +657,9 @@ class KeypadFragment : Fragment() {
      */
     private fun stopContinuousDelete() {
         isDeletePressed = false
-        deleteRunnable?.let { deleteHandler?.removeCallbacks(it) }
+        deleteRunnable?.let { runnable ->
+            deleteHandler?.removeCallbacks(runnable)
+        }
         deleteHandler = null
         deleteRunnable = null
     }
@@ -642,20 +682,36 @@ class KeypadFragment : Fragment() {
         Log.d("KeypadFragment", "Screen width DP: $screenWidthDp, height DP: $screenHeightDp")
         Log.d("KeypadFragment", "Smallest width DP: $smallestWidthDp")
         
-        // Adjust keypad button sizes based on screen size
-        adjustKeypadButtonSizes(smallestWidthDp, displayMetrics.density)
+        // Calculate responsive scale factor based on screen size
+        val scaleFactor = calculateResponsiveScaleFactor(smallestWidthDp, screenHeightDp)
         
-        // Adjust phone number text size based on screen width
-        adjustPhoneNumberTextSize(screenWidthDp)
+        // Apply responsive sizing to all components
+        adjustKeypadButtonSizes(smallestWidthDp, displayMetrics.density, scaleFactor)
+        adjustPhoneNumberTextSize(screenWidthDp, scaleFactor)
+        adjustCallButtonSize(smallestWidthDp, scaleFactor)
+        adjustDeleteButtonSize(smallestWidthDp, scaleFactor)
+        adjustGridKeypadSize(smallestWidthDp, displayMetrics.density, scaleFactor)
         
-        // Adjust call button size based on screen size
-        adjustCallButtonSize(smallestWidthDp)
+        Log.d("KeypadFragment", "Applied responsive scale factor: $scaleFactor")
+    }
+    
+    /**
+     * Calculate responsive scale factor based on screen dimensions
+     */
+    private fun calculateResponsiveScaleFactor(smallestWidthDp: Float, screenHeightDp: Float): Float {
+        return when {
+            smallestWidthDp < 320 -> 0.7f // Very small screens
+            smallestWidthDp < 360 -> 0.8f // Small screens
+            smallestWidthDp < 400 -> 0.9f // Medium-small screens
+            smallestWidthDp < 480 -> 1.0f // Normal screens
+            else -> 1.1f // Large screens
+        }
     }
     
     /**
      * Adjust keypad button sizes based on screen size
      */
-    private fun adjustKeypadButtonSizes(smallestWidthDp: Float, density: Float) {
+    private fun adjustKeypadButtonSizes(smallestWidthDp: Float, density: Float, scaleFactor: Float) {
         val keypadButtons = listOf(
             binding.btn1, binding.btn2, binding.btn3,
             binding.btn4, binding.btn5, binding.btn6,
@@ -663,14 +719,14 @@ class KeypadFragment : Fragment() {
             binding.btnStar, binding.btn0, binding.btnHash
         )
         
-        // Calculate dynamic button height based on screen size
+        // Calculate dynamic button height based on screen size and scale factor
         val baseButtonHeight = when {
             smallestWidthDp < 360 -> 60f // Small screens
             smallestWidthDp < 600 -> 80f // Normal screens
             else -> 100f // Large screens
         }
         
-        val buttonHeightPx = (baseButtonHeight * density).toInt()
+        val buttonHeightPx = (baseButtonHeight * density * scaleFactor).toInt()
         
         keypadButtons.forEach { button ->
             val layoutParams = button.layoutParams
@@ -678,27 +734,27 @@ class KeypadFragment : Fragment() {
             button.layoutParams = layoutParams
         }
         
-        Log.d("KeypadFragment", "Adjusted keypad button height to: ${buttonHeightPx}px ($baseButtonHeight dp)")
+        Log.d("KeypadFragment", "Adjusted keypad button height to: ${buttonHeightPx}px ($baseButtonHeight dp * $scaleFactor)")
     }
     
     /**
      * Adjust phone number text size based on screen width
      */
-    private fun adjustPhoneNumberTextSize(screenWidthDp: Float) {
+    private fun adjustPhoneNumberTextSize(screenWidthDp: Float, scaleFactor: Float) {
         val baseTextSize = when {
             screenWidthDp < 360 -> 28f // Small screens
             screenWidthDp < 600 -> 36f // Normal screens
             else -> 48f // Large screens
         }
         
-        phoneNumberTextView.textSize = baseTextSize
-        Log.d("KeypadFragment", "Adjusted phone number text size to: ${baseTextSize}sp")
+        phoneNumberTextView.textSize = baseTextSize * scaleFactor
+        Log.d("KeypadFragment", "Adjusted phone number text size to: ${baseTextSize * scaleFactor}sp")
     }
     
     /**
      * Adjust call button size based on screen size
      */
-    private fun adjustCallButtonSize(smallestWidthDp: Float) {
+    private fun adjustCallButtonSize(smallestWidthDp: Float, scaleFactor: Float) {
         val baseButtonSize = when {
             smallestWidthDp < 360 -> 60f // Small screens
             smallestWidthDp < 600 -> 72f // Normal screens
@@ -706,15 +762,286 @@ class KeypadFragment : Fragment() {
         }
         
         val density = resources.displayMetrics.density
-        val buttonSizePx = (baseButtonSize * density).toInt()
+        val buttonSizePx = (baseButtonSize * density * scaleFactor).toInt()
         
         val layoutParams = binding.btnCall.layoutParams
         layoutParams.width = buttonSizePx
         layoutParams.height = buttonSizePx
         binding.btnCall.layoutParams = layoutParams
         
-        Log.d("KeypadFragment", "Adjusted call button size to: ${buttonSizePx}px ($baseButtonSize dp)")
+        Log.d("KeypadFragment", "Adjusted call button size to: ${buttonSizePx}px ($baseButtonSize dp * $scaleFactor)")
     }
+    
+    /**
+     * Adjust delete button size based on screen size
+     */
+    private fun adjustDeleteButtonSize(smallestWidthDp: Float, scaleFactor: Float) {
+        val baseButtonSize = when {
+            smallestWidthDp < 360 -> 40f // Small screens
+            smallestWidthDp < 600 -> 48f // Normal screens
+            else -> 56f // Large screens
+        }
+        
+        val density = resources.displayMetrics.density
+        val buttonSizePx = (baseButtonSize * density * scaleFactor).toInt()
+        
+        val layoutParams = binding.btnDelete.layoutParams
+        layoutParams.width = buttonSizePx
+        layoutParams.height = buttonSizePx
+        binding.btnDelete.layoutParams = layoutParams
+        
+        Log.d("KeypadFragment", "Adjusted delete button size to: ${buttonSizePx}px ($baseButtonSize dp * $scaleFactor)")
+    }
+    
+    /**
+     * Adjust grid keypad size based on screen size
+     */
+    private fun adjustGridKeypadSize(smallestWidthDp: Float, density: Float, scaleFactor: Float) {
+        val baseWidth = when {
+            smallestWidthDp < 360 -> 240f // Small screens
+            smallestWidthDp < 600 -> 280f // Normal screens
+            else -> 320f // Large screens
+        }
+        
+        val baseHeight = when {
+            smallestWidthDp < 360 -> 320f // Small screens
+            smallestWidthDp < 600 -> 400f // Normal screens
+            else -> 480f // Large screens
+        }
+        
+        val widthPx = (baseWidth * density * scaleFactor).toInt()
+        val heightPx = (baseHeight * density * scaleFactor).toInt()
+        
+        val layoutParams = binding.gridKeypad.layoutParams
+        layoutParams.width = widthPx
+        layoutParams.height = heightPx
+        binding.gridKeypad.layoutParams = layoutParams
+        
+        Log.d("KeypadFragment", "Adjusted grid keypad size to: ${widthPx}x${heightPx}px (${baseWidth}x${baseHeight} dp * $scaleFactor)")
+    }
+    
+    /**
+     * Setup system window insets handling to adjust call button margin/padding
+     * based on bottom navigation height and system bars
+     */
+    private fun setupSystemWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            
+            // Delay to ensure bottom navigation is rendered
+            view.post {
+                adjustCallButtonForBottomSpacing(insets.bottom)
+            }
+            
+            windowInsets
+        }
+    }
+    
+    /**
+     * Adjust call button margin based on bottom navigation and system bars
+     */
+    private fun adjustCallButtonForBottomSpacing(systemBottomInset: Int) {
+        // Get bottom navigation height from MainActivity
+        val bottomNavHeight = getBottomNavigationHeight()
+        
+        // Calculate minimum spacing (16dp converted to pixels)
+        val density = resources.displayMetrics.density
+        val minimumSpacing = resources.getDimensionPixelSize(R.dimen.keypad_call_button_minimum_spacing)
+        
+        // Calculate total bottom spacing needed
+        // Always ensure minimum spacing between call button and bottom navigation
+        val totalBottomSpacing = bottomNavHeight + systemBottomInset + minimumSpacing
+        
+        // Apply margin to call button
+        adjustCallButtonMargin(totalBottomSpacing)
+        
+        Log.d("KeypadFragment", "System insets - bottom: ${systemBottomInset}px, bottom nav height: ${bottomNavHeight}px, minimum spacing: ${minimumSpacing}px, total spacing: ${totalBottomSpacing}px")
+        
+        // Debug information for different Android versions
+        debugSystemInsetsInfo(systemBottomInset, bottomNavHeight, minimumSpacing)
+    }
+    
+    /**
+     * Debug system insets information
+     */
+    private fun debugSystemInsetsInfo(systemBottomInset: Int, bottomNavHeight: Int, minimumSpacing: Int) {
+        val deviceInfo = "Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})"
+        val hasBottomBar = systemBottomInset > 0
+        val spacingType = if (hasBottomBar) "with bottom status bar" else "without bottom status bar (gesture navigation)"
+        
+        Log.d("KeypadFragment", "Device: $deviceInfo")
+        Log.d("KeypadFragment", "Navigation type: $spacingType")
+        Log.d("KeypadFragment", "Final margin calculation: bottomNav($bottomNavHeight) + systemInset($systemBottomInset) + minimum($minimumSpacing) = ${bottomNavHeight + systemBottomInset + minimumSpacing}px")
+    }
+    
+    /**
+     * Apply initial margin adjustment when fragment is created
+     */
+    private fun applyInitialMarginAdjustment() {
+        // Delay to ensure layout is ready
+        binding.root.post {
+            try {
+                val insets = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(WindowInsetsCompat.Type.systemBars())
+                if (insets != null) {
+                    adjustCallButtonForBottomSpacing(insets.bottom)
+                } else {
+                    // Fallback: apply minimum spacing even without system insets
+                    val bottomNavHeight = getBottomNavigationHeight()
+                    val minimumSpacing = resources.getDimensionPixelSize(R.dimen.keypad_call_button_minimum_spacing)
+                    adjustCallButtonMargin(bottomNavHeight + minimumSpacing)
+                    Log.d("KeypadFragment", "Applied fallback margin: bottomNav($bottomNavHeight) + minimum($minimumSpacing)")
+                }
+            } catch (e: Exception) {
+                Log.e("KeypadFragment", "Error applying initial margin adjustment", e)
+            }
+        }
+    }
+    
+    /**
+     * Get bottom navigation height from MainActivity
+     */
+    private fun getBottomNavigationHeight(): Int {
+        return try {
+            val activity = requireActivity()
+            if (activity is MainActivity) {
+                // Get the bottom navigation view from MainActivity
+                val bottomNavView = activity.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.nav_view)
+                
+                // If height is 0, use measured height or default
+                val height = bottomNavView?.height ?: 0
+                if (height > 0) {
+                    height
+                } else {
+                    // Try to get measured height
+                    val measuredHeight = bottomNavView?.measuredHeight ?: 0
+                    if (measuredHeight > 0) {
+                        measuredHeight
+                    } else {
+                        getDefaultBottomNavHeight()
+                    }
+                }
+            } else {
+                getDefaultBottomNavHeight()
+            }
+        } catch (e: Exception) {
+            Log.e("KeypadFragment", "Error getting bottom navigation height", e)
+            getDefaultBottomNavHeight()
+        }
+    }
+    
+    /**
+     * Get default bottom navigation height when unable to get actual height
+     */
+    private fun getDefaultBottomNavHeight(): Int {
+        val density = resources.displayMetrics.density
+        // Default bottom navigation height is typically around 56dp
+        return (56 * density).toInt()
+    }
+    
+    /**
+     * Adjust call button margin based on bottom spacing
+     */
+    private fun adjustCallButtonMargin(bottomSpacing: Int) {
+        val layoutParams = binding.btnCall.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+        
+        // Convert pixels to dp for margin
+        val density = resources.displayMetrics.density
+        val marginBottomDp = (bottomSpacing / density).toInt()
+        
+        // Set bottom margin to ensure call button is above bottom navigation and system bars
+        layoutParams.bottomMargin = bottomSpacing
+        
+        binding.btnCall.layoutParams = layoutParams
+        
+        Log.d("KeypadFragment", "Adjusted call button bottom margin to: ${bottomSpacing}px (${marginBottomDp}dp)")
+        
+        // Force layout update
+        binding.btnCall.requestLayout()
+    }
+    
+    /**
+     * Setup listener for bottom navigation height changes
+     */
+    private fun setupBottomNavigationHeightListener() {
+        try {
+            val activity = requireActivity()
+            if (activity is MainActivity) {
+                val bottomNavView = activity.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.nav_view)
+                bottomNavView?.viewTreeObserver?.addOnGlobalLayoutListener {
+                    // Re-adjust call button when bottom navigation layout changes
+                    val insets = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(WindowInsetsCompat.Type.systemBars())
+                    if (insets != null) {
+                        adjustCallButtonForBottomSpacing(insets.bottom)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("KeypadFragment", "Error setting up bottom navigation height listener", e)
+        }
+    }
+    
+    /**
+     * Setup guideline positioning to match the original layout proportions
+     */
+    private fun setupGuidelinePositioning() {
+        // Delay to ensure layout is ready
+        binding.root.post {
+            try {
+                val guideline = binding.root.findViewById<androidx.constraintlayout.widget.Guideline>(R.id.guideline_keypad_fixed)
+                val layoutParams = guideline.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+                
+                // Get screen dimensions
+                val displayMetrics = resources.displayMetrics
+                val screenHeight = displayMetrics.heightPixels
+                val screenWidthDp = displayMetrics.widthPixels / displayMetrics.density
+                val screenHeightDp = displayMetrics.heightPixels / displayMetrics.density
+                val smallestWidthDp = minOf(screenWidthDp, screenHeightDp)
+                
+                // Calculate responsive scale factor
+                val scaleFactor = calculateResponsiveScaleFactor(smallestWidthDp, screenHeightDp)
+                
+                // Calculate heights of components above keypad with scale factor
+                val density = displayMetrics.density
+                val phoneNumberHeight = (resources.getDimensionPixelSize(R.dimen.keypad_phone_number_text_size) * scaleFactor).toInt() + 
+                                       (resources.getDimensionPixelSize(R.dimen.keypad_phone_number_margin_top) * scaleFactor).toInt() +
+                                       (16 * density * scaleFactor).toInt() // Extra margin
+                
+                val contactResultHeight = (resources.getDimensionPixelSize(R.dimen.keypad_contact_icon_size) * scaleFactor).toInt() + 
+                                        (resources.getDimensionPixelSize(R.dimen.keypad_contact_margin_top) * scaleFactor).toInt() +
+                                        (resources.getDimensionPixelSize(R.dimen.keypad_contact_margin_bottom) * scaleFactor).toInt() +
+                                        (8 * density * scaleFactor).toInt() // Extra margin
+                
+                val moreResultsHeight = (resources.getDimensionPixelSize(R.dimen.keypad_more_results_min_height) * scaleFactor).toInt() +
+                                       (resources.getDimensionPixelSize(R.dimen.keypad_more_results_margin_bottom) * scaleFactor).toInt() +
+                                       (8 * density * scaleFactor).toInt() // Extra margin
+                
+                // Calculate total space needed above keypad
+                val totalSpaceAbove = phoneNumberHeight + contactResultHeight + moreResultsHeight
+                
+                // Calculate guideline position as percentage
+                val guidelinePercent = totalSpaceAbove.toFloat() / screenHeight.toFloat()
+                
+                // Adjust guideline position based on screen size
+                val adjustedPercent = when {
+                    smallestWidthDp < 360 -> guidelinePercent * 0.9f // Move up slightly for small screens
+                    smallestWidthDp < 400 -> guidelinePercent * 0.95f // Move up slightly for medium-small screens
+                    else -> guidelinePercent
+                }
+                
+                // Ensure guideline is within reasonable bounds (0.25 to 0.45)
+                val clampedPercent = adjustedPercent.coerceIn(0.25f, 0.45f)
+                
+                layoutParams.guidePercent = clampedPercent
+                guideline.layoutParams = layoutParams
+                
+                Log.d("KeypadFragment", "Guideline positioned at ${(clampedPercent * 100).toInt()}% (calculated: ${(guidelinePercent * 100).toInt()}%, adjusted: ${(adjustedPercent * 100).toInt()}%)")
+                Log.d("KeypadFragment", "Screen: ${screenHeight}px, Space above: ${totalSpaceAbove}px, Scale factor: $scaleFactor")
+            } catch (e: Exception) {
+                Log.e("KeypadFragment", "Error setting up guideline positioning", e)
+            }
+        }
+    }
+    
     
     companion object {
         private const val REQUEST_PERMISSIONS = 1001
