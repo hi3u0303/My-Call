@@ -28,9 +28,13 @@ import com.example.mycall.data.contact.ContactHelper
 import com.example.mycall.data.contact.ContactCache
 import com.example.mycall.data.sim.SIMAccount
 import com.example.mycall.data.sim.SIMHelper
+import com.example.mycall.data.sim.SIMContactsHelper
+import com.example.mycall.ui.contacts.SIMSelectionDialog
+import com.example.mycall.call.CallOutgoingManager
 import com.example.mycall.ui.adapter.ContactAdapter
 import com.example.mycall.ui.contact.AddContactActivity
 import com.example.mycall.ui.contact.ContactDetailActivity
+import com.example.mycall.ui.contacts.ContactContextMenu
 
 class ContactsFragment : Fragment() {
 
@@ -39,6 +43,8 @@ class ContactsFragment : Fragment() {
     private lateinit var contactHelper: ContactHelper
     private lateinit var contactCache: ContactCache
     private lateinit var contactAdapter: ContactAdapter
+    private lateinit var callOutgoingManager: CallOutgoingManager
+    private lateinit var simContactsHelper: SIMContactsHelper
     private var contactList = mutableListOf<Contact>()
     private var allContacts = mutableListOf<Contact>() // Lưu tất cả contacts để search
     
@@ -57,6 +63,8 @@ class ContactsFragment : Fragment() {
         simHelper = SIMHelper(requireContext())
         contactHelper = ContactHelper(requireContext())
         contactCache = ContactCache(requireContext())
+        callOutgoingManager = CallOutgoingManager(requireContext())
+        simContactsHelper = SIMContactsHelper(requireContext())
         
         val root = inflater.inflate(R.layout.fragment_contacts, container, false)
         
@@ -85,6 +93,9 @@ class ContactsFragment : Fragment() {
             },
             onContactClick = { contact ->
                 openContactDetail(contact)
+            },
+            onContactLongClick = { contact, view ->
+                showContextMenu(contact, view)
             }
         )
         
@@ -140,6 +151,9 @@ class ContactsFragment : Fragment() {
                 // Sort contacts alphabetically
                 allContacts.addAll(cachedContacts.sortedBy { it.displayName.lowercase() })
                 
+                // Cập nhật trạng thái favorite từ SIM storage
+                updateFavoriteStatusFromSIM()
+                
                 // Hiển thị tất cả contacts
                 contactList.addAll(allContacts)
                 contactAdapter.notifyDataSetChanged()
@@ -186,32 +200,80 @@ class ContactsFragment : Fragment() {
     
     private fun makeCall(phoneNumber: String, simId: Int) {
         if (checkCallPermission()) {
-            val intent = Intent(Intent.ACTION_CALL)
-            intent.data = Uri.parse("tel:$phoneNumber")
-            
-            // Thêm thông tin SIM vào intent
-            if (simId != -1) {
-                intent.putExtra("android.telecom.extra.PHONE_ACCOUNT_HANDLE", simId)
+            // Kiểm tra có thể thực hiện cuộc gọi không
+            if (!callOutgoingManager.canMakeCall()) {
+                val error = callOutgoingManager.getCallError()
+                Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+                return
             }
             
-            startActivity(intent)
-            
-            // Lưu SIM đã sử dụng cho số này (nếu có)
-            if (simId != -1) {
-                val availableSIMs = simHelper.getAvailableSIMCards()
-                val usedSIM = availableSIMs.find { it.subscriptionId == simId }
-                usedSIM?.let { sim ->
-                    simHelper.saveCustomSIM(phoneNumber, sim)
-                }
+            // Luôn hiển thị dialog chọn SIM
+            val availableSIMs = simHelper.getAvailableSIMCards()
+            val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
+                performCall(phoneNumber, selectedSIM)
             }
+            dialog.show(parentFragmentManager, "sim_selection_contact")
         } else {
             requestCallPermission()
         }
     }
     
+    /**
+     * Thực hiện cuộc gọi với SIM đã chọn
+     */
+    private fun performCall(phoneNumber: String, simAccount: SIMAccount) {
+        try {
+            Log.d("ContactsFragment", "Making call to: $phoneNumber with SIM: ${simAccount.displayName}")
+            
+            val success = callOutgoingManager.makeOutgoingCall(
+                phoneNumber = phoneNumber,
+                callerDisplayName = null,
+                simAccount = simAccount
+            )
+            
+            if (success) {
+                Log.d("ContactsFragment", "Call initiated successfully")
+                // Lưu SIM đã sử dụng cho số này
+                simHelper.saveCustomSIM(phoneNumber, simAccount)
+            } else {
+                Toast.makeText(context, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            Log.e("ContactsFragment", "Error making call", e)
+            Toast.makeText(context, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
     private fun toggleFavorite(contact: Contact) {
-        // TODO: Implement favorite toggle logic
-        Toast.makeText(context, "Đã ${if (contact.isFavorite) "bỏ" else "thêm"} yêu thích ${contact.displayName}", Toast.LENGTH_SHORT).show()
+        val wasFavorite = contact.isFavorite
+        val newFavoriteStatus = !wasFavorite
+        
+        // Cập nhật trạng thái favorite trong SIM storage
+        if (newFavoriteStatus) {
+            simContactsHelper.markContactAsFavorite(contact.phoneNumber)
+        } else {
+            simContactsHelper.unmarkContactAsFavorite(contact.phoneNumber)
+        }
+        
+        // Cập nhật contact trong danh sách
+        val contactIndex = contactList.indexOfFirst { it.phoneNumber == contact.phoneNumber }
+        if (contactIndex != -1) {
+            contactList[contactIndex] = contact.copy(isFavorite = newFavoriteStatus)
+            contactAdapter.notifyItemChanged(contactIndex)
+        }
+        
+        // Cập nhật trong allContacts để đồng bộ
+        val allContactIndex = allContacts.indexOfFirst { it.phoneNumber == contact.phoneNumber }
+        if (allContactIndex != -1) {
+            allContacts[allContactIndex] = contact.copy(isFavorite = newFavoriteStatus)
+        }
+        
+        val message = if (newFavoriteStatus) {
+            "Đã thêm ${contact.displayName} vào mục ưa thích"
+        } else {
+            "Đã bỏ ${contact.displayName} khỏi mục ưa thích"
+        }
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
     
     private fun openContactDetail(contact: Contact) {
@@ -352,6 +414,32 @@ class ContactsFragment : Fragment() {
         
         // Clear focus from EditText
         editTextSearch.clearFocus()
+    }
+    
+    private fun showContextMenu(contact: Contact, anchorView: android.view.View) {
+        val contextMenu = ContactContextMenu(
+            context = requireContext(),
+            contact = contact,
+            onContactDeleted = {
+                // Refresh the contact list after deletion
+                contactCache.refreshCache()
+                loadAllContacts()
+            }
+        )
+        contextMenu.show(anchorView)
+    }
+    
+    /**
+     * Cập nhật trạng thái favorite từ SIM storage
+     */
+    private fun updateFavoriteStatusFromSIM() {
+        for (i in allContacts.indices) {
+            val contact = allContacts[i]
+            val isFavoriteFromSIM = simContactsHelper.isContactFavorite(contact.phoneNumber)
+            if (isFavoriteFromSIM != contact.isFavorite) {
+                allContacts[i] = contact.copy(isFavorite = isFavoriteFromSIM)
+            }
+        }
     }
     
     companion object {

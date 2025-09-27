@@ -42,7 +42,7 @@ import com.example.mycall.MainActivity
 class KeypadFragment : Fragment() {
 
     private var _binding: FragmentKeypadBinding? = null
-    private val binding get() = _binding!!
+    private val binding get() = _binding ?: throw IllegalStateException("Binding is null. Fragment may be destroyed.")
     
     private lateinit var phoneNumberTextView: TextView
     private lateinit var simHelper: SIMHelper
@@ -164,22 +164,41 @@ class KeypadFragment : Fragment() {
             return
         }
 
+        // Kiểm tra có thể thực hiện cuộc gọi không
+        if (!callOutgoingManager.canMakeCall()) {
+            val error = callOutgoingManager.getCallError()
+            Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+            return
+        }
+        
+        // Hiển thị dialog chọn SIM cho cuộc gọi từ intent
+        val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
+            performCallFromIntent(phoneNumber, selectedSIM)
+        }
+        dialog.show(parentFragmentManager, "sim_selection_intent")
+    }
+    
+    /**
+     * Thực hiện cuộc gọi từ intent với SIM đã chọn
+     */
+    private fun performCallFromIntent(phoneNumber: String, simAccount: SIMAccount) {
         try {
-            Log.d("KeypadFragment", "Creating call intent for: $phoneNumber")
+            Log.d("KeypadFragment", "Performing call from intent: $phoneNumber with SIM: ${simAccount.displayName}")
             
-            // Sử dụng hệ thống gọi điện - CallService sẽ tự động xử lý
-            val callIntent = Intent(Intent.ACTION_CALL).apply {
-                data = Uri.parse("tel:$phoneNumber")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            val success = callOutgoingManager.makeOutgoingCall(
+                phoneNumber = phoneNumber,
+                callerDisplayName = null,
+                simAccount = simAccount
+            )
+            
+            if (success) {
+                Log.d("KeypadFragment", "Call from intent initiated successfully")
+            } else {
+                Toast.makeText(context, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
             }
-            
-            Log.d("KeypadFragment", "Starting call intent")
-            startActivity(callIntent)
-            
-            Log.d("KeypadFragment", "Call intent started successfully")
         } catch (e: Exception) {
-            Log.e("KeypadFragment", "Error making call", e)
-            Toast.makeText(context, "Không thể thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+            Log.e("KeypadFragment", "Error making call from intent", e)
+            Toast.makeText(context, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -209,11 +228,8 @@ class KeypadFragment : Fragment() {
     private fun setupActionButtons() {
         binding.btnCall.setOnClickListener {
             if (phoneNumber.isNotEmpty()) {
-                if (simHelper.isDualSIM()) {
-                    showSIMSelectionDialog()
-                } else {
-                    makeCall(phoneNumber, simHelper.getDefaultSIMForCall())
-                }
+                // Luôn hiển thị dialog chọn SIM trước khi gọi
+                showSIMSelectionDialog()
             }
         }
 
@@ -360,17 +376,11 @@ class KeypadFragment : Fragment() {
             return
         }
         
-        // Chọn SIM để gọi
-        if (simHelper.isDualSIM()) {
-            // Hiển thị dialog chọn SIM cho cuộc gọi liên lạc
-            val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
-                performCallToContact(contactPhoneNumber, selectedSIM)
-            }
-            dialog.show(parentFragmentManager, "sim_selection_contact")
-        } else {
-            // Gọi trực tiếp với SIM mặc định
-            performCallToContact(contactPhoneNumber, simHelper.getDefaultSIMForCall())
+        // Luôn hiển thị dialog chọn SIM cho cuộc gọi liên lạc
+        val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
+            performCallToContact(contactPhoneNumber, selectedSIM)
         }
+        dialog.show(parentFragmentManager, "sim_selection_contact")
     }
     
     /**
@@ -752,24 +762,25 @@ class KeypadFragment : Fragment() {
     }
     
     /**
-     * Adjust call button size based on screen size
+     * Adjust call button size based on screen size - same size as grid buttons
      */
     private fun adjustCallButtonSize(smallestWidthDp: Float, scaleFactor: Float) {
-        val baseButtonSize = when {
+        // Use the same base button height as grid buttons
+        val baseButtonHeight = when {
             smallestWidthDp < 360 -> 60f // Small screens
-            smallestWidthDp < 600 -> 72f // Normal screens
-            else -> 88f // Large screens
+            smallestWidthDp < 600 -> 100f // Normal screens
+            else -> 120f // Large screens
         }
         
         val density = resources.displayMetrics.density
-        val buttonSizePx = (baseButtonSize * density * scaleFactor).toInt()
+        val buttonSizePx = (baseButtonHeight * density * scaleFactor).toInt()
         
         val layoutParams = binding.btnCall.layoutParams
         layoutParams.width = buttonSizePx
         layoutParams.height = buttonSizePx
         binding.btnCall.layoutParams = layoutParams
         
-        Log.d("KeypadFragment", "Adjusted call button size to: ${buttonSizePx}px ($baseButtonSize dp * $scaleFactor)")
+        Log.d("KeypadFragment", "Adjusted call button size to: ${buttonSizePx}px ($baseButtonHeight dp * $scaleFactor) - same as grid buttons")
     }
     
     /**
@@ -777,9 +788,9 @@ class KeypadFragment : Fragment() {
      */
     private fun adjustDeleteButtonSize(smallestWidthDp: Float, scaleFactor: Float) {
         val baseButtonSize = when {
-            smallestWidthDp < 360 -> 40f // Small screens
-            smallestWidthDp < 600 -> 48f // Normal screens
-            else -> 56f // Large screens
+            smallestWidthDp < 360 -> 32f // Small screens
+            smallestWidthDp < 600 -> 40f // Normal screens
+            else -> 48f // Large screens
         }
         
         val density = resources.displayMetrics.density
@@ -880,6 +891,11 @@ class KeypadFragment : Fragment() {
     private fun applyInitialMarginAdjustment() {
         // Delay to ensure layout is ready
         binding.root.post {
+            if (_binding == null) {
+                Log.w("KeypadFragment", "Cannot apply initial margin adjustment - binding is null")
+                return@post
+            }
+            
             try {
                 val insets = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(WindowInsetsCompat.Type.systemBars())
                 if (insets != null) {
@@ -942,21 +958,30 @@ class KeypadFragment : Fragment() {
      * Adjust call button margin based on bottom spacing
      */
     private fun adjustCallButtonMargin(bottomSpacing: Int) {
-        val layoutParams = binding.btnCall.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+        if (_binding == null) {
+            Log.w("KeypadFragment", "Cannot adjust call button margin - binding is null")
+            return
+        }
         
-        // Convert pixels to dp for margin
-        val density = resources.displayMetrics.density
-        val marginBottomDp = (bottomSpacing / density).toInt()
-        
-        // Set bottom margin to ensure call button is above bottom navigation and system bars
-        layoutParams.bottomMargin = bottomSpacing
-        
-        binding.btnCall.layoutParams = layoutParams
-        
-        Log.d("KeypadFragment", "Adjusted call button bottom margin to: ${bottomSpacing}px (${marginBottomDp}dp)")
-        
-        // Force layout update
-        binding.btnCall.requestLayout()
+        try {
+            val layoutParams = binding.btnCall.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+            
+            // Convert pixels to dp for margin
+            val density = resources.displayMetrics.density
+            val marginBottomDp = (bottomSpacing / density).toInt()
+            
+            // Set bottom margin to ensure call button is above bottom navigation and system bars
+            layoutParams.bottomMargin = bottomSpacing
+            
+            binding.btnCall.layoutParams = layoutParams
+            
+            Log.d("KeypadFragment", "Adjusted call button bottom margin to: ${bottomSpacing}px (${marginBottomDp}dp)")
+            
+            // Force layout update
+            binding.btnCall.requestLayout()
+        } catch (e: IllegalStateException) {
+            Log.w("KeypadFragment", "Cannot adjust call button margin - fragment may be destroyed", e)
+        }
     }
     
     /**
@@ -968,10 +993,17 @@ class KeypadFragment : Fragment() {
             if (activity is MainActivity) {
                 val bottomNavView = activity.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.nav_view)
                 bottomNavView?.viewTreeObserver?.addOnGlobalLayoutListener {
-                    // Re-adjust call button when bottom navigation layout changes
-                    val insets = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(WindowInsetsCompat.Type.systemBars())
-                    if (insets != null) {
-                        adjustCallButtonForBottomSpacing(insets.bottom)
+                    // Check if binding is still valid before accessing it
+                    if (_binding != null) {
+                        try {
+                            // Re-adjust call button when bottom navigation layout changes
+                            val insets = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(WindowInsetsCompat.Type.systemBars())
+                            if (insets != null) {
+                                adjustCallButtonForBottomSpacing(insets.bottom)
+                            }
+                        } catch (e: IllegalStateException) {
+                            Log.w("KeypadFragment", "Binding is null, fragment may be destroyed", e)
+                        }
                     }
                 }
             }
@@ -986,6 +1018,11 @@ class KeypadFragment : Fragment() {
     private fun setupGuidelinePositioning() {
         // Delay to ensure layout is ready
         binding.root.post {
+            if (_binding == null) {
+                Log.w("KeypadFragment", "Cannot setup guideline positioning - binding is null")
+                return@post
+            }
+            
             try {
                 val guideline = binding.root.findViewById<androidx.constraintlayout.widget.Guideline>(R.id.guideline_keypad_fixed)
                 val layoutParams = guideline.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams

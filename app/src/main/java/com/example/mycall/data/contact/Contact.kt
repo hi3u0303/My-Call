@@ -1,5 +1,7 @@
 package com.example.mycall.data.contact
 
+import java.io.Serializable
+
 /**
  * Model để lưu thông tin liên lạc
  */
@@ -15,7 +17,7 @@ data class Contact(
     val note: String? = null,
     val isEmergency: Boolean = false,
     val isBlocked: Boolean = false
-) {
+) : Serializable {
     companion object {
         fun getDisplayPhoneNumber(phoneNumber: String): String {
             return phoneNumber.replace(Regex("[^0-9+]"), "")

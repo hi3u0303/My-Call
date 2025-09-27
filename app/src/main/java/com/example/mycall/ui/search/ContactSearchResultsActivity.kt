@@ -22,6 +22,7 @@ import com.example.mycall.data.contact.ContactSearchResult
 import com.example.mycall.data.sim.SIMAccount
 import com.example.mycall.data.sim.SIMHelper
 import com.example.mycall.call.CallOutgoingManager
+import com.example.mycall.ui.contacts.SIMSelectionDialog
 
 class ContactSearchResultsActivity : AppCompatActivity() {
 
@@ -136,18 +137,44 @@ class ContactSearchResultsActivity : AppCompatActivity() {
             return
         }
 
+        // Kiểm tra có thể thực hiện cuộc gọi không
+        if (!callOutgoingManager.canMakeCall()) {
+            val error = callOutgoingManager.getCallError()
+            Toast.makeText(this, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+            return
+        }
+        
+        // Luôn hiển thị dialog chọn SIM
+        val availableSIMs = simHelper.getAvailableSIMCards()
+        val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
+            performCall(phoneNumber, selectedSIM)
+        }
+        dialog.show(supportFragmentManager, "sim_selection_search")
+    }
+    
+    /**
+     * Thực hiện cuộc gọi với SIM đã chọn
+     */
+    private fun performCall(phoneNumber: String, simAccount: SIMAccount) {
         try {
-            // Sử dụng hệ thống gọi điện
-            val callIntent = Intent(Intent.ACTION_CALL).apply {
-                data = Uri.parse("tel:$phoneNumber")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
+            Log.d("ContactSearchResults", "Performing call to: $phoneNumber with SIM: ${simAccount.displayName}")
             
-            startActivity(callIntent)
-            Log.d("ContactSearchResults", "Call intent started successfully")
+            val success = callOutgoingManager.makeOutgoingCall(
+                phoneNumber = phoneNumber,
+                callerDisplayName = null,
+                simAccount = simAccount
+            )
+            
+            if (success) {
+                Log.d("ContactSearchResults", "Call initiated successfully")
+                // Lưu SIM đã sử dụng cho số này
+                simHelper.saveCustomSIM(phoneNumber, simAccount)
+            } else {
+                Toast.makeText(this, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+            }
         } catch (e: Exception) {
             Log.e("ContactSearchResults", "Error making call", e)
-            Toast.makeText(this, "Không thể thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
     

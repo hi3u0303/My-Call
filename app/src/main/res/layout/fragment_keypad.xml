@@ -546,13 +546,11 @@
         android:layout_width="@dimen/keypad_call_button_size"
         android:layout_height="@dimen/keypad_call_button_size"
         android:layout_marginTop="@dimen/keypad_call_button_margin_top"
-        android:background="@drawable/button_call_background"
-        android:src="@drawable/ic_call"
+        android:src="@drawable/btn_call"
         android:scaleType="centerInside"
         android:padding="@dimen/keypad_call_button_padding"
         android:clickable="true"
         android:focusable="true"
-
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />

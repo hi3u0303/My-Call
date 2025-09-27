@@ -17,6 +17,10 @@ import com.example.mycall.R
 import com.example.mycall.call.CallLogEntry
 import com.example.mycall.databinding.FragmentRecentsBinding
 import com.example.mycall.ui.contact.ContactDetailActivity
+import com.example.mycall.data.sim.SIMHelper
+import com.example.mycall.data.sim.SIMAccount
+import com.example.mycall.ui.contacts.SIMSelectionDialog
+import com.example.mycall.call.CallOutgoingManager
 
 class RecentsFragment : Fragment() {
 
@@ -25,6 +29,8 @@ class RecentsFragment : Fragment() {
     
     private lateinit var viewModel: RecentsViewModel
     private lateinit var callLogAdapter: CallLogAdapter
+    private lateinit var simHelper: SIMHelper
+    private lateinit var callOutgoingManager: CallOutgoingManager
     
     private val PERMISSION_REQUEST_CODE = 1001
 
@@ -34,6 +40,8 @@ class RecentsFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         viewModel = ViewModelProvider(this)[RecentsViewModel::class.java]
+        simHelper = SIMHelper(requireContext())
+        callOutgoingManager = CallOutgoingManager(requireContext())
         _binding = FragmentRecentsBinding.inflate(inflater, container, false)
         val root: View = binding.root
 
@@ -128,9 +136,45 @@ class RecentsFragment : Fragment() {
             return
         }
         
-        val intent = Intent(Intent.ACTION_CALL)
-        intent.data = Uri.parse("tel:$phoneNumber")
-        startActivity(intent)
+        // Kiểm tra có thể thực hiện cuộc gọi không
+        if (!callOutgoingManager.canMakeCall()) {
+            val error = callOutgoingManager.getCallError()
+            android.widget.Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        
+        // Luôn hiển thị dialog chọn SIM
+        val availableSIMs = simHelper.getAvailableSIMCards()
+        val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
+            performCall(phoneNumber, selectedSIM)
+        }
+        dialog.show(parentFragmentManager, "sim_selection_recents")
+    }
+    
+    /**
+     * Thực hiện cuộc gọi với SIM đã chọn
+     */
+    private fun performCall(phoneNumber: String, simAccount: SIMAccount) {
+        try {
+            android.util.Log.d("RecentsFragment", "Making call to: $phoneNumber with SIM: ${simAccount.displayName}")
+            
+            val success = callOutgoingManager.makeOutgoingCall(
+                phoneNumber = phoneNumber,
+                callerDisplayName = null,
+                simAccount = simAccount
+            )
+            
+            if (success) {
+                android.util.Log.d("RecentsFragment", "Call initiated successfully")
+                // Lưu SIM đã sử dụng cho số này
+                simHelper.saveCustomSIM(phoneNumber, simAccount)
+            } else {
+                android.widget.Toast.makeText(context, "Không thể thực hiện cuộc gọi", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("RecentsFragment", "Error making call", e)
+            android.widget.Toast.makeText(context, "Lỗi khi thực hiện cuộc gọi: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
     
     private fun navigateToContactDetail(callLog: CallLogEntry) {

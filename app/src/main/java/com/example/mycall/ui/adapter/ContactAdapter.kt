@@ -12,11 +12,13 @@ class ContactAdapter(
     private val contactList: List<Contact>,
     private val onCallClick: (Contact) -> Unit,
     private val onFavoriteClick: (Contact) -> Unit,
-    private val onContactClick: (Contact) -> Unit
+    private val onContactClick: (Contact) -> Unit,
+    private val onContactLongClick: (Contact, android.view.View) -> Unit
 ) : RecyclerView.Adapter<ContactAdapter.ContactViewHolder>() {
 
     class ContactViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val textContactName: TextView = itemView.findViewById(R.id.text_contact_name)
+        val textFavoriteStatus: TextView = itemView.findViewById(R.id.text_favorite_status)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ContactViewHolder {
@@ -31,9 +33,26 @@ class ContactAdapter(
         // Hiển thị tên liên lạc
         holder.textContactName.text = contact.displayName
         
+        // Hiển thị trạng thái favorite
+        if (contact.isFavorite) {
+            holder.textFavoriteStatus.visibility = View.VISIBLE
+        } else {
+            holder.textFavoriteStatus.visibility = View.GONE
+        }
+        
         // Click vào item để xem chi tiết
         holder.itemView.setOnClickListener {
             onContactClick(contact)
+        }
+        
+        // Long click để hiển thị context menu
+        holder.itemView.setOnLongClickListener {
+            // Không làm nổi item khi long-press: clear pressed/ripple ngay lập tức
+            holder.itemView.isPressed = false
+            holder.itemView.refreshDrawableState()
+            holder.itemView.jumpDrawablesToCurrentState()
+            onContactLongClick(contact, holder.itemView)
+            true
         }
     }
 

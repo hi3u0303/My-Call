@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.mycall.R
 import com.example.mycall.call.CallLogEntry
 import com.example.mycall.call.RecentsHelper
+import com.example.mycall.utils.AvatarUtils
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -85,8 +86,9 @@ class CallLogAdapter(
             dateFormatWithDate.format(callDate)
         }
 
-        // Set avatar (for now, use default person icon)
-        holder.avatar.setImageResource(R.drawable.ic_person_default)
+        // Set avatar with initials
+        val displayName = callLog.displayName ?: callLog.phoneNumber
+        AvatarUtils.setSmallAvatarWithInitials(holder.avatar, displayName, 48)
 
         // Set click listeners
         holder.itemView.setOnClickListener {

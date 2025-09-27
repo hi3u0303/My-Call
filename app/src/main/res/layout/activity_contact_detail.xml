@@ -17,29 +17,30 @@
         android:padding="16dp"
         android:paddingTop="24dp"
         android:gravity="center_vertical"
+        android:background="#ACAEB7"
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
             android:id="@+id/button_back"
             android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:src="@drawable/ic_arrow_back"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_height="21dp"
+            android:background="@drawable/back_button_background"
+            android:contentDescription="Back"
             android:padding="4dp"
-            android:contentDescription="Back" />
+            android:src="@drawable/ic_arrow_back" />
 
         <View
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/button_edit"
             android:layout_width="wrap_content"
             android:layout_height="32dp"
             android:text="Edit"
             android:textSize="14sp"
-            android:textColor="@android:color/darker_gray"
+            android:textColor="#FBFBFC"
             android:background="@drawable/edit_button_background"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
@@ -55,7 +56,7 @@
         android:orientation="vertical"
         android:gravity="center"
         android:padding="24dp"
-        android:background="@color/light_gray"
+        android:background="#ACAEB7"
         app:layout_constraintTop_toBottomOf="@id/layout_header">
 
         <ImageView
@@ -74,7 +75,7 @@
             android:layout_marginTop="16dp"
             android:text="Contact Name"
             android:textSize="24sp"
-            android:textColor="@android:color/darker_gray"
+            android:textColor="#FBFBFC"
             android:textStyle="bold" />
 
     </LinearLayout>
@@ -87,6 +88,7 @@
         android:orientation="horizontal"
         android:gravity="center"
         android:padding="16dp"
+        android:background="#ACAEB7"
         app:layout_constraintTop_toBottomOf="@id/layout_contact_info">
 
         <LinearLayout
@@ -99,18 +101,19 @@
             android:padding="12dp">
 
             <ImageView
-                android:layout_width="24dp"
+                android:layout_width="18dp"
                 android:layout_height="24dp"
+                android:contentDescription="Message"
                 android:src="@drawable/ic_message"
-                android:contentDescription="Message" />
+                app:tint="#FBFBFC" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Message"
-                android:textSize="12sp"
-                android:textColor="@android:color/black" />
+                android:textColor="#FBFBFC"
+                android:textSize="12sp" />
 
         </LinearLayout>
 
@@ -127,7 +130,8 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:src="@drawable/ic_call"
-                android:contentDescription="Call" />
+                android:contentDescription="Call"
+                app:tint="#FBFBFC" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -135,7 +139,7 @@
                 android:layout_marginTop="4dp"
                 android:text="Call"
                 android:textSize="12sp"
-                android:textColor="@android:color/black" />
+                android:textColor="#FBFBFC" />
 
         </LinearLayout>
 
@@ -152,7 +156,8 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:src="@drawable/ic_video"
-                android:contentDescription="Video" />
+                android:contentDescription="Video"
+                app:tint="#FBFBFC" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -160,7 +165,7 @@
                 android:layout_marginTop="4dp"
                 android:text="Video"
                 android:textSize="12sp"
-                android:textColor="@android:color/black" />
+                android:textColor="#FBFBFC" />
 
         </LinearLayout>
 
@@ -177,7 +182,8 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:src="@drawable/ic_mail"
-                android:contentDescription="Mail" />
+                android:contentDescription="Mail"
+                app:tint="#FBFBFC" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -185,7 +191,7 @@
                 android:layout_marginTop="4dp"
                 android:text="Mail"
                 android:textSize="12sp"
-                android:textColor="@android:color/black" />
+                android:textColor="#FBFBFC" />
 
         </LinearLayout>
 
@@ -202,7 +208,8 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:src="@drawable/ic_pay"
-                android:contentDescription="Pay" />
+                android:contentDescription="Pay"
+                app:tint="#FBFBFC" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -210,7 +217,7 @@
                 android:layout_marginTop="4dp"
                 android:text="Pay"
                 android:textSize="12sp"
-                android:textColor="@android:color/black" />
+                android:textColor="#FBFBFC" />
 
         </LinearLayout>
 

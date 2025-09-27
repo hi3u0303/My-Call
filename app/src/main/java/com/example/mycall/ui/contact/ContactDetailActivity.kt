@@ -3,6 +3,12 @@ package com.example.mycall.ui.contact
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.text.TextWatcher
@@ -21,11 +27,18 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.mycall.R
 import com.example.mycall.data.contact.Contact
 import com.example.mycall.data.sim.SIMHelper
+import com.example.mycall.data.sim.SIMAccount
+import com.example.mycall.data.sim.SIMContactsHelper
+import com.example.mycall.ui.contacts.SIMSelectionDialog
+import com.example.mycall.call.CallOutgoingManager
+import com.example.mycall.utils.AvatarUtils
 
 class ContactDetailActivity : AppCompatActivity() {
 
     private lateinit var contact: Contact
     private lateinit var simHelper: SIMHelper
+    private lateinit var callOutgoingManager: CallOutgoingManager
+    private lateinit var simContactsHelper: SIMContactsHelper
     
     // UI Components
     private lateinit var buttonBack: ImageView
@@ -55,6 +68,8 @@ class ContactDetailActivity : AppCompatActivity() {
         setupSystemWindowInsets()
         
         simHelper = SIMHelper(this)
+        callOutgoingManager = CallOutgoingManager(this)
+        simContactsHelper = SIMContactsHelper(this)
         
         // Get contact data from intent
         val contactName = intent.getStringExtra(EXTRA_CONTACT_NAME)
@@ -70,6 +85,10 @@ class ContactDetailActivity : AppCompatActivity() {
             return
         }
         
+        // Kiểm tra trạng thái favorite từ SIM storage
+        val isFavoriteFromSIM = simContactsHelper.isContactFavorite(contactPhone)
+        val finalFavoriteStatus = contactFavorite || isFavoriteFromSIM
+        
         contact = Contact(
             id = 0, // We don't have the actual ID
             displayName = contactName,
@@ -77,7 +96,7 @@ class ContactDetailActivity : AppCompatActivity() {
             simId = contactSimId,
             simName = contactSimName,
             email = contactEmail,
-            isFavorite = contactFavorite,
+            isFavorite = finalFavoriteStatus,
             note = intent.getStringExtra(EXTRA_CONTACT_NOTE),
             isEmergency = intent.getBooleanExtra(EXTRA_CONTACT_EMERGENCY, false),
             isBlocked = intent.getBooleanExtra(EXTRA_CONTACT_BLOCKED, false)
@@ -196,32 +215,24 @@ class ContactDetailActivity : AppCompatActivity() {
     }
     
     private fun setAvatarWithInitials(name: String) {
-        // For now, we'll use a placeholder. Later you can add actual avatar logic
-        // This would typically involve generating initials and setting them as text
-        // or loading an actual contact photo
-        imageContactAvatar.setImageResource(R.drawable.ic_person)
+        AvatarUtils.setAvatarWithInitials(imageContactAvatar, name, 120)
     }
     
     private fun makeCall() {
         if (checkCallPermission()) {
-            val intent = Intent(Intent.ACTION_CALL)
-            intent.data = Uri.parse("tel:${contact.phoneNumber}")
-            
-            // Add SIM information to intent if available
-            if (contact.simId != -1) {
-                intent.putExtra("android.telecom.extra.PHONE_ACCOUNT_HANDLE", contact.simId)
+            // Kiểm tra có thể thực hiện cuộc gọi không
+            if (!callOutgoingManager.canMakeCall()) {
+                val error = callOutgoingManager.getCallError()
+                Toast.makeText(this, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+                return
             }
             
-            startActivity(intent)
-            
-            // Save SIM usage for this number
-            if (contact.simId != -1) {
-                val availableSIMs = simHelper.getAvailableSIMCards()
-                val usedSIM = availableSIMs.find { it.subscriptionId == contact.simId }
-                usedSIM?.let { sim ->
-                    simHelper.saveCustomSIM(contact.phoneNumber, sim)
-                }
+            // Luôn hiển thị dialog chọn SIM
+            val availableSIMs = simHelper.getAvailableSIMCards()
+            val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
+                performCall(selectedSIM, false)
             }
+            dialog.show(supportFragmentManager, "sim_selection_call")
         } else {
             requestCallPermission()
         }
@@ -229,18 +240,48 @@ class ContactDetailActivity : AppCompatActivity() {
     
     private fun makeVideoCall() {
         if (checkCallPermission()) {
-            val intent = Intent(Intent.ACTION_CALL)
-            intent.data = Uri.parse("tel:${contact.phoneNumber}")
-            intent.putExtra("android.telecom.extra.START_CALL_WITH_VIDEO_STATE", 1)
-            
-            // Add SIM information to intent if available
-            if (contact.simId != -1) {
-                intent.putExtra("android.telecom.extra.PHONE_ACCOUNT_HANDLE", contact.simId)
+            // Kiểm tra có thể thực hiện cuộc gọi không
+            if (!callOutgoingManager.canMakeCall()) {
+                val error = callOutgoingManager.getCallError()
+                Toast.makeText(this, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+                return
             }
             
-            startActivity(intent)
+            // Luôn hiển thị dialog chọn SIM
+            val availableSIMs = simHelper.getAvailableSIMCards()
+            val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
+                performCall(selectedSIM, true)
+            }
+            dialog.show(supportFragmentManager, "sim_selection_video_call")
         } else {
             requestCallPermission()
+        }
+    }
+    
+    /**
+     * Thực hiện cuộc gọi với SIM đã chọn
+     */
+    private fun performCall(simAccount: SIMAccount, isVideoCall: Boolean) {
+        try {
+            val callType = if (isVideoCall) "video call" else "call"
+            android.util.Log.d("ContactDetailActivity", "Making $callType to: ${contact.phoneNumber} with SIM: ${simAccount.displayName}")
+            
+            val success = callOutgoingManager.makeOutgoingCall(
+                phoneNumber = contact.phoneNumber,
+                callerDisplayName = contact.displayName,
+                simAccount = simAccount
+            )
+            
+            if (success) {
+                android.util.Log.d("ContactDetailActivity", "$callType initiated successfully")
+                // Lưu SIM đã sử dụng cho số này
+                simHelper.saveCustomSIM(contact.phoneNumber, simAccount)
+            } else {
+                Toast.makeText(this, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("ContactDetailActivity", "Error making call", e)
+            Toast.makeText(this, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
     
@@ -264,12 +305,45 @@ class ContactDetailActivity : AppCompatActivity() {
     }
     
     private fun toggleFavorite() {
+        val wasFavorite = contact.isFavorite
         contact = contact.copy(isFavorite = !contact.isFavorite)
+        
+        // Đồng bộ với SIM storage
+        if (contact.isFavorite) {
+            simContactsHelper.markContactAsFavorite(contact.phoneNumber)
+        } else {
+            simContactsHelper.unmarkContactAsFavorite(contact.phoneNumber)
+        }
+        
         updateActionTexts()
         saveContactNote()
-        Toast.makeText(this, 
-            if (contact.isFavorite) "Đã thêm vào mục ưa thích" else "Đã bỏ khỏi mục ưa thích", 
-            Toast.LENGTH_SHORT).show()
+        
+        // Notify FavoritesFragment about the change
+        notifyFavoritesChange()
+        
+        val message = if (contact.isFavorite) {
+            "Đã thêm ${contact.displayName} vào mục ưa thích"
+        } else {
+            "Đã bỏ ${contact.displayName} khỏi mục ưa thích"
+        }
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+    
+    private fun notifyFavoritesChange() {
+        // Send broadcast to notify FavoritesFragment about the change
+        val intent = Intent("com.example.mycall.FAVORITES_CHANGED").apply {
+            putExtra("contact_name", contact.displayName)
+            putExtra("contact_phone", contact.phoneNumber)
+            putExtra("contact_sim_id", contact.simId)
+            putExtra("contact_sim_name", contact.simName)
+            putExtra("contact_email", contact.email)
+            putExtra("contact_favorite", contact.isFavorite)
+            putExtra("contact_note", contact.note)
+            putExtra("contact_emergency", contact.isEmergency)
+            putExtra("contact_blocked", contact.isBlocked)
+            putExtra("is_favorite", contact.isFavorite)
+        }
+        sendBroadcast(intent)
     }
     
     private fun toggleEmergency() {
@@ -287,7 +361,7 @@ class ContactDetailActivity : AppCompatActivity() {
     }
     
     private fun updateActionTexts() {
-        textFavoriteAction.text = if (contact.isFavorite) "Bỏ khỏi Mục ưa thích" else "Thêm vào Mục ưa thích"
+        textFavoriteAction.text = if (contact.isFavorite) "Remove a favorites" else "Add a favorites"
     }
     
     private fun saveContactNote() {
