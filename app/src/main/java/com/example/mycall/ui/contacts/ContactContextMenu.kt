@@ -178,17 +178,21 @@ class ContactContextMenu(
             popupX = -anchorX + 20 // Thêm margin 20px
         }
         
-        // Show header trước, options ngay dưới
+        // Show header trước, options phía dưới
+        // Dịch options sang phải 16dp
+        val optionsOffsetX = popupX + (16 * context.resources.displayMetrics.density).toInt()
         headerPopupWindow.showAsDropDown(anchorView, popupX, popupY)
-        optionsPopupWindow.showAsDropDown(anchorView, popupX, popupY + headerHeight + spacing)
+        optionsPopupWindow.showAsDropDown(anchorView, optionsOffsetX, popupY + headerHeight + spacing)
     }
     
     private fun setupContactInfo(menuView: View) {
         val contactName = menuView.findViewById<TextView>(R.id.contact_name)
+        val contactPhone = menuView.findViewById<TextView>(R.id.contact_phone)
         val contactAvatar = menuView.findViewById<ImageView>(R.id.contact_avatar)
         
-        // Hiển thị tên contact
+        // Hiển thị tên và số điện thoại contact
         contactName.text = contact.displayName
+        contactPhone.text = contact.phoneNumber
         
         // Tạo avatar với initials
         createAvatarWithInitials(contactAvatar, contact.displayName)

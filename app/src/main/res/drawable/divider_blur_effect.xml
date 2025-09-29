@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Base blur color matching the dim background -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#D0CFCF" />
+            <size android:height="12dp" />
+        </shape>
+    </item>
+    <!-- Blur overlay effect -->
+    <item android:top="1dp" android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="0"
+                android:startColor="#E8E8E8"
+                android:centerColor="#F0F0F0"
+                android:endColor="#F5F5F5" />
+            <size android:height="10dp" />
+        </shape>
+    </item>
+    <!-- Top and bottom blur edges -->
+    <item android:top="0dp" android:bottom="10dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#D0CFCF" />
+            <size android:height="2dp" />
+        </shape>
+    </item>
+    <item android:top="10dp" android:bottom="0dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#D0CFCF" />
+            <size android:height="2dp" />
+        </shape>
+    </item>
+</layer-list>
