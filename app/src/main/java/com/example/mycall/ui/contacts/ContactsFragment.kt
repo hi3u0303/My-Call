@@ -16,6 +16,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import android.text.TextWatcher
+import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
 import androidx.core.app.ActivityCompat
 import androidx.fragment.app.Fragment
@@ -35,6 +36,7 @@ import com.example.mycall.ui.adapter.ContactAdapter
 import com.example.mycall.ui.contact.AddContactActivity
 import com.example.mycall.ui.contact.ContactDetailActivity
 import com.example.mycall.ui.contacts.ContactContextMenu
+import com.example.mycall.ui.contacts.AlphabetScrollHelper
 
 class ContactsFragment : Fragment() {
 
@@ -45,6 +47,7 @@ class ContactsFragment : Fragment() {
     private lateinit var contactAdapter: ContactAdapter
     private lateinit var callOutgoingManager: CallOutgoingManager
     private lateinit var simContactsHelper: SIMContactsHelper
+    private lateinit var alphabetScrollHelper: AlphabetScrollHelper
     private var contactList = mutableListOf<Contact>()
     private var allContacts = mutableListOf<Contact>() // Lưu tất cả contacts để search
     
@@ -53,6 +56,7 @@ class ContactsFragment : Fragment() {
     private lateinit var editTextSearch: EditText
     private lateinit var buttonAddContact: ImageView
     private lateinit var buttonVoiceSearch: ImageView
+    private lateinit var alphabetScrollLayout: LinearLayout
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -70,6 +74,7 @@ class ContactsFragment : Fragment() {
         
         initViews(root)
         setupRecyclerView()
+        setupAlphabetScroll()
         setupClickListeners()
         loadAllContacts() // Tự động load tất cả contacts khi mở fragment
         
@@ -81,6 +86,7 @@ class ContactsFragment : Fragment() {
         editTextSearch = root.findViewById(R.id.edit_text_search)
         buttonAddContact = root.findViewById(R.id.button_add_contact)
         buttonVoiceSearch = root.findViewById(R.id.button_voice_search)
+        alphabetScrollLayout = root.findViewById(R.id.alphabet_scroll)
     }
     
     private fun setupRecyclerView() {
@@ -103,6 +109,22 @@ class ContactsFragment : Fragment() {
             layoutManager = LinearLayoutManager(context)
             adapter = contactAdapter
         }
+    }
+    
+    private fun setupAlphabetScroll() {
+        alphabetScrollHelper = AlphabetScrollHelper(
+            requireContext(),
+            recyclerContactList,
+            alphabetScrollLayout
+        )
+        
+        // Thêm scroll listener để cập nhật highlight khi user scroll
+        recyclerContactList.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                super.onScrolled(recyclerView, dx, dy)
+                alphabetScrollHelper.updateHighlightBasedOnScroll()
+            }
+        })
     }
     
     private fun setupClickListeners() {
@@ -158,6 +180,9 @@ class ContactsFragment : Fragment() {
                 contactList.addAll(allContacts)
                 contactAdapter.notifyDataSetChanged()
                 
+                // Khởi tạo alphabet scroll với danh sách contacts
+                alphabetScrollHelper.initialize(allContacts, contactAdapter)
+                
                 val loadTime = System.currentTimeMillis() - startTime
                 val availableSIMs = simHelper.getAvailableSIMCards()
                 
@@ -188,6 +213,9 @@ class ContactsFragment : Fragment() {
             contactList.clear()
             contactList.addAll(allContacts)
             contactAdapter.notifyDataSetChanged()
+            
+            // Cập nhật alphabet scroll với tất cả contacts
+            alphabetScrollHelper.updateContacts(allContacts)
         } else {
             // Sử dụng cache để tìm kiếm
             val searchResults = contactCache.searchContacts(query)
@@ -195,6 +223,9 @@ class ContactsFragment : Fragment() {
             contactList.clear()
             contactList.addAll(searchResults)
             contactAdapter.notifyDataSetChanged()
+            
+            // Cập nhật alphabet scroll với kết quả search
+            alphabetScrollHelper.updateContacts(searchResults)
         }
     }
     

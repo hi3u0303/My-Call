@@ -88,7 +88,7 @@ class CallLogAdapter(
 
         // Set avatar with initials
         val displayName = callLog.displayName ?: callLog.phoneNumber
-        AvatarUtils.setSmallAvatarWithInitials(holder.avatar, displayName, 48)
+        AvatarUtils.setSmallAvatarWithInitials(holder.avatar, displayName)
 
         // Set click listeners
         holder.itemView.setOnClickListener {

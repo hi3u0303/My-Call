@@ -53,12 +53,12 @@
         android:visibility="gone"
         android:clickable="true"
         android:focusable="true"
-        android:background="?android:attr/selectableItemBackground"
         android:layout_marginRight="12dp"
         android:paddingLeft="12dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/text_phone_number">
+        app:layout_constraintTop_toBottomOf="@id/text_phone_number"
+        android:foreground="@null">
 
         <!-- Contact icon -->
         <ImageView
@@ -66,7 +66,7 @@
             android:layout_width="@dimen/keypad_contact_icon_size"
             android:layout_height="@dimen/keypad_contact_icon_size"
             android:layout_marginEnd="12dp"
-            android:src="@drawable/ic_person"
+            android:src="@drawable/ic_person_black"
             android:scaleType="centerInside" />
 
         <!-- Contact info -->
@@ -97,6 +97,21 @@
 
     </LinearLayout>
 
+    <!-- Divider line between contact search result and more results -->
+    <View
+        android:id="@+id/divider_contact_more"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_marginStart="@dimen/keypad_divider_margin_horizontal"
+        android:layout_marginEnd="@dimen/keypad_divider_margin_horizontal"
+        android:layout_marginTop="@dimen/keypad_divider_margin_top"
+        android:layout_marginBottom="@dimen/keypad_divider_margin_bottom"
+        android:background="#CFCFCF"
+        android:visibility="gone"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/layout_contact_search_result" />
+
     <!-- More results indicator -->
     <LinearLayout
         android:id="@+id/layout_more_results"
@@ -112,7 +127,9 @@
         android:background="?android:attr/selectableItemBackground"
         android:padding="@dimen/keypad_more_results_padding"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/layout_contact_search_result">
+        app:layout_constraintTop_toBottomOf="@id/divider_contact_more">
+
+
 
         <!-- More results icon -->
         <ImageView

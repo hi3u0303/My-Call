@@ -103,7 +103,10 @@ class ContactSearchResultsActivity : AppCompatActivity() {
     private fun performSearch() {
         textSearchQuery.text = "Tìm kiếm: $searchQuery"
         
-        searchResults = contactSearchHelper.searchContacts(searchQuery)
+        val rawResults = contactSearchHelper.searchContacts(searchQuery)
+        
+        // Áp dụng logic sắp xếp ưu tiên giống như KeypadFragment
+        searchResults = sortSearchResultsByPriority(rawResults, searchQuery)
         
         if (searchResults.isNotEmpty()) {
             showResults()
@@ -193,6 +196,51 @@ class ContactSearchResultsActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+    
+    /**
+     * Sắp xếp kết quả tìm kiếm theo độ ưu tiên - giống logic trong KeypadFragment
+     */
+    private fun sortSearchResultsByPriority(results: List<ContactSearchResult>, searchQuery: String): List<ContactSearchResult> {
+        if (results.isEmpty()) return results
+        
+        return results.sortedWith(compareByDescending<ContactSearchResult> { result ->
+            // Ưu tiên cao nhất: số điện thoại bắt đầu bằng search query
+            if (result.phoneNumber.startsWith(searchQuery, ignoreCase = true)) {
+                1000 // Điểm cao nhất
+            } else {
+                // Tính điểm trùng khớp
+                calculateMatchScore(result.phoneNumber, searchQuery)
+            }
+        }.thenBy { it.displayName }) // Sắp xếp phụ theo tên nếu điểm bằng nhau
+    }
+    
+    /**
+     * Tính điểm trùng khớp cho số điện thoại - giống logic trong KeypadFragment
+     */
+    private fun calculateMatchScore(phoneNumber: String, searchQuery: String): Int {
+        val phoneLower = phoneNumber.lowercase().replace(Regex("[^0-9]"), "")
+        val queryLower = searchQuery.lowercase().replace(Regex("[^0-9]"), "")
+        
+        if (queryLower.isEmpty()) return 0
+        
+        var score = 0
+        var queryIndex = 0
+        
+        // Điểm cho các chữ số liên tiếp trùng khớp từ đầu
+        for (i in phoneLower.indices) {
+            if (queryIndex < queryLower.length && phoneLower[i] == queryLower[queryIndex]) {
+                score += 10 // Điểm cao cho trùng khớp từ đầu
+                queryIndex++
+            } else if (queryIndex > 0) {
+                // Điểm thấp hơn cho trùng khớp không liên tiếp
+                if (phoneLower[i] == queryLower[queryIndex - 1]) {
+                    score += 1
+                }
+            }
+        }
+        
+        return score
     }
     
     private fun setupSystemWindowInsets() {

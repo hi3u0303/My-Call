@@ -40,7 +40,7 @@ class FavoritesAdapter(
         holder.textPhoneNumber.text = contact.phoneNumber
         
         // Set avatar with initials
-        AvatarUtils.setSmallAvatarWithInitials(holder.imageAvatar, contact.displayName, 48)
+        AvatarUtils.setSmallAvatarWithInitials(holder.imageAvatar, contact.displayName)
         
         // Set click listeners
         holder.buttonCall.setOnClickListener {

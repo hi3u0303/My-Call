@@ -9,7 +9,7 @@
     <item
         android:id="@+id/navigation_recents"
         android:icon="@drawable/ic_recents_selector"
-        android:title="@string/title_recents" />
+            android:title="@string/title_recents" />
 
     <item
         android:id="@+id/navigation_contacts"

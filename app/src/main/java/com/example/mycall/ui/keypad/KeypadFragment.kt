@@ -51,6 +51,7 @@ class KeypadFragment : Fragment() {
     private var phoneNumber = ""
     private var availableSIMs = listOf<SIMAccount>()
     private var searchResults = listOf<ContactSearchResult>()
+    private var isContactSelected = false // Flag để ngăn tìm kiếm lại sau khi chọn contact
     
     // Constants
     private val MAX_PHONE_DIGITS = 13
@@ -264,11 +265,21 @@ class KeypadFragment : Fragment() {
     }
     
     private fun setupSearchResultViews() {
-        // Click listener cho contact search result - thực hiện cuộc gọi
+        // Click listener cho contact search result - nhập số điện thoại vào keypad
         binding.layoutContactSearchResult.setOnClickListener {
             if (searchResults.isNotEmpty()) {
-                val firstResult = searchResults.first()
-                makeCallToContact(firstResult.phoneNumber)
+                // Sử dụng cùng logic tìm kết quả tốt nhất như trong updateSearchResultViews
+                val bestResult = findBestSearchResult(searchResults, phoneNumber)
+                // Nhập số điện thoại vào keypad thay vì gọi ngay
+                phoneNumber = bestResult.phoneNumber
+                updatePhoneNumberDisplay()
+                // Lưu số điện thoại vào ViewModel
+                savePhoneNumberToViewModel()
+                // Đánh dấu đã chọn contact để ngăn tìm kiếm lại
+                isContactSelected = true
+                
+                // Kiểm tra lại xem còn kết quả trùng hợp nữa không
+                checkRemainingSearchResults()
             }
         }
         
@@ -306,6 +317,9 @@ class KeypadFragment : Fragment() {
             return
         }
         
+        // Reset flag khi người dùng thay đổi số điện thoại
+        isContactSelected = false
+        
         phoneNumber += digit
         updatePhoneNumberDisplay()
         performContactSearch()
@@ -316,6 +330,9 @@ class KeypadFragment : Fragment() {
 
     private fun deleteLastDigit() {
         if (phoneNumber.isNotEmpty()) {
+            // Reset flag khi người dùng thay đổi số điện thoại
+            isContactSelected = false
+            
             phoneNumber = phoneNumber.dropLast(1)
             updatePhoneNumberDisplay()
             performContactSearch()
@@ -356,59 +373,6 @@ class KeypadFragment : Fragment() {
         }
     }
     
-    /**
-     * Thực hiện cuộc gọi đến số liên lạc được chọn
-     */
-    private fun makeCallToContact(contactPhoneNumber: String) {
-        Log.d("KeypadFragment", "Making call to contact: $contactPhoneNumber")
-        
-        // Kiểm tra quyền CALL_PHONE
-        if (!checkCallPermission()) {
-            Toast.makeText(context, "Cần quyền gọi điện để thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
-            requestCallPermission()
-            return
-        }
-        
-        // Kiểm tra có thể thực hiện cuộc gọi không
-        if (!callOutgoingManager.canMakeCall()) {
-            val error = callOutgoingManager.getCallError()
-            Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
-            return
-        }
-        
-        // Luôn hiển thị dialog chọn SIM cho cuộc gọi liên lạc
-        val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
-            performCallToContact(contactPhoneNumber, selectedSIM)
-        }
-        dialog.show(parentFragmentManager, "sim_selection_contact")
-    }
-    
-    /**
-     * Thực hiện cuộc gọi đến liên lạc với SIM đã chọn
-     */
-    private fun performCallToContact(contactPhoneNumber: String, simAccount: SIMAccount) {
-        try {
-            Log.d("KeypadFragment", "Performing call to contact: $contactPhoneNumber with SIM: ${simAccount.displayName}")
-            
-            val success = callOutgoingManager.makeOutgoingCall(
-                phoneNumber = contactPhoneNumber,
-                callerDisplayName = null,
-                simAccount = simAccount
-            )
-            
-            if (success) {
-                Log.d("KeypadFragment", "Call to contact initiated successfully")
-                // Cập nhật số điện thoại hiện tại thành số của liên lạc
-                phoneNumber = contactPhoneNumber
-                updatePhoneNumberDisplay()
-            } else {
-                Toast.makeText(context, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
-            }
-        } catch (e: Exception) {
-            Log.e("KeypadFragment", "Error making call to contact", e)
-            Toast.makeText(context, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
-        }
-    }
     
     private fun checkPermissions(): Boolean {
         return ActivityCompat.checkSelfPermission(
@@ -498,6 +462,12 @@ class KeypadFragment : Fragment() {
             return
         }
         
+        // Nếu đã chọn contact, không tìm kiếm lại
+        if (isContactSelected) {
+            hideSearchResults()
+            return
+        }
+        
         try {
             searchResults = contactSearchHelper.searchContacts(phoneNumber)
             updateSearchResultViews()
@@ -513,12 +483,12 @@ class KeypadFragment : Fragment() {
             return
         }
         
-        // Hiển thị kết quả đầu tiên
-        val firstResult = searchResults.first()
-        binding.textContactName.text = firstResult.displayName
+        // Tìm kết quả tốt nhất - ưu tiên số điện thoại trùng khớp từ đầu
+        val bestResult = findBestSearchResult(searchResults, phoneNumber)
+        binding.textContactName.text = bestResult.displayName
         
         // Làm đậm phần số điện thoại đang nhập
-        val highlightedNumber = highlightPhoneNumber(firstResult.phoneNumber, phoneNumber)
+        val highlightedNumber = highlightPhoneNumber(bestResult.phoneNumber, phoneNumber)
         binding.textContactNumber.text = highlightedNumber
         
         // Hiển thị layout kết quả tìm kiếm
@@ -529,12 +499,75 @@ class KeypadFragment : Fragment() {
             val moreCount = searchResults.size - 1
             binding.textMoreResults.text = "$moreCount more..."
             binding.layoutMoreResults.visibility = View.VISIBLE
+            // Hiển thị divider khi có more results
+            binding.dividerContactMore.visibility = View.VISIBLE
         } else {
             binding.layoutMoreResults.visibility = View.GONE
+            // Ẩn divider khi không có more results
+            binding.dividerContactMore.visibility = View.GONE
         }
         
         // Keypad position is now fixed by guideline, no need to adjust
         Log.d("KeypadFragment", "Search results updated - keypad position remains fixed")
+    }
+    
+    /**
+     * Tìm kết quả tìm kiếm tốt nhất - ưu tiên số điện thoại trùng khớp từ đầu
+     */
+    private fun findBestSearchResult(results: List<ContactSearchResult>, searchQuery: String): ContactSearchResult {
+        if (results.isEmpty()) {
+            throw IllegalArgumentException("Results list cannot be empty")
+        }
+        
+        if (results.size == 1) {
+            return results.first()
+        }
+        
+        // Tìm kết quả có số điện thoại bắt đầu bằng search query
+        val exactStartMatch = results.find { result ->
+            result.phoneNumber.startsWith(searchQuery, ignoreCase = true)
+        }
+        
+        if (exactStartMatch != null) {
+            Log.d("KeypadFragment", "Found exact start match: ${exactStartMatch.phoneNumber}")
+            return exactStartMatch
+        }
+        
+        // Nếu không có kết quả bắt đầu bằng search query, tìm kết quả có độ trùng khớp cao nhất
+        val bestMatch = results.maxByOrNull { result ->
+            calculateMatchScore(result.phoneNumber, searchQuery)
+        }
+        
+        Log.d("KeypadFragment", "Found best match: ${bestMatch?.phoneNumber} with score: ${bestMatch?.let { calculateMatchScore(it.phoneNumber, searchQuery) }}")
+        return bestMatch ?: results.first()
+    }
+    
+    /**
+     * Tính điểm trùng khớp cho số điện thoại
+     */
+    private fun calculateMatchScore(phoneNumber: String, searchQuery: String): Int {
+        val phoneLower = phoneNumber.lowercase().replace(Regex("[^0-9]"), "")
+        val queryLower = searchQuery.lowercase().replace(Regex("[^0-9]"), "")
+        
+        if (queryLower.isEmpty()) return 0
+        
+        var score = 0
+        var queryIndex = 0
+        
+        // Điểm cho các chữ số liên tiếp trùng khớp từ đầu
+        for (i in phoneLower.indices) {
+            if (queryIndex < queryLower.length && phoneLower[i] == queryLower[queryIndex]) {
+                score += 10 // Điểm cao cho trùng khớp từ đầu
+                queryIndex++
+            } else if (queryIndex > 0) {
+                // Điểm thấp hơn cho trùng khớp không liên tiếp
+                if (phoneLower[i] == queryLower[queryIndex - 1]) {
+                    score += 1
+                }
+            }
+        }
+        
+        return score
     }
     
     /**
@@ -565,10 +598,43 @@ class KeypadFragment : Fragment() {
     private fun hideSearchResults() {
         binding.layoutContactSearchResult.visibility = View.GONE
         binding.layoutMoreResults.visibility = View.GONE
+        binding.dividerContactMore.visibility = View.GONE
         searchResults = emptyList()
         
         // Keypad position is now fixed by guideline, no need to adjust
         Log.d("KeypadFragment", "Search results hidden - keypad position remains fixed")
+    }
+    
+    /**
+     * Kiểm tra xem còn kết quả trùng hợp nữa không sau khi chọn contact
+     */
+    private fun checkRemainingSearchResults() {
+        try {
+            // Tìm kiếm lại với số điện thoại hiện tại
+            val newSearchResults = contactSearchHelper.searchContacts(phoneNumber)
+            
+            if (newSearchResults.isEmpty()) {
+                // Không còn kết quả nào, ẩn tất cả
+                hideSearchResults()
+                Log.d("KeypadFragment", "No remaining search results - hiding all")
+            } else if (newSearchResults.size == 1) {
+                // Chỉ còn 1 kết quả, ẩn "more results" và divider
+                binding.layoutMoreResults.visibility = View.GONE
+                binding.dividerContactMore.visibility = View.GONE
+                Log.d("KeypadFragment", "Only 1 remaining result - hiding more results and divider")
+            } else {
+                // Còn nhiều kết quả, cập nhật số lượng và hiển thị divider
+                val moreCount = newSearchResults.size - 1
+                binding.textMoreResults.text = "$moreCount more..."
+                binding.layoutMoreResults.visibility = View.VISIBLE
+                binding.dividerContactMore.visibility = View.VISIBLE
+                Log.d("KeypadFragment", "$moreCount more results remaining - showing divider")
+            }
+        } catch (e: Exception) {
+            Log.e("KeypadFragment", "Error checking remaining search results", e)
+            // Nếu có lỗi, ẩn tất cả để tránh hiển thị sai
+            hideSearchResults()
+        }
     }
     
     private fun openSearchResultsActivity() {

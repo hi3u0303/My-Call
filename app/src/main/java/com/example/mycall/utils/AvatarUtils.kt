@@ -5,50 +5,41 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.drawable.BitmapDrawable
 import android.widget.ImageView
 
+/**
+ * Utility class để tạo avatar với initials
+ */
 object AvatarUtils {
     
     /**
-     * Tạo avatar với initials từ tên liên hệ
+     * Tạo avatar với initials từ tên
      */
-    fun setAvatarWithInitials(imageView: ImageView, name: String, size: Int = 120) {
-        val initials = generateInitials(name)
-        val avatarBitmap = createAvatarBitmap(initials, size)
-        imageView.setImageBitmap(avatarBitmap)
+    fun setAvatarWithInitials(imageView: ImageView, displayName: String, size: Int = 60) {
+        val initials = getInitials(displayName)
+        val bitmap = createAvatarBitmap(initials, size)
+        imageView.setImageDrawable(BitmapDrawable(imageView.context.resources, bitmap))
     }
     
     /**
-     * Tạo avatar với initials từ tên liên hệ (phiên bản nhỏ hơn cho list items)
+     * Tạo avatar nhỏ với initials từ tên (cho list items)
      */
-    fun setSmallAvatarWithInitials(imageView: ImageView, name: String, size: Int = 48) {
-        val initials = generateInitials(name)
-        val avatarBitmap = createAvatarBitmap(initials, size)
-        imageView.setImageBitmap(avatarBitmap)
+    fun setSmallAvatarWithInitials(imageView: ImageView, displayName: String) {
+        val initials = getInitials(displayName)
+        val bitmap = createAvatarBitmap(initials, 40) // Size nhỏ hơn cho list items
+        imageView.setImageDrawable(BitmapDrawable(imageView.context.resources, bitmap))
     }
     
     /**
-     * Tạo initials từ tên liên hệ
+     * Lấy initials từ tên
      */
-    private fun generateInitials(name: String): String {
-        if (name.isBlank()) return "??"
-        
-        val words = name.trim().split("\\s+".toRegex())
+    private fun getInitials(displayName: String): String {
+        val words = displayName.trim().split("\\s+".toRegex())
         return when {
-            words.isEmpty() -> "??"
-            words.size == 1 -> {
-                val firstWord = words[0]
-                if (firstWord.length >= 2) {
-                    firstWord.substring(0, 2).uppercase()
-                } else {
-                    firstWord.uppercase() + "?"
-                }
-            }
-            else -> {
-                val firstInitial = words[0].firstOrNull()?.uppercaseChar() ?: '?'
-                val secondInitial = words[1].firstOrNull()?.uppercaseChar() ?: '?'
-                "$firstInitial$secondInitial"
-            }
+            words.isEmpty() -> "?"
+            words.size == 1 -> words[0].take(1).uppercase()
+            else -> "${words[0].take(1)}${words.last().take(1)}".uppercase()
         }
     }
     
@@ -59,30 +50,30 @@ object AvatarUtils {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         
-        // Background circle
+        // Vẽ background tròn
         val paint = Paint().apply {
             isAntiAlias = true
-            color = Color.parseColor("#757575") // Same color as avatar_background
+            color = Color.parseColor("#757575")
+            style = Paint.Style.FILL
         }
-        canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
         
-        // Text
-        val textSize = (size * 0.3f).coerceAtLeast(12f) // Responsive text size
+        val centerX = size / 2f
+        val centerY = size / 2f
+        val radius = size / 2f
+        
+        canvas.drawCircle(centerX, centerY, radius, paint)
+        
+        // Vẽ text
         val textPaint = Paint().apply {
             isAntiAlias = true
             color = Color.WHITE
-            this.textSize = textSize
+            textSize = size * 0.4f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
             textAlign = Paint.Align.CENTER
-            isFakeBoldText = true
         }
         
-        // Center the text
-        val textBounds = Rect()
-        textPaint.getTextBounds(initials, 0, initials.length, textBounds)
-        val x = size / 2f
-        val y = size / 2f + textBounds.height() / 2f
-        
-        canvas.drawText(initials, x, y, textPaint)
+        val textY = centerY + (textPaint.descent() - textPaint.ascent()) / 2 - textPaint.descent()
+        canvas.drawText(initials, centerX, textY, textPaint)
         
         return bitmap
     }
