@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/black"
+    android:background="#FFFFFF"
     android:fitsSystemWindows="true"
     tools:context=".ui.call.CallActivity">
 
@@ -27,7 +27,7 @@
             android:layout_height="wrap_content"
             android:text="Nguyễn Văn A"
             android:textSize="28sp"
-            android:textColor="@android:color/white"
+            android:textColor="@android:color/black"
             android:textStyle="bold"
             android:layout_marginBottom="8dp" />
 
@@ -38,7 +38,7 @@
             android:layout_height="wrap_content"
             android:text="+84 123 456 789"
             android:textSize="18sp"
-            android:textColor="@android:color/white"
+            android:textColor="@android:color/black"
             android:layout_marginBottom="16dp" />
 
         <!-- Trạng thái cuộc gọi -->
@@ -48,7 +48,7 @@
             android:layout_height="wrap_content"
             android:text="Đang gọi..."
             android:textSize="16sp"
-            android:textColor="@android:color/white"
+            android:textColor="@android:color/black"
             android:alpha="0.8" />
 
         <!-- SIM Info -->
@@ -75,7 +75,7 @@
                 android:layout_height="wrap_content"
                 android:text="SIM 1"
                 android:textSize="14sp"
-                android:textColor="@android:color/white"
+                android:textColor="@android:color/black"
                 android:alpha="0.8" />
 
         </LinearLayout>
@@ -117,14 +117,14 @@
                     android:layout_height="64dp"
                     android:src="@drawable/ic_speaker"
                     android:background="@drawable/bg_call_button"
-                    android:contentDescription="Loa ngoài" />
+                    android:contentDescription="Speaker" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Speaker"
                     android:textSize="12sp"
-                    android:textColor="@android:color/white"
+                    android:textColor="@android:color/black"
                     android:layout_marginTop="8dp" />
 
             </LinearLayout>
@@ -143,14 +143,14 @@
                     android:layout_height="64dp"
                     android:src="@drawable/ic_pause"
                     android:background="@drawable/bg_call_button"
-                    android:contentDescription="Tạm dừng" />
+                    android:contentDescription="Pause" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Hold Call"
                     android:textSize="12sp"
-                    android:textColor="@android:color/white"
+                    android:textColor="@android:color/black"
                     android:layout_marginTop="8dp" />
 
             </LinearLayout>
@@ -168,14 +168,15 @@
                     android:layout_height="64dp"
                     android:src="@drawable/ic_mic"
                     android:background="@drawable/bg_call_button"
-                    android:contentDescription="Tắt tiếng" />
+                    android:contentDescription="Mute"
+                    app:tint="@color/black"/>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Mute"
                     android:textSize="12sp"
-                    android:textColor="@android:color/white"
+                    android:textColor="@android:color/black"
                     android:layout_marginTop="8dp" />
 
             </LinearLayout>
@@ -203,15 +204,18 @@
                     android:layout_width="64dp"
                     android:layout_height="64dp"
                     android:src="@drawable/ic_person_add"
+                    android:scaleType="centerInside"
+                    android:padding="16dp"
                     android:background="@drawable/bg_call_button"
-                    android:contentDescription="Thêm" />
+                    android:contentDescription="Add" />
+
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Add"
                     android:textSize="12sp"
-                    android:textColor="@android:color/white"
+                    android:textColor="@android:color/black"
                     android:layout_marginTop="8dp" />
 
             </LinearLayout>
@@ -228,16 +232,19 @@
                     android:id="@+id/button_end_call"
                     android:layout_width="64dp"
                     android:layout_height="64dp"
-                    android:src="@drawable/ic_call_end"
+                    android:src="@drawable/ic_call_outgoing"
+                    android:scaleType="centerInside"
+                    android:padding="16dp"
                     android:background="@drawable/bg_decline_button"
-                    android:contentDescription="Kết thúc" />
+                    android:contentDescription="End" />
+
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="End"
                     android:textSize="12sp"
-                    android:textColor="@android:color/white"
+                    android:textColor="@android:color/black"
                     android:layout_marginTop="8dp" />
 
             </LinearLayout>
@@ -254,15 +261,19 @@
                     android:layout_width="64dp"
                     android:layout_height="64dp"
                     android:src="@drawable/ic_keypad"
+                    android:scaleType="centerInside"
+                    android:padding="16dp"
                     android:background="@drawable/bg_call_button"
-                    android:contentDescription="Bàn phím" />
+                    android:contentDescription="Keypad"
+                    app:tint="@color/black" />
+
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Keypad"
                     android:textSize="12sp"
-                    android:textColor="@android:color/white"
+                    android:textColor="@android:color/black"
                     android:layout_marginTop="8dp" />
 
             </LinearLayout>
