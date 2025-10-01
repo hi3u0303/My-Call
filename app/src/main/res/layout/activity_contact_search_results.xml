@@ -18,7 +18,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:title="Kết quả tìm kiếm"
+        app:title="Search results"
         app:titleTextColor="@android:color/black" />
 
     <!-- Search query display -->
