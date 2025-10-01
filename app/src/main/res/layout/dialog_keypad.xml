@@ -42,7 +42,7 @@
 
         <!-- Row 1: 1, 2, 3 -->
         <FrameLayout
-            android:id="@+id/btn_1"
+            android:id="@+id/btn_keypad_1"
             android:layout_width="0dp"
             android:layout_height="@dimen/keypad_button_height"
             android:layout_columnWeight="1"
@@ -62,7 +62,7 @@
         </FrameLayout>
 
         <FrameLayout
-            android:id="@+id/btn_2"
+            android:id="@+id/btn_keypad_2"
             android:layout_width="0dp"
             android:layout_height="@dimen/keypad_button_height"
             android:layout_columnWeight="1"
@@ -97,7 +97,7 @@
         </FrameLayout>
 
         <FrameLayout
-            android:id="@+id/btn_3"
+            android:id="@+id/btn_keypad_3"
             android:layout_width="0dp"
             android:layout_height="@dimen/keypad_button_height"
             android:layout_columnWeight="1"
@@ -133,7 +133,7 @@
 
         <!-- Row 2: 4, 5, 6 -->
         <FrameLayout
-            android:id="@+id/btn_4"
+            android:id="@+id/btn_keypad_4"
             android:layout_width="0dp"
             android:layout_height="@dimen/keypad_button_height"
             android:layout_columnWeight="1"
@@ -168,7 +168,7 @@
         </FrameLayout>
 
         <FrameLayout
-            android:id="@+id/btn_5"
+            android:id="@+id/btn_keypad_5"
             android:layout_width="0dp"
             android:layout_height="@dimen/keypad_button_height"
             android:layout_columnWeight="1"
@@ -203,7 +203,7 @@
         </FrameLayout>
 
         <FrameLayout
-            android:id="@+id/btn_6"
+            android:id="@+id/btn_keypad_6"
             android:layout_width="0dp"
             android:layout_height="@dimen/keypad_button_height"
             android:layout_columnWeight="1"
@@ -239,7 +239,7 @@
 
         <!-- Row 3: 7, 8, 9 -->
         <FrameLayout
-            android:id="@+id/btn_7"
+            android:id="@+id/btn_keypad_7"
             android:layout_width="0dp"
             android:layout_height="@dimen/keypad_button_height"
             android:layout_columnWeight="1"
@@ -274,7 +274,7 @@
         </FrameLayout>
 
         <FrameLayout
-            android:id="@+id/btn_8"
+            android:id="@+id/btn_keypad_8"
             android:layout_width="0dp"
             android:layout_height="@dimen/keypad_button_height"
             android:layout_columnWeight="1"
@@ -309,7 +309,7 @@
         </FrameLayout>
 
         <FrameLayout
-            android:id="@+id/btn_9"
+            android:id="@+id/btn_keypad_9"
             android:layout_width="0dp"
             android:layout_height="@dimen/keypad_button_height"
             android:layout_columnWeight="1"
@@ -345,7 +345,7 @@
 
         <!-- Row 4: *, 0, # -->
         <FrameLayout
-            android:id="@+id/btn_star"
+            android:id="@+id/btn_keypad_star"
             android:layout_width="0dp"
             android:layout_height="@dimen/keypad_button_height"
             android:layout_columnWeight="1"
@@ -364,7 +364,7 @@
         </FrameLayout>
 
         <FrameLayout
-            android:id="@+id/btn_0"
+            android:id="@+id/btn_keypad_0"
             android:layout_width="0dp"
             android:layout_height="@dimen/keypad_button_height"
             android:layout_columnWeight="1"
@@ -399,7 +399,7 @@
         </FrameLayout>
 
         <FrameLayout
-            android:id="@+id/btn_hash"
+            android:id="@+id/btn_keypad_hash"
             android:layout_width="0dp"
             android:layout_height="@dimen/keypad_button_height"
             android:layout_columnWeight="1"
