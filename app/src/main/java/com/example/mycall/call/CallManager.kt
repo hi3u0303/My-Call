@@ -5,6 +5,7 @@ import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
 import android.telecom.VideoProfile
+import android.util.Log
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.LiveData
 
@@ -14,6 +15,8 @@ import androidx.lifecycle.LiveData
 class CallManager private constructor() {
     
     companion object {
+        private const val TAG = "CallManager"
+        
         @Volatile
         private var INSTANCE: CallManager? = null
         
@@ -133,8 +136,14 @@ class CallManager private constructor() {
     /**
      * Gửi DTMF tone
      */
-    fun sendDtmf(digit: String) {
-        _currentCall.value?.playDtmfTone(digit.first())
+    fun sendDtmf(digit: String): Boolean {
+        return try {
+            _currentCall.value?.playDtmfTone(digit.first())
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Error sending DTMF tone", e)
+            false
+        }
     }
     
     /**

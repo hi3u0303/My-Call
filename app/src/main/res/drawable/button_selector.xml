@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Selected state: white background, black border -->
+    <item android:state_selected="true">
+        <shape android:shape="oval">
+            <solid android:color="@android:color/white" />
+            <stroke android:width="2dp" android:color="@android:color/white" />
+        </shape>
+    </item>
+    <!-- Pressed state: slightly darker background -->
+    <item android:state_pressed="true">
+        <shape android:shape="oval">
+            <solid android:color="#3A3756" />
+            <stroke android:width="2dp" android:color="#3A3756" />
+        </shape>
+    </item>
+    <!-- Default state: original background -->
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#4E4B78" />
+            <stroke android:width="2dp" android:color="#4E4B78" />
+        </shape>
+    </item>
+</selector>

@@ -139,25 +139,58 @@ class CallActivity : AppCompatActivity() {
             finish()
         }
         
+        // 1. button_mute: Toggle microphone on/off
         buttonMute.setOnClickListener {
-            callManager.toggleMute()
-        }
-        
-        buttonSpeaker.setOnClickListener {
-            audioRouteManager.toggleSpeaker()
-        }
-        
-        buttonHold.setOnClickListener {
-            if (callManager.isHold.value == true) {
-                callManager.unholdCall()
-            } else {
-                callManager.holdCall()
+            val success = audioRouteManager.toggleMute()
+            if (success) {
+                val isMuted = audioRouteManager.isMuted.value ?: false
+                val message = if (isMuted) "Micro đã tắt" else "Micro đã bật"
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                
+                // Update button selection state
+                buttonMute.isSelected = isMuted
+                updateButtonTint(buttonMute, isMuted)
             }
         }
         
+        // 2. button_speaker: Switch between earpiece and speaker
+        buttonSpeaker.setOnClickListener {
+            val success = audioRouteManager.toggleSpeaker()
+            if (success) {
+                val currentRoute = audioRouteManager.currentAudioRoute.value
+                val isSpeakerOn = currentRoute == AudioRoute.SPEAKER
+                val message = when (currentRoute) {
+                    AudioRoute.SPEAKER -> "Đã chuyển sang loa ngoài"
+                    AudioRoute.EARPIECE -> "Đã chuyển sang loa thoại"
+                    else -> "Đã chuyển audio route"
+                }
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                
+                // Update button selection state
+                buttonSpeaker.isSelected = isSpeakerOn
+                updateButtonTint(buttonSpeaker, isSpeakerOn)
+            }
+        }
+        
+        // 3. button_hold: Pause/resume call for the other party
+        buttonHold.setOnClickListener {
+            val isCurrentlyHold = callManager.isHold.value ?: false
+            if (isCurrentlyHold) {
+                callManager.unholdCall()
+                Toast.makeText(this, "Đã tiếp tục cuộc gọi", Toast.LENGTH_SHORT).show()
+                buttonHold.isSelected = false
+                updateButtonTint(buttonHold, false)
+            } else {
+                callManager.holdCall()
+                Toast.makeText(this, "Đã tạm dừng cuộc gọi", Toast.LENGTH_SHORT).show()
+                buttonHold.isSelected = true
+                updateButtonTint(buttonHold, true)
+            }
+        }
+        
+        // 4. button_add: Add new call while current call is active
         buttonAdd.setOnClickListener {
-            // TODO: Implement add call functionality
-            Toast.makeText(this, "Chức năng Add sẽ được triển khai", Toast.LENGTH_SHORT).show()
+            showAddCallDialog()
         }
         
         buttonEndCall.setOnClickListener {
@@ -165,6 +198,7 @@ class CallActivity : AppCompatActivity() {
             finish()
         }
         
+        // 5. button_keypad: Show DTMF keypad for tone input
         buttonKeypad.setOnClickListener {
             showKeypadDialog()
         }
@@ -177,6 +211,8 @@ class CallActivity : AppCompatActivity() {
         
         callManager.isMuted.observe(this, Observer { isMuted ->
             buttonMute.alpha = if (isMuted) 0.5f else 1.0f
+            buttonMute.isSelected = isMuted
+            updateButtonTint(buttonMute, isMuted)
         })
         
         audioRouteManager.currentAudioRoute.observe(this, Observer { audioRoute ->
@@ -185,24 +221,39 @@ class CallActivity : AppCompatActivity() {
                 AudioRoute.SPEAKER -> {
                     buttonSpeaker.alpha = 1.0f
                     buttonSpeaker.setImageResource(R.drawable.ic_speaker)
+                    buttonSpeaker.isSelected = true
+                    updateButtonTint(buttonSpeaker, true)
                 }
                 AudioRoute.BLUETOOTH -> {
                     buttonSpeaker.alpha = 1.0f
                     buttonSpeaker.setImageResource(R.drawable.ic_call) // TODO: Thêm icon Bluetooth
+                    buttonSpeaker.isSelected = true
+                    updateButtonTint(buttonSpeaker, true)
                 }
                 AudioRoute.WIRED_HEADSET -> {
                     buttonSpeaker.alpha = 1.0f
                     buttonSpeaker.setImageResource(R.drawable.ic_call) // TODO: Thêm icon headset
+                    buttonSpeaker.isSelected = true
+                    updateButtonTint(buttonSpeaker, true)
                 }
                 else -> {
-                    buttonSpeaker.alpha = 0.6f
+                    buttonSpeaker.alpha = 1.0f
                     buttonSpeaker.setImageResource(R.drawable.ic_speaker)
+                    buttonSpeaker.isSelected = false
+                    updateButtonTint(buttonSpeaker, false)
                 }
             }
         })
         
+        // Observe mute state from AudioRouteManager
+        audioRouteManager.isMuted.observe(this, Observer { isMuted ->
+            buttonMute.alpha = if (isMuted) 0.5f else 1.0f
+        })
+        
         callManager.isHold.observe(this, Observer { isHold ->
             buttonHold.alpha = if (isHold) 0.5f else 1.0f
+            buttonHold.isSelected = isHold
+            updateButtonTint(buttonHold, isHold)
         })
     }
     
@@ -251,6 +302,64 @@ class CallActivity : AppCompatActivity() {
         updateUIForCallState(callState)
     }
     
+    /**
+     * Hiển thị dialog để thêm cuộc gọi mới
+     */
+    private fun showAddCallDialog() {
+        val input = android.widget.EditText(this).apply {
+            hint = "Nhập số điện thoại"
+            inputType = android.text.InputType.TYPE_CLASS_PHONE
+        }
+        
+        AlertDialog.Builder(this)
+            .setTitle("Thêm cuộc gọi mới")
+            .setMessage("Nhập số điện thoại để gọi thêm:")
+            .setView(input)
+            .setPositiveButton("Gọi") { _, _ ->
+                val phoneNumber = input.text.toString().trim()
+                if (phoneNumber.isNotEmpty()) {
+                    makeAdditionalCall(phoneNumber)
+                } else {
+                    Toast.makeText(this, "Vui lòng nhập số điện thoại", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Hủy", null)
+            .show()
+    }
+    
+    /**
+     * Thực hiện cuộc gọi thêm
+     */
+    private fun makeAdditionalCall(phoneNumber: String) {
+        try {
+            // Hold current call first
+            if (callManager.isHold.value != true) {
+                callManager.holdCall()
+                Toast.makeText(this, "Đã tạm dừng cuộc gọi hiện tại", Toast.LENGTH_SHORT).show()
+            }
+            
+            // Start new call using Intent
+            val intent = Intent(Intent.ACTION_CALL).apply {
+                data = Uri.parse("tel:$phoneNumber")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            
+            if (intent.resolveActivity(packageManager) != null) {
+                startActivity(intent)
+                Toast.makeText(this, "Đang gọi $phoneNumber", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+            }
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "Error making additional call", e)
+            Toast.makeText(this, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    /**
+     * Hiển thị bàn phím DTMF
+     */
     private fun showKeypadDialog() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_keypad, null)
         val displayText = dialogView.findViewById<TextView>(R.id.text_keypad_display)
@@ -259,20 +368,20 @@ class CallActivity : AppCompatActivity() {
         
         var currentInput = ""
         
-        // Setup number buttons
+        // Setup number buttons with proper IDs from the layout
         val numberButtons = listOf(
-            dialogView.findViewById<Button>(R.id.btn_keypad_0),
-            dialogView.findViewById<Button>(R.id.btn_keypad_1),
-            dialogView.findViewById<Button>(R.id.btn_keypad_2),
-            dialogView.findViewById<Button>(R.id.btn_keypad_3),
-            dialogView.findViewById<Button>(R.id.btn_keypad_4),
-            dialogView.findViewById<Button>(R.id.btn_keypad_5),
-            dialogView.findViewById<Button>(R.id.btn_keypad_6),
-            dialogView.findViewById<Button>(R.id.btn_keypad_7),
-            dialogView.findViewById<Button>(R.id.btn_keypad_8),
-            dialogView.findViewById<Button>(R.id.btn_keypad_9),
-            dialogView.findViewById<Button>(R.id.btn_keypad_star),
-            dialogView.findViewById<Button>(R.id.btn_keypad_hash)
+            dialogView.findViewById<android.widget.FrameLayout>(R.id.btn_keypad_0),
+            dialogView.findViewById<android.widget.FrameLayout>(R.id.btn_keypad_1),
+            dialogView.findViewById<android.widget.FrameLayout>(R.id.btn_keypad_2),
+            dialogView.findViewById<android.widget.FrameLayout>(R.id.btn_keypad_3),
+            dialogView.findViewById<android.widget.FrameLayout>(R.id.btn_keypad_4),
+            dialogView.findViewById<android.widget.FrameLayout>(R.id.btn_keypad_5),
+            dialogView.findViewById<android.widget.FrameLayout>(R.id.btn_keypad_6),
+            dialogView.findViewById<android.widget.FrameLayout>(R.id.btn_keypad_7),
+            dialogView.findViewById<android.widget.FrameLayout>(R.id.btn_keypad_8),
+            dialogView.findViewById<android.widget.FrameLayout>(R.id.btn_keypad_9),
+            dialogView.findViewById<android.widget.FrameLayout>(R.id.btn_keypad_star),
+            dialogView.findViewById<android.widget.FrameLayout>(R.id.btn_keypad_hash)
         )
         
         numberButtons.forEachIndexed { index, button ->
@@ -295,8 +404,13 @@ class CallActivity : AppCompatActivity() {
                 currentInput += digit
                 displayText.text = currentInput
                 
-                // Send DTMF tone
-                callManager.sendDtmf(digit)
+                // Send DTMF tone to the other party
+                val success = callManager.sendDtmf(digit)
+                if (success) {
+                    Log.d(TAG, "DTMF tone sent: $digit")
+                } else {
+                    Log.w(TAG, "Failed to send DTMF tone: $digit")
+                }
             }
         }
         
@@ -311,6 +425,7 @@ class CallActivity : AppCompatActivity() {
         
         keypadDialog = AlertDialog.Builder(this)
             .setView(dialogView)
+            .setTitle("Bàn phím")
             .setCancelable(true)
             .create()
         
@@ -321,6 +436,59 @@ class CallActivity : AppCompatActivity() {
         keypadDialog?.dismiss()
         super.onDestroy()
         Log.d(TAG, "CallActivity destroyed")
+    }
+    
+    /**
+     * Cập nhật tint color và icon cho button dựa trên trạng thái selection
+     */
+    private fun updateButtonTint(button: ImageButton, isSelected: Boolean) {
+        when (button.id) {
+            R.id.button_speaker -> {
+                if (isSelected) {
+                    button.setImageResource(R.drawable.ic_speaker_selected)
+                    button.setColorFilter(android.graphics.Color.BLACK)
+                } else {
+                    button.setImageResource(R.drawable.ic_speaker)
+                    button.setColorFilter(android.graphics.Color.WHITE)
+                }
+            }
+            R.id.button_mute -> {
+                if (isSelected) {
+                    button.setImageResource(R.drawable.ic_mute_selected)
+                    button.setColorFilter(android.graphics.Color.RED)
+                } else {
+                    button.setImageResource(R.drawable.ic_mute)
+                    button.setColorFilter(android.graphics.Color.WHITE)
+                }
+            }
+            R.id.button_hold -> {
+                if (isSelected) {
+                    button.setImageResource(R.drawable.ic_pause_selected)
+                    button.setColorFilter(android.graphics.Color.BLACK)
+                } else {
+                    button.setImageResource(R.drawable.ic_pause)
+                    button.setColorFilter(android.graphics.Color.WHITE)
+                }
+            }
+            R.id.button_add -> {
+                if (isSelected) {
+                    button.setImageResource(R.drawable.ic_person_add_selected)
+                    button.setColorFilter(android.graphics.Color.BLACK)
+                } else {
+                    button.setImageResource(R.drawable.ic_person_add)
+                    button.setColorFilter(android.graphics.Color.WHITE)
+                }
+            }
+            R.id.button_keypad -> {
+                if (isSelected) {
+                    button.setImageResource(R.drawable.ic_keypad_selected)
+                    button.setColorFilter(android.graphics.Color.BLACK)
+                } else {
+                    button.setImageResource(R.drawable.ic_keypad)
+                    button.setColorFilter(android.graphics.Color.WHITE)
+                }
+            }
+        }
     }
     
     private fun setupSystemWindowInsets() {
