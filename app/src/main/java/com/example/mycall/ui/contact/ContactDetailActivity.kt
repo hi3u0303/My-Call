@@ -24,6 +24,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.appbar.CollapsingToolbarLayout
 import com.example.mycall.R
 import com.example.mycall.data.contact.Contact
 import com.example.mycall.data.sim.SIMHelper
@@ -44,9 +46,18 @@ class ContactDetailActivity : AppCompatActivity() {
     private lateinit var buttonBack: ImageView
     private lateinit var buttonEdit: Button
     private lateinit var imageContactAvatar: ImageView
+    private lateinit var imageContactPhotoAvatar: ImageView
     private lateinit var textContactName: TextView
     private lateinit var textPhoneNumber: TextView
     private lateinit var editTextNote: EditText
+    
+    // CollapsingToolbarLayout components
+    private lateinit var appBarLayout: AppBarLayout
+    private lateinit var collapsingToolbar: CollapsingToolbarLayout
+    private lateinit var layoutContactInfo: LinearLayout
+    private lateinit var layoutCompactContactInfo: LinearLayout
+    private lateinit var imageCompactAvatar: ImageView
+    private lateinit var textCompactName: TextView
     
     // Action components
     private lateinit var actionSendMessage: LinearLayout
@@ -104,6 +115,7 @@ class ContactDetailActivity : AppCompatActivity() {
         
         initViews()
         setupClickListeners()
+        setupCollapsingToolbar()
         displayContactInfo()
     }
     
@@ -111,9 +123,18 @@ class ContactDetailActivity : AppCompatActivity() {
         buttonBack = findViewById(R.id.button_back)
         buttonEdit = findViewById(R.id.button_edit)
         imageContactAvatar = findViewById(R.id.image_contact_avatar)
+        imageContactPhotoAvatar = findViewById(R.id.image_contact_photo_avatar)
         textContactName = findViewById(R.id.text_contact_name)
         textPhoneNumber = findViewById(R.id.text_phone_number)
         editTextNote = findViewById(R.id.edit_text_note)
+        
+        // CollapsingToolbarLayout components
+        appBarLayout = findViewById(R.id.app_bar_layout)
+        collapsingToolbar = findViewById(R.id.collapsing_toolbar)
+        layoutContactInfo = findViewById(R.id.layout_contact_info)
+        layoutCompactContactInfo = findViewById(R.id.layout_compact_contact_info)
+        imageCompactAvatar = findViewById(R.id.image_compact_avatar)
+        textCompactName = findViewById(R.id.text_compact_name)
         
         // Action components
         actionSendMessage = findViewById(R.id.action_send_message)
@@ -200,12 +221,74 @@ class ContactDetailActivity : AppCompatActivity() {
         })
     }
     
+    private fun setupCollapsingToolbar() {
+        // Thiết lập AppBarLayout offset listener để xử lý hiệu ứng chuyển đổi
+        appBarLayout.addOnOffsetChangedListener(AppBarLayout.OnOffsetChangedListener { appBarLayout, verticalOffset ->
+            val totalScrollRange = appBarLayout.totalScrollRange
+            val collapsePercentage = Math.abs(verticalOffset).toFloat() / totalScrollRange.toFloat()
+            
+            // Kiểm tra trạng thái collapse
+            val isCollapsed = Math.abs(verticalOffset) >= totalScrollRange
+            
+            if (isCollapsed) {
+                // Khi toolbar đã pin hoàn toàn, giữ nguyên trạng thái
+                layoutContactInfo.alpha = 0f
+                layoutCompactContactInfo.alpha = 1f
+                layoutCompactContactInfo.visibility = android.view.View.VISIBLE
+                layoutContactInfo.scaleX = 0.7f
+                layoutContactInfo.scaleY = 0.7f
+                
+                // Sử dụng translationY để di chuyển layout xuống dưới toolbar
+                val actionBarSizePx = (56 * resources.displayMetrics.density).toInt() // Convert dp to px
+                layoutContactInfo.translationY = actionBarSizePx.toFloat()
+                
+                // Action buttons sẽ nằm ngay dưới toolbar khi collapse
+                // Không cần thay đổi gì vì chúng đã có app:layout_scrollFlags="scroll|enterAlways"
+            } else {
+                // Khi đang trong quá trình collapse, áp dụng hiệu ứng mượt mà
+                val mainAvatarAlpha = 1f - collapsePercentage
+                val compactAvatarAlpha = collapsePercentage
+                
+                layoutContactInfo.alpha = mainAvatarAlpha
+                layoutCompactContactInfo.alpha = compactAvatarAlpha
+                
+                // Hiển thị/ẩn compact contact info với threshold thấp hơn
+                if (collapsePercentage > 0.8f) {
+                    layoutCompactContactInfo.visibility = android.view.View.VISIBLE
+                    // Animation từ dưới lên
+                    val slideUpDistance = 50f * (1f - (collapsePercentage - 0.8f) / 0.2f) // Từ 50dp xuống 0dp
+                    layoutCompactContactInfo.translationY = slideUpDistance
+                } else {
+                    layoutCompactContactInfo.visibility = android.view.View.GONE
+                    layoutCompactContactInfo.translationY = 50f // Ẩn ở dưới
+                }
+                
+                // Scale effect cho avatar chính
+                val scale = 1f - (collapsePercentage * 0.3f) // Giảm tối đa 30% kích thước
+                layoutContactInfo.scaleX = scale
+                layoutContactInfo.scaleY = scale
+                
+                // Sử dụng translationY để di chuyển layout động
+                val actionBarSizePx = (56 * resources.displayMetrics.density).toInt() // Convert dp to px
+                val baseTranslation = 0f
+                val maxTranslation = actionBarSizePx.toFloat()
+                layoutContactInfo.translationY = baseTranslation + (collapsePercentage * (maxTranslation - baseTranslation))
+            }
+        })
+    }
+    
     private fun displayContactInfo() {
         textContactName.text = contact.displayName
         textPhoneNumber.text = contact.phoneNumber
         
         // Set avatar with initials if no photo
         setAvatarWithInitials(contact.displayName)
+        
+        // Set contact photo avatar with initials
+        setContactPhotoAvatarWithInitials(contact.displayName)
+        
+        // Set compact avatar and name
+        setCompactAvatarWithInitials(contact.displayName)
         
         // Set note if available
         editTextNote.setText(contact.note ?: "")
@@ -216,6 +299,15 @@ class ContactDetailActivity : AppCompatActivity() {
     
     private fun setAvatarWithInitials(name: String) {
         AvatarUtils.setAvatarWithInitials(imageContactAvatar, name, 120)
+    }
+    
+    private fun setContactPhotoAvatarWithInitials(name: String) {
+        AvatarUtils.setAvatarWithInitials(imageContactPhotoAvatar, name, 40)
+    }
+    
+    private fun setCompactAvatarWithInitials(name: String) {
+        AvatarUtils.setAvatarWithInitials(imageCompactAvatar, name, 32)
+        textCompactName.text = name
     }
     
     private fun makeCall() {

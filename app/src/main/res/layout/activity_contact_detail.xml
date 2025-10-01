@@ -1,95 +1,159 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/white"
-    android:fitsSystemWindows="true"
+    android:fitsSystemWindows="false"
     tools:context=".ui.contact.ContactDetailActivity">
 
-    <!-- Header with Back Button and Edit Button -->
-    <LinearLayout
-        android:id="@+id/layout_header"
+    <!-- AppBarLayout với CollapsingToolbarLayout -->
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/app_bar_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="16dp"
-        android:paddingTop="24dp"
-        android:gravity="center_vertical"
         android:background="#ACAEB7"
-        app:layout_constraintTop_toTopOf="parent">
+        android:fitsSystemWindows="false">
 
-        <ImageView
-            android:id="@+id/button_back"
-            android:layout_width="24dp"
-            android:layout_height="21dp"
-            android:background="@drawable/back_button_background"
-            android:contentDescription="Back"
-            android:padding="4dp"
-            android:src="@drawable/ic_arrow_back" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/button_edit"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:text="Edit"
-            android:textSize="14sp"
-            android:textColor="#FBFBFC"
-            android:background="@drawable/edit_button_background"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:minWidth="0dp" />
-
-    </LinearLayout>
-
-    <!-- Contact Avatar and Name -->
-    <LinearLayout
-        android:id="@+id/layout_contact_info"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:padding="24dp"
-        android:background="#ACAEB7"
-        app:layout_constraintTop_toBottomOf="@id/layout_header">
-
-        <ImageView
-            android:id="@+id/image_contact_avatar"
-            android:layout_width="120dp"
-            android:layout_height="120dp"
-            android:src="@drawable/ic_person"
-            android:background="@drawable/avatar_background"
-            android:scaleType="centerCrop"
-            android:contentDescription="Contact Avatar" />
-
-        <TextView
-            android:id="@+id/text_contact_name"
-            android:layout_width="wrap_content"
+        <!-- CollapsingToolbarLayout chứa avatar, tên và toolbar -->
+        <com.google.android.material.appbar.CollapsingToolbarLayout
+            android:id="@+id/collapsing_toolbar"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Contact Name"
-            android:textSize="24sp"
-            android:textColor="#FBFBFC"
-            android:textStyle="bold" />
+            android:minHeight="200dp"
+            app:contentScrim="#ACAEB7"
+            app:expandedTitleMarginStart="24dp"
+            app:expandedTitleMarginEnd="24dp"
+            app:expandedTitleMarginBottom="24dp"
+            app:layout_scrollFlags="scroll|exitUntilCollapsed">
 
-    </LinearLayout>
+            <!-- Contact Avatar and Name - sẽ bị cuộn đi với parallax effect -->
+            <LinearLayout
+                android:id="@+id/layout_contact_info"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="24dp"
+                app:layout_collapseMode="parallax"
+                app:layout_collapseParallaxMultiplier="0.7">
 
-    <!-- Action Buttons -->
-    <LinearLayout
-        android:id="@+id/layout_action_buttons"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:padding="16dp"
-        android:background="#ACAEB7"
-        app:layout_constraintTop_toBottomOf="@id/layout_contact_info">
+                <ImageView
+                    android:id="@+id/image_contact_avatar"
+                    android:layout_width="100dp"
+                    android:layout_height="100dp"
+                    android:layout_marginTop="36dp"
+                    android:contentDescription="Contact Avatar"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_person_black" />
+
+                <TextView
+                    android:id="@+id/text_contact_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Contact Name"
+                    android:textSize="24sp"
+                    android:textColor="#FBFBFC"/>
+
+            </LinearLayout>
+
+            <!-- Toolbar - sẽ pin ở trên khi collapse -->
+            <androidx.appcompat.widget.Toolbar
+                android:id="@+id/toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="?attr/actionBarSize"
+                android:background="#ACAEB7"
+                android:gravity="center_vertical"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                app:layout_collapseMode="pin"
+                app:popupTheme="@style/ThemeOverlay.AppCompat.Light">
+
+                <!-- Container cho toolbar content -->
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical">
+
+                    <!-- Back button -->
+                    <ImageView
+                        android:id="@+id/button_back"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:background="@drawable/back_button_background"
+                        android:contentDescription="Back"
+                        android:padding="4dp"
+                        android:src="@drawable/ic_back"
+                        app:tint="#FFFFFF"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true" />
+
+                    <!-- Compact avatar và tên trong toolbar - nằm chính giữa -->
+                    <LinearLayout
+                        android:id="@+id/layout_compact_contact_info"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_centerInParent="true"
+                        android:alpha="0"
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:id="@+id/image_compact_avatar"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:src="@drawable/ic_person"
+                            android:background="@drawable/avatar_background"
+                            android:scaleType="centerCrop"
+                            android:contentDescription="Compact Avatar" />
+
+                        <TextView
+                            android:id="@+id/text_compact_name"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:text="Contact Name"
+                            android:textSize="18sp"
+                            android:textColor="#FBFBFC"
+                            android:textStyle="bold" />
+
+                    </LinearLayout>
+
+                    <!-- Edit button -->
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/button_edit"
+                        android:layout_width="wrap_content"
+                        android:layout_height="24dp"
+                        android:text="Edit"
+                        android:textSize="12sp"
+                        android:textAllCaps="false"
+                        android:textColor="#FBFBFC"
+                        android:background="@drawable/edit_button_background"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:minWidth="0dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true" />
+
+                </RelativeLayout>
+
+            </androidx.appcompat.widget.Toolbar>
+
+        </com.google.android.material.appbar.CollapsingToolbarLayout>
+
+        <!-- Action Buttons - nằm trong AppBarLayout nhưng ngoài CollapsingToolbarLayout -->
+        <LinearLayout
+            android:id="@+id/layout_action_buttons"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:padding="16dp"
+            android:background="#ACAEB7"
+            app:layout_scrollFlags="scroll|enterAlways">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -97,12 +161,13 @@
             android:layout_weight="1"
             android:orientation="vertical"
             android:gravity="center"
-            android:background="?attr/selectableItemBackground"
-            android:padding="12dp">
+            android:background="@drawable/action_button_background"
+            android:padding="8dp"
+            android:layout_marginHorizontal="4dp">
 
             <ImageView
                 android:layout_width="18dp"
-                android:layout_height="24dp"
+                android:layout_height="18dp"
                 android:contentDescription="Message"
                 android:src="@drawable/ic_message"
                 app:tint="#FBFBFC" />
@@ -113,7 +178,7 @@
                 android:layout_marginTop="4dp"
                 android:text="Message"
                 android:textColor="#FBFBFC"
-                android:textSize="12sp" />
+                android:textSize="10sp" />
 
         </LinearLayout>
 
@@ -123,12 +188,13 @@
             android:layout_weight="1"
             android:orientation="vertical"
             android:gravity="center"
-            android:background="?attr/selectableItemBackground"
-            android:padding="12dp">
+            android:background="@drawable/action_button_background"
+            android:padding="8dp"
+            android:layout_marginHorizontal="4dp">
 
             <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:src="@drawable/ic_call"
                 android:contentDescription="Call"
                 app:tint="#FBFBFC" />
@@ -138,7 +204,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Call"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="#FBFBFC" />
 
         </LinearLayout>
@@ -149,12 +215,13 @@
             android:layout_weight="1"
             android:orientation="vertical"
             android:gravity="center"
-            android:background="?attr/selectableItemBackground"
-            android:padding="12dp">
+            android:background="@drawable/action_button_background"
+            android:padding="8dp"
+            android:layout_marginHorizontal="4dp">
 
             <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:src="@drawable/ic_video"
                 android:contentDescription="Video"
                 app:tint="#FBFBFC" />
@@ -164,7 +231,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Video"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="#FBFBFC" />
 
         </LinearLayout>
@@ -175,12 +242,13 @@
             android:layout_weight="1"
             android:orientation="vertical"
             android:gravity="center"
-            android:background="?attr/selectableItemBackground"
-            android:padding="12dp">
+            android:background="@drawable/action_button_background"
+            android:padding="8dp"
+            android:layout_marginHorizontal="4dp">
 
             <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:src="@drawable/ic_mail"
                 android:contentDescription="Mail"
                 app:tint="#FBFBFC" />
@@ -190,7 +258,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Mail"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="#FBFBFC" />
 
         </LinearLayout>
@@ -201,12 +269,13 @@
             android:layout_weight="1"
             android:orientation="vertical"
             android:gravity="center"
-            android:background="?attr/selectableItemBackground"
-            android:padding="12dp">
+            android:background="@drawable/action_button_background"
+            android:padding="8dp"
+            android:layout_marginHorizontal="4dp">
 
             <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:src="@drawable/ic_pay"
                 android:contentDescription="Pay"
                 app:tint="#FBFBFC" />
@@ -216,20 +285,21 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Pay"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textColor="#FBFBFC" />
 
         </LinearLayout>
 
-    </LinearLayout>
+        </LinearLayout>
 
-    <!-- Contact Details Cards -->
-    <ScrollView
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <!-- Contact Details Cards với NestedScrollView -->
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="0dp"
+        android:layout_height="match_parent"
         android:fillViewport="true"
-        app:layout_constraintTop_toBottomOf="@id/layout_action_buttons"
-        app:layout_constraintBottom_toBottomOf="parent">
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -248,10 +318,10 @@
                 android:layout_marginBottom="8dp">
 
                 <ImageView
+                    android:id="@+id/image_contact_photo_avatar"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:src="@drawable/ic_person"
-                    android:background="@drawable/avatar_background"
+                    android:src="@drawable/ic_person_black"
                     android:scaleType="centerCrop"
                     android:contentDescription="Contact Photo" />
 
@@ -280,7 +350,7 @@
                     android:layout_height="wrap_content"
                     android:text="Mobile"
                     android:textSize="14sp"
-                    android:textColor="@android:color/darker_gray" />
+                    android:textColor="@android:color/black" />
 
                 <TextView
                     android:id="@+id/text_phone_number"
@@ -290,7 +360,6 @@
                     android:text="098 487 23 98"
                     android:textSize="18sp"
                     android:textColor="@color/blue"
-                    android:background="?attr/selectableItemBackground"
                     android:padding="4dp" />
 
             </LinearLayout>
@@ -309,7 +378,7 @@
                     android:layout_height="wrap_content"
                     android:text="Notes"
                     android:textSize="14sp"
-                    android:textColor="@android:color/darker_gray" />
+                    android:textColor="@android:color/black" />
 
                 <EditText
                     android:id="@+id/edit_text_note"
@@ -322,7 +391,7 @@
                     android:minHeight="40dp"
                     android:gravity="top"
                     android:background="@android:color/transparent"
-                    android:hint="Add notes..."
+                    android:hint=" "
                     android:inputType="textMultiLine"
                     android:maxLines="3" />
 
@@ -436,6 +505,6 @@
 
         </LinearLayout>
 
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
