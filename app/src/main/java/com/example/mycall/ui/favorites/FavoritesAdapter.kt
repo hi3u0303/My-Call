@@ -12,7 +12,6 @@ import com.example.mycall.utils.AvatarUtils
 
 class FavoritesAdapter(
     private var favorites: List<Contact>,
-    private val onCallClick: (Contact) -> Unit,
     private val onInfoClick: (Contact) -> Unit,
     private val onRemoveFavoriteClick: (Contact) -> Unit
 ) : RecyclerView.Adapter<FavoritesAdapter.FavoriteViewHolder>() {
@@ -21,9 +20,7 @@ class FavoritesAdapter(
         val imageAvatar: ImageView = itemView.findViewById(R.id.image_avatar)
         val textContactName: TextView = itemView.findViewById(R.id.text_contact_name)
         val textPhoneNumber: TextView = itemView.findViewById(R.id.text_phone_number)
-        val buttonCall: ImageView = itemView.findViewById(R.id.button_call)
-        val buttonInfo: ImageView = itemView.findViewById(R.id.button_info)
-        val buttonRemoveFavorite: ImageView = itemView.findViewById(R.id.button_remove_favorite)
+        val iconFavorite: ImageView = itemView.findViewById(R.id.icon_favorite)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FavoriteViewHolder {
@@ -42,20 +39,12 @@ class FavoritesAdapter(
         // Set avatar with initials
         AvatarUtils.setSmallAvatarWithInitials(holder.imageAvatar, contact.displayName)
         
-        // Set click listeners
-        holder.buttonCall.setOnClickListener {
-            onCallClick(contact)
-        }
-        
-        holder.buttonInfo.setOnClickListener {
-            onInfoClick(contact)
-        }
-        
-        holder.buttonRemoveFavorite.setOnClickListener {
+        // Set click listener for favorite icon to remove from favorites
+        holder.iconFavorite.setOnClickListener {
             onRemoveFavoriteClick(contact)
         }
         
-        // Set click listener for the entire item
+        // Set click listener for the entire item to show contact info
         holder.itemView.setOnClickListener {
             onInfoClick(contact)
         }
@@ -66,5 +55,9 @@ class FavoritesAdapter(
     fun updateFavorites(newFavorites: List<Contact>) {
         favorites = newFavorites
         notifyDataSetChanged()
+    }
+    
+    fun getFavorites(): List<Contact> {
+        return favorites
     }
 }

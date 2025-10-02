@@ -12,9 +12,11 @@ import android.widget.LinearLayout
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.example.mycall.databinding.FragmentFavoritesBinding
 import com.example.mycall.data.contact.Contact
 import com.example.mycall.ui.contact.ContactDetailActivity
+import com.example.mycall.ui.contacts.AlphabetScrollHelper
 
 class FavoritesFragment : Fragment() {
 
@@ -23,6 +25,7 @@ class FavoritesFragment : Fragment() {
 
     private lateinit var favoritesViewModel: FavoritesViewModel
     private lateinit var favoritesAdapter: FavoritesAdapter
+    private lateinit var alphabetScrollHelper: AlphabetScrollHelper
     
     private val favoritesChangeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -76,6 +79,7 @@ class FavoritesFragment : Fragment() {
         val root: View = binding.root
 
         setupRecyclerView()
+        setupAlphabetScroll()
         setupClickListeners()
         observeViewModel()
 
@@ -109,9 +113,8 @@ class FavoritesFragment : Fragment() {
     private fun setupRecyclerView() {
         favoritesAdapter = FavoritesAdapter(
             favorites = emptyList(),
-            onCallClick = { contact -> handleCallClick(contact) },
             onInfoClick = { contact -> handleInfoClick(contact) },
-            onRemoveFavoriteClick = { contact -> handleRemoveFavoriteClick(contact) }
+            onRemoveFavoriteClick = { contact -> showRemoveFavoriteDialog(contact) }
         )
 
         binding.recyclerViewFavorites.apply {
@@ -120,28 +123,61 @@ class FavoritesFragment : Fragment() {
         }
     }
 
+    private fun setupAlphabetScroll() {
+        alphabetScrollHelper = AlphabetScrollHelper(
+            requireContext(),
+            binding.recyclerViewFavorites,
+            binding.alphabetScroll
+        )
+        
+        // Add scroll listener to update highlight when user scrolls
+        binding.recyclerViewFavorites.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                super.onScrolled(recyclerView, dx, dy)
+                alphabetScrollHelper.updateHighlightBasedOnScroll()
+            }
+        })
+    }
+
     private fun setupClickListeners() {
-        binding.buttonAddFavorite.setOnClickListener {
-            // TODO: Navigate to contacts to add favorites
-            // For now, just show a message
-            android.widget.Toast.makeText(context, "Navigate to contacts to add favorites", android.widget.Toast.LENGTH_SHORT).show()
+        // Edit button functionality
+        binding.btnEdit.setOnClickListener {
+            // TODO: Implement edit mode functionality
+            android.widget.Toast.makeText(context, "Edit mode - Navigate to contacts to add favorites", android.widget.Toast.LENGTH_SHORT).show()
+        }
+        
+        // Done button functionality (when in edit mode)
+        binding.btnDone.setOnClickListener {
+            // TODO: Exit edit mode
+            android.widget.Toast.makeText(context, "Done editing", android.widget.Toast.LENGTH_SHORT).show()
+        }
+        
+        // Clear button functionality (when in edit mode)
+        binding.btnClear.setOnClickListener {
+            // TODO: Clear all favorites with confirmation
+            android.widget.Toast.makeText(context, "Clear all favorites", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun observeViewModel() {
         favoritesViewModel.favorites.observe(viewLifecycleOwner) { favorites ->
-            favoritesAdapter.updateFavorites(favorites)
-            updateEmptyState(favorites.isEmpty())
+            // Sort favorites alphabetically for alphabet scroll
+            val sortedFavorites = favorites.sortedBy { it.displayName.lowercase() }
+            
+            favoritesAdapter.updateFavorites(sortedFavorites)
+            updateEmptyState(sortedFavorites.isEmpty())
+            
+            // Initialize or update alphabet scroll with sorted favorites
+            if (sortedFavorites.isNotEmpty()) {
+                alphabetScrollHelper.initialize(sortedFavorites, favoritesAdapter)
+            } else {
+                alphabetScrollHelper.updateContacts(emptyList())
+            }
         }
 
         favoritesViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
             // TODO: Show/hide loading indicator
         }
-    }
-
-    private fun handleCallClick(contact: Contact) {
-        // TODO: Implement call functionality
-        android.widget.Toast.makeText(context, "Calling ${contact.displayName}", android.widget.Toast.LENGTH_SHORT).show()
     }
 
     private fun handleInfoClick(contact: Contact) {
@@ -159,14 +195,26 @@ class FavoritesFragment : Fragment() {
         startActivity(intent)
     }
 
-    private fun handleRemoveFavoriteClick(contact: Contact) {
-        favoritesViewModel.removeFromFavorites(contact)
-        android.widget.Toast.makeText(context, "Removed ${contact.displayName} from favorites", android.widget.Toast.LENGTH_SHORT).show()
+    private fun updateEmptyState(isEmpty: Boolean) {
+        binding.emptyStateLayout.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        binding.recyclerViewFavorites.visibility = if (isEmpty) View.GONE else View.VISIBLE
     }
 
-    private fun updateEmptyState(isEmpty: Boolean) {
-        binding.layoutEmptyState.visibility = if (isEmpty) View.VISIBLE else View.GONE
-        binding.recyclerViewFavorites.visibility = if (isEmpty) View.GONE else View.VISIBLE
+    private fun showRemoveFavoriteDialog(contact: Contact) {
+        val dialog = RemoveFavoriteConfirmationDialog(
+            context = requireContext(),
+            contactName = contact.displayName,
+            onRemoveClick = {
+                // Remove from favorites
+                favoritesViewModel.removeFromFavorites(contact)
+                android.widget.Toast.makeText(context, "Removed ${contact.displayName} from favorites", android.widget.Toast.LENGTH_SHORT).show()
+            },
+            onCancelClick = {
+                // Do nothing, dialog will dismiss automatically
+            }
+        )
+        
+        dialog.show()
     }
 
     override fun onDestroyView() {

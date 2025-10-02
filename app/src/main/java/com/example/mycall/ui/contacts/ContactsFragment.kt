@@ -279,32 +279,52 @@ class ContactsFragment : Fragment() {
         val wasFavorite = contact.isFavorite
         val newFavoriteStatus = !wasFavorite
         
-        // Cập nhật trạng thái favorite trong SIM storage
-        if (newFavoriteStatus) {
-            simContactsHelper.markContactAsFavorite(contact.phoneNumber)
-        } else {
-            simContactsHelper.unmarkContactAsFavorite(contact.phoneNumber)
-        }
-        
-        // Cập nhật contact trong danh sách
+        // BƯỚC 1: Cập nhật UI ngay lập tức (immediate visual feedback)
         val contactIndex = contactList.indexOfFirst { it.phoneNumber == contact.phoneNumber }
+        val allContactIndex = allContacts.indexOfFirst { it.phoneNumber == contact.phoneNumber }
+        
         if (contactIndex != -1) {
             contactList[contactIndex] = contact.copy(isFavorite = newFavoriteStatus)
             contactAdapter.notifyItemChanged(contactIndex)
         }
         
-        // Cập nhật trong allContacts để đồng bộ
-        val allContactIndex = allContacts.indexOfFirst { it.phoneNumber == contact.phoneNumber }
         if (allContactIndex != -1) {
             allContacts[allContactIndex] = contact.copy(isFavorite = newFavoriteStatus)
         }
         
-        val message = if (newFavoriteStatus) {
-            "Đã thêm ${contact.displayName} vào mục ưa thích"
-        } else {
-            "Đã bỏ ${contact.displayName} khỏi mục ưa thích"
-        }
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        // BƯỚC 2: Thực hiện storage operations trong background thread
+        Thread {
+            try {
+                if (newFavoriteStatus) {
+                    simContactsHelper.markContactAsFavorite(contact.phoneNumber)
+                } else {
+                    simContactsHelper.unmarkContactAsFavorite(contact.phoneNumber)
+                }
+            } catch (e: Exception) {
+                // Nếu có lỗi, rollback UI changes
+                activity?.runOnUiThread {
+                    if (contactIndex != -1) {
+                        contactList[contactIndex] = contact.copy(isFavorite = wasFavorite)
+                        contactAdapter.notifyItemChanged(contactIndex)
+                    }
+                    if (allContactIndex != -1) {
+                        allContacts[allContactIndex] = contact.copy(isFavorite = wasFavorite)
+                    }
+                    Toast.makeText(context, "Lỗi khi cập nhật trạng thái favorite", Toast.LENGTH_SHORT).show()
+                }
+                return@Thread
+            }
+            
+            // BƯỚC 3: Hiển thị thông báo thành công
+            activity?.runOnUiThread {
+                val message = if (newFavoriteStatus) {
+                    "Đã thêm ${contact.displayName} vào mục ưa thích"
+                } else {
+                    "Đã bỏ ${contact.displayName} khỏi mục ưa thích"
+                }
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
+        }.start()
     }
     
     private fun openContactDetail(contact: Contact) {
@@ -318,7 +338,7 @@ class ContactsFragment : Fragment() {
         intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_NOTE, contact.note)
         intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_EMERGENCY, contact.isEmergency)
         intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_BLOCKED, contact.isBlocked)
-        startActivity(intent)
+        startActivityForResult(intent, REQUEST_CONTACT_DETAIL)
     }
     
     private fun checkPermissions(): Boolean {
@@ -421,6 +441,34 @@ class ContactsFragment : Fragment() {
                     }
                 }
             }
+            REQUEST_CONTACT_DETAIL -> {
+                if (resultCode == android.app.Activity.RESULT_OK) {
+                    // Kiểm tra xem có thay đổi favorite status không
+                    val favoriteChanged = data?.getBooleanExtra("favorite_changed", false) ?: false
+                    val phoneNumber = data?.getStringExtra("phone_number")
+                    val newFavoriteStatus = data?.getBooleanExtra("new_favorite_status", false) ?: false
+                    
+                    if (favoriteChanged && phoneNumber != null) {
+                        // Cập nhật UI ngay lập tức cho contact cụ thể
+                        updateContactFavoriteStatus(phoneNumber, newFavoriteStatus)
+                    }
+                }
+            }
+        }
+    }
+    
+    private fun updateContactFavoriteStatus(phoneNumber: String, newFavoriteStatus: Boolean) {
+        // Cập nhật trong contactList (danh sách hiển thị)
+        val contactIndex = contactList.indexOfFirst { it.phoneNumber == phoneNumber }
+        if (contactIndex != -1) {
+            contactList[contactIndex] = contactList[contactIndex].copy(isFavorite = newFavoriteStatus)
+            contactAdapter.notifyItemChanged(contactIndex)
+        }
+        
+        // Cập nhật trong allContacts (danh sách gốc)
+        val allContactIndex = allContacts.indexOfFirst { it.phoneNumber == phoneNumber }
+        if (allContactIndex != -1) {
+            allContacts[allContactIndex] = allContacts[allContactIndex].copy(isFavorite = newFavoriteStatus)
         }
     }
     
@@ -478,6 +526,7 @@ class ContactsFragment : Fragment() {
         private const val REQUEST_CONTACT_PERMISSIONS = 1002
         private const val REQUEST_CALL_PERMISSION = 1003
         private const val REQUEST_ADD_CONTACT = 1004
+        private const val REQUEST_CONTACT_DETAIL = 1005
     }
 }
 

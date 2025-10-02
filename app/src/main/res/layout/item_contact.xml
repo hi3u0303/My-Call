@@ -26,13 +26,12 @@
             android:textColor="@android:color/black" />
 
         <!-- Favorite Status -->
-        <TextView
+        <ImageView
             android:id="@+id/text_favorite_status"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="⭐"
-            android:textSize="14sp"
-            android:textColor="#FFD700"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_favorites_selector"
+            android:contentDescription="Favorite status"
             android:visibility="gone" />
 
     </LinearLayout>

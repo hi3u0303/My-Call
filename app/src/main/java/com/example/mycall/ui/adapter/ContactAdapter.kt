@@ -3,6 +3,7 @@ package com.example.mycall.ui.adapter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mycall.R
@@ -18,7 +19,7 @@ class ContactAdapter(
 
     class ContactViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val textContactName: TextView = itemView.findViewById(R.id.text_contact_name)
-        val textFavoriteStatus: TextView = itemView.findViewById(R.id.text_favorite_status)
+        val textFavoriteStatus: ImageView = itemView.findViewById(R.id.text_favorite_status)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ContactViewHolder {
@@ -38,6 +39,25 @@ class ContactAdapter(
             holder.textFavoriteStatus.visibility = View.VISIBLE
         } else {
             holder.textFavoriteStatus.visibility = View.GONE
+        }
+        
+        // Click vào favorite icon để toggle favorite
+        holder.textFavoriteStatus.setOnClickListener {
+            // Immediate visual feedback với animation nhẹ
+            holder.textFavoriteStatus.animate()
+                .scaleX(0.8f)
+                .scaleY(0.8f)
+                .setDuration(100)
+                .withEndAction {
+                    holder.textFavoriteStatus.animate()
+                        .scaleX(1.0f)
+                        .scaleY(1.0f)
+                        .setDuration(100)
+                        .start()
+                }
+                .start()
+            
+            onFavoriteClick(contact)
         }
         
         // Click vào item để xem chi tiết

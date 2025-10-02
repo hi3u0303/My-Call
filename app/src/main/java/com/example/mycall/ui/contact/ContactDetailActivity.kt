@@ -41,6 +41,7 @@ class ContactDetailActivity : AppCompatActivity() {
     private lateinit var simHelper: SIMHelper
     private lateinit var callOutgoingManager: CallOutgoingManager
     private lateinit var simContactsHelper: SIMContactsHelper
+    private var favoriteStatusChanged = false
     
     // UI Components
     private lateinit var buttonBack: ImageView
@@ -398,27 +399,46 @@ class ContactDetailActivity : AppCompatActivity() {
     
     private fun toggleFavorite() {
         val wasFavorite = contact.isFavorite
-        contact = contact.copy(isFavorite = !contact.isFavorite)
+        val newFavoriteStatus = !wasFavorite
         
-        // Đồng bộ với SIM storage
-        if (contact.isFavorite) {
-            simContactsHelper.markContactAsFavorite(contact.phoneNumber)
-        } else {
-            simContactsHelper.unmarkContactAsFavorite(contact.phoneNumber)
-        }
-        
+        // BƯỚC 1: Cập nhật UI ngay lập tức (immediate visual feedback)
+        contact = contact.copy(isFavorite = newFavoriteStatus)
         updateActionTexts()
-        saveContactNote()
         
-        // Notify FavoritesFragment about the change
-        notifyFavoritesChange()
-        
-        val message = if (contact.isFavorite) {
-            "Đã thêm ${contact.displayName} vào mục ưa thích"
-        } else {
-            "Đã bỏ ${contact.displayName} khỏi mục ưa thích"
-        }
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        // BƯỚC 2: Thực hiện storage operations trong background thread
+        Thread {
+            try {
+                // Đồng bộ với SIM storage
+                if (newFavoriteStatus) {
+                    simContactsHelper.markContactAsFavorite(contact.phoneNumber)
+                } else {
+                    simContactsHelper.unmarkContactAsFavorite(contact.phoneNumber)
+                }
+                
+                // Save contact note và notify changes
+                runOnUiThread {
+                    saveContactNote()
+                    notifyFavoritesChange()
+                    
+                    // Đánh dấu rằng favorite status đã thay đổi
+                    favoriteStatusChanged = true
+                    
+                    val message = if (newFavoriteStatus) {
+                        "Đã thêm ${contact.displayName} vào mục ưa thích"
+                    } else {
+                        "Đã bỏ ${contact.displayName} khỏi mục ưa thích"
+                    }
+                    Toast.makeText(this@ContactDetailActivity, message, Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                // Nếu có lỗi, rollback UI changes
+                runOnUiThread {
+                    contact = contact.copy(isFavorite = wasFavorite)
+                    updateActionTexts()
+                    Toast.makeText(this@ContactDetailActivity, "Lỗi khi cập nhật trạng thái favorite", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }.start()
     }
     
     private fun notifyFavoritesChange() {
@@ -454,6 +474,20 @@ class ContactDetailActivity : AppCompatActivity() {
     
     private fun updateActionTexts() {
         textFavoriteAction.text = if (contact.isFavorite) "Remove a favorites" else "Add a favorites"
+    }
+    
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        // Trả về kết quả nếu favorite status đã thay đổi
+        if (favoriteStatusChanged) {
+            val resultIntent = Intent().apply {
+                putExtra("favorite_changed", true)
+                putExtra("phone_number", contact.phoneNumber)
+                putExtra("new_favorite_status", contact.isFavorite)
+            }
+            setResult(RESULT_OK, resultIntent)
+        }
+        super.onBackPressed()
     }
     
     private fun saveContactNote() {
@@ -505,11 +539,6 @@ class ContactDetailActivity : AppCompatActivity() {
         }
     }
     
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        super.onBackPressed()
-        // Activity sẽ tự động finish và trở về trang trước
-    }
     
     companion object {
         const val EXTRA_CONTACT_NAME = "extra_contact_name"
