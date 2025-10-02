@@ -1,10 +1,10 @@
-package com.example.mycall.call
+package com.example.mycall.ui.recents
 
 import android.content.Context
 import android.database.Cursor
 import android.provider.CallLog
+import android.provider.ContactsContract
 import android.util.Log
-import com.example.mycall.data.sim.SIMAccount
 import com.example.mycall.data.sim.SIMHelper
 
 /**
@@ -90,10 +90,13 @@ class RecentsHelper(private val context: Context) {
                 // Lấy tên SIM
                 val simName = getSIMName(simId)
                 
+                // Nếu không có displayName từ cache, thử lookup từ Contacts
+                val finalDisplayName = displayName ?: getContactName(phoneNumber)
+                
                 val callLog = CallLogEntry(
                     id = id,
                     phoneNumber = phoneNumber,
-                    displayName = displayName,
+                    displayName = finalDisplayName,
                     callType = callType,
                     date = date,
                     duration = duration,
@@ -160,10 +163,13 @@ class RecentsHelper(private val context: Context) {
                 
                 val simName = getSIMName(simId)
                 
+                // Nếu không có displayName từ cache, thử lookup từ Contacts
+                val finalDisplayName = displayName ?: getContactName(number)
+                
                 val callLog = CallLogEntry(
                     id = id,
                     phoneNumber = number,
-                    displayName = displayName,
+                    displayName = finalDisplayName,
                     callType = callType,
                     date = date,
                     duration = duration,
@@ -257,6 +263,38 @@ class RecentsHelper(private val context: Context) {
         val availableSIMs = simHelper.getAvailableSIMCards()
         val sim = availableSIMs.find { it.subscriptionId == simId }
         return sim?.displayName ?: "SIM không xác định"
+    }
+    
+    /**
+     * Lấy tên contact từ số điện thoại
+     */
+    private fun getContactName(phoneNumber: String): String? {
+        if (phoneNumber.isBlank()) return null
+        
+        val uri = ContactsContract.PhoneLookup.CONTENT_FILTER_URI.buildUpon()
+            .appendPath(phoneNumber).build()
+        
+        val cursor: Cursor? = try {
+            context.contentResolver.query(
+                uri,
+                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Permission denied for contacts", e)
+            null
+        }
+        
+        return cursor?.use {
+            if (it.moveToFirst()) {
+                val nameIndex = it.getColumnIndex(ContactsContract.PhoneLookup.DISPLAY_NAME)
+                if (nameIndex >= 0) {
+                    it.getString(nameIndex)
+                } else null
+            } else null
+        }
     }
     
     /**

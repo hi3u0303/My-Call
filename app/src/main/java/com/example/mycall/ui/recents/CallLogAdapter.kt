@@ -1,14 +1,14 @@
 package com.example.mycall.ui.recents
 
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+// No longer using SwipeRevealLayout
 import com.example.mycall.R
-import com.example.mycall.call.CallLogEntry
-import com.example.mycall.call.RecentsHelper
 import com.example.mycall.utils.AvatarUtils
 import java.text.SimpleDateFormat
 import java.util.*
@@ -16,13 +16,20 @@ import java.util.*
 class CallLogAdapter(
     private var callLogs: List<CallLogEntry>,
     private val onItemClick: (CallLogEntry) -> Unit,
-    private val onInfoClick: (CallLogEntry) -> Unit
+    private val onInfoClick: (CallLogEntry) -> Unit,
+    private val onDeleteClick: (CallLogEntry) -> Unit
 ) : RecyclerView.Adapter<CallLogAdapter.CallLogViewHolder>() {
+
+    private var isEditMode = false
 
     private val dateFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val dateFormatWithDate = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
 
     class CallLogViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        val backgroundLayout: View = itemView.findViewById(R.id.background_layout)
+        val foregroundLayout: View = itemView.findViewById(R.id.foreground_layout)
+        val btnDeleteSwipe: ImageView = itemView.findViewById(R.id.btn_delete_swipe)
+        val iconDelete: ImageView = itemView.findViewById(R.id.icon_delete)
         val avatar: ImageView = itemView.findViewById(R.id.avatar)
         val contactName: TextView = itemView.findViewById(R.id.contact_name)
         val phoneNumber: TextView = itemView.findViewById(R.id.phone_number)
@@ -41,36 +48,65 @@ class CallLogAdapter(
     override fun onBindViewHolder(holder: CallLogViewHolder, position: Int) {
         val callLog = callLogs[position]
         
-        // Set contact name or phone number
+        // Handle edit mode - hiển thị icon xóa
+        holder.iconDelete.visibility = if (isEditMode) View.VISIBLE else View.GONE
+        
+        // Set delete icon click listener
+        holder.iconDelete.setOnClickListener {
+            onDeleteClick(callLog)
+        }
+        
+        // Set swipe delete button click listener
+        holder.btnDeleteSwipe.setOnClickListener {
+            onDeleteClick(callLog)
+        }
+        
+        // Logic hiển thị theo yêu cầu:
+        // - Số lạ (không có trong danh bạ): chỉ hiển thị số điện thoại, avatar mặc định
+        // - Số có trong danh bạ: hiển thị tên liên hệ, ẩn số điện thoại, avatar chữ cái đầu
         if (callLog.displayName.isNullOrEmpty()) {
+            // Số lạ - chỉ hiển thị số điện thoại
             holder.contactName.text = callLog.phoneNumber
-            holder.contactName.setTextColor(holder.itemView.context.getColor(android.R.color.holo_red_dark))
+            holder.contactName.setTextColor(holder.itemView.context.getColor(android.R.color.black))
             holder.phoneNumber.visibility = View.GONE
+            holder.location.visibility = View.VISIBLE // Hiển thị location cho số lạ
+            
+            // Avatar mặc định cho số lạ
+            holder.avatar.setImageResource(R.drawable.ic_person_default)
         } else {
+            // Số có trong danh bạ - hiển thị tên liên hệ
             holder.contactName.text = callLog.displayName
             holder.contactName.setTextColor(holder.itemView.context.getColor(android.R.color.black))
-            holder.phoneNumber.text = callLog.phoneNumber
-            holder.phoneNumber.visibility = View.VISIBLE
+            holder.phoneNumber.visibility = View.GONE
+            holder.location.visibility = View.VISIBLE // Hiển thị location cho số có trong danh bạ
+            
+            // Avatar với chữ cái đầu cho số có trong danh bạ
+            AvatarUtils.setSmallAvatarWithInitials(holder.avatar, callLog.displayName)
         }
 
-        // Set location (always Vietnam for now)
-        holder.location.text = "Vietnam"
-
-        // Set call type icon
+        // Set call type icon và location logic
         when (callLog.callType) {
             RecentsHelper.CALL_TYPE_OUTGOING -> {
-                holder.callTypeIcon.setImageResource(R.drawable.ic_call_outgoing)
+                // Cuộc gọi đi - hiển thị icon thay vì location
+                holder.callTypeIcon.setImageResource(R.drawable.ic_call_recents)
                 holder.callTypeIcon.visibility = View.VISIBLE
+                holder.location.visibility = View.GONE
             }
             RecentsHelper.CALL_TYPE_INCOMING -> {
+                // Cuộc gọi đến - hiển thị location, ẩn icon
                 holder.callTypeIcon.visibility = View.GONE
+                holder.location.visibility = View.VISIBLE
             }
             RecentsHelper.CALL_TYPE_MISSED -> {
+                // Cuộc gọi nhỡ - hiển thị location, ẩn icon, màu đỏ
                 holder.callTypeIcon.visibility = View.GONE
+                holder.location.visibility = View.VISIBLE
                 holder.contactName.setTextColor(holder.itemView.context.getColor(android.R.color.holo_red_dark))
             }
             RecentsHelper.CALL_TYPE_REJECTED -> {
+                // Cuộc gọi bị từ chối - hiển thị location, ẩn icon, màu đỏ
                 holder.callTypeIcon.visibility = View.GONE
+                holder.location.visibility = View.VISIBLE
                 holder.contactName.setTextColor(holder.itemView.context.getColor(android.R.color.holo_red_dark))
             }
         }
@@ -86,17 +122,35 @@ class CallLogAdapter(
             dateFormatWithDate.format(callDate)
         }
 
-        // Set avatar with initials
-        val displayName = callLog.displayName ?: callLog.phoneNumber
-        AvatarUtils.setSmallAvatarWithInitials(holder.avatar, displayName)
-
         // Set click listeners
         holder.itemView.setOnClickListener {
-            onItemClick(callLog)
+            if (isEditMode) {
+                // Trong edit mode, hiển thị dialog xác nhận xóa
+                onDeleteClick(callLog)
+            } else {
+                // Normal mode, make call
+                onItemClick(callLog)
+            }
+        }
+        
+        // Set long press listener for delete confirmation
+        holder.itemView.setOnLongClickListener {
+            if (!isEditMode) {
+                // Provide haptic feedback
+                holder.itemView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                
+                // Long press to show delete confirmation dialog
+                onDeleteClick(callLog)
+                true // Consume the long press event
+            } else {
+                false // Don't consume in edit mode
+            }
         }
         
         holder.btnInfo.setOnClickListener {
-            onInfoClick(callLog)
+            if (!isEditMode) {
+                onInfoClick(callLog)
+            }
         }
     }
 
@@ -105,5 +159,27 @@ class CallLogAdapter(
     fun updateCallLogs(newCallLogs: List<CallLogEntry>) {
         callLogs = newCallLogs
         notifyDataSetChanged()
+    }
+    
+    fun setEditMode(editMode: Boolean) {
+        isEditMode = editMode
+        notifyDataSetChanged()
+    }
+    
+    fun getCallLogs(): List<CallLogEntry> = callLogs
+    
+    /**
+     * Reset item to initial state (hide background, reset foreground position)
+     */
+    fun resetItemToInitialState(viewHolder: RecyclerView.ViewHolder) {
+        val foregroundView = viewHolder.itemView.findViewById<android.view.View>(R.id.foreground_layout)
+        val backgroundView = viewHolder.itemView.findViewById<android.view.View>(R.id.background_layout)
+        
+        foregroundView?.let {
+            it.translationX = 0f
+            it.alpha = 1.0f
+        }
+        
+        backgroundView?.visibility = android.view.View.GONE
     }
 }

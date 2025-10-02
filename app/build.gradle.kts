@@ -53,6 +53,8 @@ dependencies {
     // CircleImageView for profile pictures
     implementation("de.hdodenhof:circleimageview:3.1.0")
     
+    // No external swipe library needed - using custom implementation
+    
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
