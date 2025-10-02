@@ -4,20 +4,17 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <!-- Background layer (delete button) -->
-    <LinearLayout
+    <!-- Background layer (delete button) - Square shape -->
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/background_layout"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:background="#FF3B30"
-        android:gravity="center_vertical|end"
-        android:orientation="horizontal"
-        android:paddingEnd="24dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintDimensionRatio="H,1:1.1">
 
         <ImageView
             android:id="@+id/btn_delete_swipe"
@@ -25,9 +22,13 @@
             android:layout_height="24dp"
             android:src="@drawable/ic_recycle_bin"
             android:contentDescription="Delete"
-            app:tint="@android:color/white" />
+            app:tint="@android:color/white"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
-    </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Foreground layer (main content) -->
     <LinearLayout

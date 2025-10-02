@@ -129,12 +129,12 @@ class RecentsFragment : Fragment() {
             
             // Override để làm chậm tốc độ cần thiết để kích hoạt swipe
             override fun getSwipeEscapeVelocity(defaultValue: Float): Float {
-                return defaultValue * 0.8f // Giảm tốc độ xuống 80% để animation chậm hơn
+                return defaultValue * 0.5f // Giảm tốc độ xuống 50% để animation chậm rãi hơn
             }
             
             // Override để tăng ngưỡng swipe, người dùng phải kéo xa hơn
             override fun getSwipeThreshold(viewHolder: RecyclerView.ViewHolder): Float {
-                return 0.7f // Yêu cầu kéo 70% chiều rộng item để kích hoạt delete
+                return 0.4f // Yêu cầu kéo 40% chiều rộng item để kích hoạt delete (chậm hơn)
             }
             
             override fun onChildDraw(
@@ -157,44 +157,62 @@ class RecentsFragment : Fragment() {
                     if (foregroundView != null) {
                         // Chỉ cho phép trượt trái (dX < 0)
                         if (dX < 0) {
-                            // Tính toán giới hạn trượt - cho phép trượt nhiều hơn để UX tốt hơn
+                            // Tính toán giới hạn trượt - tăng lên để người dùng có thể kéo xa hơn
                             val swipeLimit = itemView.width * 0.20f // 20% chiều rộng item
                             val clampedDx = kotlin.math.max(dX, -swipeLimit)
                             
-                            // Áp dụng hàm easing để animation mượt hơn và chậm hơn
+                            // Tính toán progress tuyến tính để animation mượt mà và có thể dự đoán
                             val progress = abs(clampedDx) / swipeLimit
-                            val easedProgress = easeOutCubic(progress) // Sử dụng easing chậm hơn
+                            // Sử dụng easing nhẹ hơn để animation không quá nhanh
+                            val easedProgress = easeOutQuad(progress) // Đổi từ cubic sang quad để nhẹ hơn
                             val finalDx = -easedProgress * swipeLimit
                             
-                            // Di chuyển foreground view với animation chậm
+                            // Di chuyển foreground view với animation chậm rãi
                             foregroundView.translationX = finalDx
                             
-                            // Hiển thị background với hiệu ứng fade-in chậm
+                            // Hiển thị background với hiệu ứng chậm rãi và tách biệt
                             backgroundView?.let { bg ->
-                                bg.visibility = View.VISIBLE
-                                // Fade in background chậm hơn khi user trượt
-                                bg.alpha = (progress * 1.0f).coerceIn(0f, 1f)
-                                
-                                // Hiệu ứng scale cho delete icon
-                                val deleteIcon = bg.findViewById<View>(R.id.btn_delete_swipe)
-                                deleteIcon?.let { icon ->
-                                    val scale = 0.7f + (progress * 0.4f) // Scale từ 0.7 đến 1.1
-                                    icon.scaleX = scale
-                                    icon.scaleY = scale
+                                // Chỉ hiển thị background khi progress đạt ngưỡng nhất định để tránh hiệu ứng đè lên nhau
+                                if (progress > 0.15f) { // Chỉ hiển thị khi kéo được 15% 
+                                    bg.visibility = View.VISIBLE
+                                    
+                                    // Tính toán progress riêng cho background (bắt đầu từ 0.15f)
+                                    val backgroundProgress = ((progress - 0.15f) / 0.85f).coerceIn(0f, 1f)
+                                    
+                                    // Tính toán vị trí background với animation chậm rãi hơn (responsive square)
+                                    val backgroundWidth = itemView.height.toFloat() // Chiều rộng bằng chiều cao (hình vuông)
+                                    val initialTranslationX = backgroundWidth * (1f - backgroundProgress * 0.8f) // Chậm hơn và không hoàn toàn vào
+                                    
+                                    // Di chuyển background từ phải sang trái chậm rãi
+                                    bg.translationX = initialTranslationX
+                                    
+                                    // Fade in background chậm và mượt mà
+                                    bg.alpha = (backgroundProgress * 0.9f).coerceIn(0f, 0.9f) // Không hoàn toàn opaque
+                                    
+                                    // Hiệu ứng scale cho delete icon chậm rãi hơn
+                                    val deleteIcon = bg.findViewById<View>(R.id.btn_delete_swipe)
+                                    deleteIcon?.let { icon ->
+                                        val iconProgress = (backgroundProgress * 1.2f).coerceIn(0f, 1f)
+                                        val scale = 0.6f + (iconProgress * 0.4f) // Scale từ 0.6 đến 1.0 (nhẹ hơn)
+                                        icon.scaleX = scale
+                                        icon.scaleY = scale
+                                        icon.alpha = iconProgress // Fade in icon riêng biệt
+                                    }
+                                } else {
+                                    // Ẩn background khi chưa đạt ngưỡng
+                                    bg.visibility = View.GONE
+                                    bg.alpha = 0f
                                 }
                             }
                             
-                            // Thêm hiệu ứng visual feedback cho foreground
-                            val alpha = 1.0f - (progress * 0.3f) // Fade nhiều hơn
-                            foregroundView.alpha = alpha.coerceIn(0.7f, 1.0f)
+                            // Thêm hiệu ứng visual feedback nhẹ cho foreground để tránh đè lên nhau
+                            val alpha = 1.0f - (progress * 0.15f) // Fade nhẹ hơn
+                            foregroundView.alpha = alpha.coerceIn(0.85f, 1.0f)
                             
-                            // Thêm hiệu ứng scale nhẹ để tạo độ sâu
-                            val scale = 1.0f - (progress * 0.03f) // Scale down nhẹ hơn
-                            foregroundView.scaleY = scale.coerceIn(0.97f, 1.0f)
-                            
-                            // Thêm hiệu ứng elevation
+                            // Hiệu ứng elevation nhẹ và chậm rãi
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-                                foregroundView.elevation = progress * 12f // Max 12dp elevation
+                                val elevationProgress = (progress * 0.8f).coerceIn(0f, 1f) // Chậm hơn
+                                foregroundView.elevation = elevationProgress * 6f // Giảm từ 12dp xuống 6dp
                             }
                         } else {
                             // Reset về vị trí ban đầu nếu trượt phải
@@ -204,7 +222,11 @@ class RecentsFragment : Fragment() {
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
                                 foregroundView.elevation = 0f
                             }
-                            backgroundView?.visibility = View.GONE
+                            backgroundView?.let { bg ->
+                                bg.visibility = View.GONE
+                                bg.translationX = 0f // Reset vị trí background
+                                bg.alpha = 0f
+                            }
                         }
                     }
                 } else {
@@ -212,7 +234,12 @@ class RecentsFragment : Fragment() {
                 }
             }
             
-            // Hàm easing chậm hơn để animation mượt mà
+            // Hàm easing nhẹ hơn để animation mượt mà và chậm rãi
+            private fun easeOutQuad(t: Float): Float {
+                return 1f - (1f - t) * (1f - t)
+            }
+            
+            // Hàm easing cũ (giữ lại để tương thích)
             private fun easeOutCubic(t: Float): Float {
                 val f = t - 1f
                 return f * f * f + 1f
@@ -227,13 +254,12 @@ class RecentsFragment : Fragment() {
                     val backgroundView = viewHolder.itemView.findViewById<View>(R.id.background_layout)
                     
                     foregroundView?.let { fg ->
-                        // Animate trở lại vị trí ban đầu một cách mượt mà với tất cả hiệu ứng
+                        // Animate trở lại vị trí ban đầu một cách mượt mà và chậm rãi
                         fg.animate()
                             .translationX(0f)
                             .alpha(1.0f)
-                            .scaleY(1.0f)
-                            .setDuration(500) // Animation chậm hơn để người dùng thấy rõ
-                            .setInterpolator(android.view.animation.DecelerateInterpolator(3.0f))
+                            .setDuration(800) // Tăng thời gian animation để chậm rãi hơn
+                            .setInterpolator(android.view.animation.DecelerateInterpolator(2.0f)) // Giảm độ mạnh của decelerate
                             .withStartAction {
                                 // Reset elevation ngay lập tức
                                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
@@ -244,6 +270,7 @@ class RecentsFragment : Fragment() {
                                 // Đảm bảo background được ẩn sau animation
                                 backgroundView?.visibility = View.GONE
                                 backgroundView?.alpha = 0f
+                                backgroundView?.translationX = 0f // Reset vị trí background
                                 
                                 // Reset delete icon scale
                                 val deleteIcon = backgroundView?.findViewById<View>(R.id.btn_delete_swipe)
@@ -255,13 +282,17 @@ class RecentsFragment : Fragment() {
                             .start()
                     }
                     
-                    // Animate background fade out
+                    // Animate background fade out chậm rãi
                     backgroundView?.let { bg ->
+                        val slideOutDistance = viewHolder.itemView.height.toFloat() // Slide out by square width
                         bg.animate()
                             .alpha(0f)
-                            .setDuration(400) // Chậm hơn để mượt mà
+                            .translationX(slideOutDistance) // Slide back out to right
+                            .setDuration(600) // Chậm rãi hơn để mượt mà
+                            .setInterpolator(android.view.animation.AccelerateInterpolator(1.5f))
                             .withEndAction {
                                 bg.visibility = View.GONE
+                                bg.translationX = 0f // Reset position
                             }
                             .start()
                     }
@@ -628,14 +659,13 @@ class RecentsFragment : Fragment() {
         val foregroundView = itemView.findViewById<View>(R.id.foreground_layout)
         val backgroundView = itemView.findViewById<View>(R.id.background_layout)
         
-        // Use smooth animation with all effects
+        // Use smooth and slow animation
         foregroundView?.let { fg ->
             fg.animate()
                 .translationX(0f)
                 .alpha(1.0f)
-                .scaleY(1.0f)
-                .setDuration(1200) // Slower animation for better visibility
-                .setInterpolator(android.view.animation.DecelerateInterpolator(2.5f))
+                .setDuration(1000) // Chậm rãi nhưng không quá chậm
+                .setInterpolator(android.view.animation.DecelerateInterpolator(2.0f))
                 .withStartAction {
                     // Reset elevation immediately
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
@@ -646,6 +676,7 @@ class RecentsFragment : Fragment() {
                     // Ensure all effects are reset
                     backgroundView?.visibility = View.GONE
                     backgroundView?.alpha = 0f
+                    backgroundView?.translationX = 0f // Reset vị trí background
                     
                     // Reset delete icon scale
                     val deleteIcon = backgroundView?.findViewById<View>(R.id.btn_delete_swipe)
@@ -657,14 +688,17 @@ class RecentsFragment : Fragment() {
                 .start()
         }
         
-        // Animate background fade out smoothly
+        // Animate background slide out smoothly
         backgroundView?.let { bg ->
+            val slideOutDistance = viewHolder.itemView.height.toFloat() // Slide out by square width
             bg.animate()
                 .alpha(0f)
-                .setDuration(4200)
+                .translationX(slideOutDistance) // Slide back out to right
+                .setDuration(800) // Chậm rãi và mượt mà
                 .setInterpolator(android.view.animation.AccelerateInterpolator(1.5f))
                 .withEndAction {
                     bg.visibility = View.GONE
+                    bg.translationX = 0f // Reset position
                 }
                 .start()
         }

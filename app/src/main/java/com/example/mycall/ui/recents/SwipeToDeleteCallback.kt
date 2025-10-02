@@ -58,44 +58,61 @@ class SwipeToDeleteCallback(
             if (foregroundView != null) {
                 // Only allow left swipe (dX < 0)
                 if (dX < 0) {
-                    // Calculate the swipe limit - allow more swipe for better UX
-                    val swipeLimit = itemView.width * 0.2f // 20% of item width
+                    // Calculate the swipe limit - consistent with RecentsFragment
+                    val swipeLimit = itemView.width * 0.23f // 20% of item width (consistent with RecentsFragment)
                     val clampedDx = kotlin.math.max(dX, -swipeLimit)
                     
-                    // Apply easing function for smoother animation
+                    // Apply lighter easing function for smoother and slower animation
                     val progress = abs(clampedDx) / swipeLimit
-                    val easedProgress = easeOutQuart(progress)
+                    val easedProgress = easeOutQuad(progress) // Use lighter easing
                     val finalDx = -easedProgress * swipeLimit
                     
-                    // Move the foreground view with eased animation
+                    // Move the foreground view with slower eased animation
                     foregroundView.translationX = finalDx
                     
-                    // Show background with fade-in effect
+                    // Show background with delayed and smooth slide-in effect
                     backgroundView?.let { bg ->
-                        bg.visibility = android.view.View.VISIBLE
-                        // Fade in background as user swipes
-                        bg.alpha = (progress * 1.5f).coerceIn(0f, 1f)
-                        
-                        // Scale effect for delete icon
-                        val deleteIcon = bg.findViewById<android.view.View>(com.example.mycall.R.id.btn_delete_swipe)
-                        deleteIcon?.let { icon ->
-                            val scale = 0.8f + (progress * 0.1f) // Scale from 0.8 to 1.2
-                            icon.scaleX = scale
-                            icon.scaleY = scale
+                        // Only show background after reaching threshold to avoid overlapping effects
+                        if (progress > 0.15f) { // Only show when dragged 15%
+                            bg.visibility = android.view.View.VISIBLE
+                            
+                            // Calculate separate progress for background (starting from 0.15f)
+                            val backgroundProgress = ((progress - 0.15f) / 0.85f).coerceIn(0f, 1f)
+                            
+                            // Calculate background position with slower animation (responsive square)
+                            val backgroundWidth = itemView.height.toFloat() // Width equals height (square)
+                            val initialTranslationX = backgroundWidth * (1f - backgroundProgress * 0.8f) // Slower and not fully in
+                            
+                            // Move background from right to left slowly
+                            bg.translationX = initialTranslationX
+                            
+                            // Fade in background slowly and smoothly
+                            bg.alpha = (backgroundProgress * 0.9f).coerceIn(0f, 0.9f) // Not fully opaque
+                            
+                            // Scale effect for delete icon with slower animation
+                            val deleteIcon = bg.findViewById<android.view.View>(com.example.mycall.R.id.btn_delete_swipe)
+                            deleteIcon?.let { icon ->
+                                val iconProgress = (backgroundProgress * 1.2f).coerceIn(0f, 1f)
+                                val scale = 0.6f + (iconProgress * 0.4f) // Scale from 0.6 to 1.0 (lighter)
+                                icon.scaleX = scale
+                                icon.scaleY = scale
+                                icon.alpha = iconProgress // Separate fade in for icon
+                            }
+                        } else {
+                            // Hide background when below threshold
+                            bg.visibility = android.view.View.GONE
+                            bg.alpha = 0f
                         }
                     }
                     
-                    // Add subtle visual feedback to foreground
-                    val alpha = 1.0f - (progress * 0.2f) // Slight fade
-                    foregroundView.alpha = alpha.coerceIn(0.8f, 1.0f)
+                    // Add light visual feedback to foreground to avoid overlapping effects
+                    val alpha = 1.0f - (progress * 0.15f) // Lighter fade
+                    foregroundView.alpha = alpha.coerceIn(0.85f, 1.0f)
                     
-                    // Add slight scale effect for depth
-                    val scale = 1.0f - (progress * 0.02f) // Very subtle scale down
-                    foregroundView.scaleY = scale.coerceIn(0.98f, 1.0f)
-                    
-                    // Add elevation effect
+                    // Light elevation effect that's slow and smooth
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-                        foregroundView.elevation = progress * 8f // Max 8dp elevation
+                        val elevationProgress = (progress * 0.8f).coerceIn(0f, 1f) // Slower
+                        foregroundView.elevation = elevationProgress * 6f // Reduced from 8dp to 6dp
                     }
                 } else {
                     // Reset to original position if swiping right
@@ -105,7 +122,11 @@ class SwipeToDeleteCallback(
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
                         foregroundView.elevation = 0f
                     }
-                    backgroundView?.visibility = android.view.View.GONE
+                    backgroundView?.let { bg ->
+                        bg.visibility = android.view.View.GONE
+                        bg.translationX = 0f // Reset background position
+                        bg.alpha = 0f
+                    }
                 }
             }
         } else {
@@ -113,7 +134,12 @@ class SwipeToDeleteCallback(
         }
     }
     
-    // Easing function for smoother animation
+    // Lighter easing function for smoother and slower animation
+    private fun easeOutQuad(t: Float): Float {
+        return 1f - (1f - t) * (1f - t)
+    }
+    
+    // Original easing function (kept for compatibility)
     private fun easeOutQuart(t: Float): Float {
         return 1f - (1f - t).pow(4f)
     }
@@ -127,12 +153,11 @@ class SwipeToDeleteCallback(
             val backgroundView = viewHolder.itemView.findViewById<android.view.View>(com.example.mycall.R.id.background_layout)
             
             foregroundView?.let { fg ->
-                // Animate back to original position smoothly with all effects
+                // Animate back to original position slowly and smoothly
                 fg.animate()
                     .translationX(0f)
                     .alpha(1.0f)
-                    .scaleY(1.0f)
-                    .setDuration(400) // Slower animation for better visibility
+                    .setDuration(800) // Much slower animation for better visibility
                     .setInterpolator(android.view.animation.DecelerateInterpolator(2.0f))
                     .withStartAction {
                         // Reset elevation immediately
@@ -144,6 +169,7 @@ class SwipeToDeleteCallback(
                         // Ensure background is hidden after animation
                         backgroundView?.visibility = android.view.View.GONE
                         backgroundView?.alpha = 0f
+                        backgroundView?.translationX = 0f // Reset background position
                         
                         // Reset delete icon scale
                         val deleteIcon = backgroundView?.findViewById<android.view.View>(com.example.mycall.R.id.btn_delete_swipe)
@@ -155,13 +181,17 @@ class SwipeToDeleteCallback(
                     .start()
             }
             
-            // Animate background fade out
+            // Animate background slide out slowly
             backgroundView?.let { bg ->
+                val slideOutDistance = viewHolder.itemView.height.toFloat() // Slide out by square width
                 bg.animate()
                     .alpha(0f)
-                    .setDuration(300)
+                    .translationX(slideOutDistance) // Slide back out to right
+                    .setDuration(600) // Slower animation
+                    .setInterpolator(android.view.animation.AccelerateInterpolator(1.5f))
                     .withEndAction {
                         bg.visibility = android.view.View.GONE
+                        bg.translationX = 0f // Reset position
                     }
                     .start()
             }
@@ -173,10 +203,10 @@ class SwipeToDeleteCallback(
     }
 
     override fun getSwipeThreshold(viewHolder: RecyclerView.ViewHolder): Float {
-        return 0.6f // Require 60% swipe to trigger delete (slower trigger)
+        return 0.4f // Require 40% swipe to trigger delete (consistent with RecentsFragment)
     }
 
     override fun getSwipeEscapeVelocity(defaultValue: Float): Float {
-        return defaultValue * 3 // Slower velocity to trigger swipe for better control
+        return defaultValue * 0.5f // Much slower velocity to trigger swipe for better control
     }
 }
