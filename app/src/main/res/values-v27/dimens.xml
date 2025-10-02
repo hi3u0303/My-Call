@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 8.1+ (API 27+) with gesture navigation support -->
+    
+    <!-- Slightly larger bottom margin for devices with gesture navigation -->
+    <dimen name="fragment_bottom_margin">60dp</dimen>
+    <dimen name="fragment_bottom_margin_with_padding">72dp</dimen>
+</resources>

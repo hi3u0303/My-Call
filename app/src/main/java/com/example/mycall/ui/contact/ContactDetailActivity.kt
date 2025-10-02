@@ -18,6 +18,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -117,6 +118,7 @@ class ContactDetailActivity : AppCompatActivity() {
         initViews()
         setupClickListeners()
         setupCollapsingToolbar()
+        setupBackPressedCallback()
         displayContactInfo()
     }
     
@@ -476,18 +478,22 @@ class ContactDetailActivity : AppCompatActivity() {
         textFavoriteAction.text = if (contact.isFavorite) "Remove a favorites" else "Add a favorites"
     }
     
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        // Trả về kết quả nếu favorite status đã thay đổi
-        if (favoriteStatusChanged) {
-            val resultIntent = Intent().apply {
-                putExtra("favorite_changed", true)
-                putExtra("phone_number", contact.phoneNumber)
-                putExtra("new_favorite_status", contact.isFavorite)
+    private fun setupBackPressedCallback() {
+        val callback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                // Trả về kết quả nếu favorite status đã thay đổi
+                if (favoriteStatusChanged) {
+                    val resultIntent = Intent().apply {
+                        putExtra("favorite_changed", true)
+                        putExtra("phone_number", contact.phoneNumber)
+                        putExtra("new_favorite_status", contact.isFavorite)
+                    }
+                    setResult(RESULT_OK, resultIntent)
+                }
+                finish()
             }
-            setResult(RESULT_OK, resultIntent)
         }
-        super.onBackPressed()
+        onBackPressedDispatcher.addCallback(this, callback)
     }
     
     private fun saveContactNote() {

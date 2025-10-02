@@ -15,6 +15,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import com.example.mycall.ui.base.BaseFragment
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -28,7 +29,7 @@ import com.example.mycall.call.CallOutgoingManager
 import android.graphics.Canvas
 import kotlin.math.abs
 
-class RecentsFragment : Fragment() {
+class RecentsFragment : BaseFragment() {
 
     private var _binding: FragmentRecentsBinding? = null
     private val binding get() = _binding!!
@@ -749,6 +750,10 @@ class RecentsFragment : Fragment() {
     
     
 
+    override fun getMainContentView(): View? {
+        return _binding?.recyclerViewCallLogs
+    }
+    
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null

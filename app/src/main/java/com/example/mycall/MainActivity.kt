@@ -12,6 +12,7 @@ import androidx.navigation.findNavController
 import androidx.navigation.ui.setupWithNavController
 import com.example.mycall.call.CallOutgoingManager
 import com.example.mycall.databinding.ActivityMainBinding
+import com.example.mycall.utils.BottomNavigationUtils
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
@@ -103,20 +104,27 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupSystemWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val navigationBars = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars())
             
             // Apply padding to main container (excluding bottom for navigation)
-            view.setPadding(insets.left, insets.top, insets.right, 0)
+            view.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
             
-            // Apply bottom padding to bottom navigation
+            // Apply bottom padding to bottom navigation considering system navigation bar
+            val systemBottomInset = maxOf(systemBars.bottom, navigationBars.bottom)
             binding.navView.setPadding(
                 binding.navView.paddingLeft,
                 binding.navView.paddingTop,
                 binding.navView.paddingRight,
-                insets.bottom
+                systemBottomInset
             )
             
             windowInsets
         }
     }
+    
+    /**
+     * Get the bottom navigation view for fragments to use
+     */
+    fun getBottomNavigationView(): BottomNavigationView = binding.navView
 }

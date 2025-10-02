@@ -17,10 +17,12 @@ import android.widget.TextView
 import android.widget.Toast
 import android.text.TextWatcher
 import android.widget.LinearLayout
+import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import androidx.core.app.ActivityCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import com.example.mycall.ui.base.BaseFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mycall.R
@@ -38,7 +40,7 @@ import com.example.mycall.ui.contact.ContactDetailActivity
 import com.example.mycall.ui.contacts.ContactContextMenu
 import com.example.mycall.ui.contacts.AlphabetScrollHelper
 
-class ContactsFragment : Fragment() {
+class ContactsFragment : BaseFragment() {
 
     private lateinit var contactsViewModel: ContactsViewModel
     private lateinit var simHelper: SIMHelper
@@ -519,6 +521,10 @@ class ContactsFragment : Fragment() {
                 allContacts[i] = contact.copy(isFavorite = isFavoriteFromSIM)
             }
         }
+    }
+    
+    override fun getMainContentView(): View? {
+        return view?.findViewById<RecyclerView>(R.id.recycler_contact_list)?.parent as? FrameLayout
     }
     
     companion object {

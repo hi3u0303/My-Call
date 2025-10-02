@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import com.example.mycall.ui.base.BaseFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mycall.databinding.FragmentFavoritesBinding
@@ -18,7 +19,7 @@ import com.example.mycall.data.contact.Contact
 import com.example.mycall.ui.contact.ContactDetailActivity
 import com.example.mycall.ui.contacts.AlphabetScrollHelper
 
-class FavoritesFragment : Fragment() {
+class FavoritesFragment : BaseFragment() {
 
     private var _binding: FragmentFavoritesBinding? = null
     private val binding get() = _binding!!
@@ -217,6 +218,10 @@ class FavoritesFragment : Fragment() {
         dialog.show()
     }
 
+    override fun getMainContentView(): View? {
+        return _binding?.favoritesContainer
+    }
+    
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null

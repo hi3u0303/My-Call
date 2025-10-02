@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Large medium screen dimensions (sw480dp) -->
+    
+    <!-- Bottom Navigation for large medium screens -->
+    <dimen name="bottom_nav_height">60dp</dimen>
+    <dimen name="fragment_bottom_margin">60dp</dimen>
+    <dimen name="fragment_bottom_margin_with_padding">68dp</dimen>
+</resources>

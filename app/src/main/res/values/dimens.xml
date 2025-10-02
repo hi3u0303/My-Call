@@ -57,4 +57,9 @@
     <dimen name="keypad_add_contact_button_size">28dp</dimen>
     <dimen name="keypad_add_contact_margin_top">16dp</dimen>
     <dimen name="keypad_add_contact_margin_end">16dp</dimen>
+    
+    <!-- Bottom Navigation -->
+    <dimen name="bottom_nav_height">56dp</dimen>
+    <dimen name="fragment_bottom_margin">56dp</dimen>
+    <dimen name="fragment_bottom_margin_with_padding">64dp</dimen>
 </resources>

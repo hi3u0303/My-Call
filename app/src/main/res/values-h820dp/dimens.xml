@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tall screen dimensions (h820dp) -->
+    
+    <!-- Bottom Navigation for tall screens - slightly larger for better proportions -->
+    <dimen name="fragment_bottom_margin">60dp</dimen>
+    <dimen name="fragment_bottom_margin_with_padding">68dp</dimen>
+</resources>
