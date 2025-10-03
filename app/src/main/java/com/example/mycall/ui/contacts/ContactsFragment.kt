@@ -35,7 +35,6 @@ import com.example.mycall.data.sim.SIMContactsHelper
 import com.example.mycall.ui.contacts.SIMSelectionDialog
 import com.example.mycall.call.CallOutgoingManager
 import com.example.mycall.ui.adapter.ContactAdapter
-import com.example.mycall.ui.contact.AddContactActivity
 import com.example.mycall.ui.contact.ContactDetailActivity
 import com.example.mycall.ui.contacts.ContactContextMenu
 import com.example.mycall.ui.contacts.AlphabetScrollHelper
@@ -137,9 +136,10 @@ class ContactsFragment : BaseFragment() {
     
     private fun setupClickListeners() {
         buttonAddContact.setOnClickListener {
-            // Chuyển tới activity add contact
-            val intent = Intent(requireContext(), AddContactActivity::class.java)
-            startActivityForResult(intent, REQUEST_ADD_CONTACT)
+            // Chuyển tới ứng dụng thêm liên lạc mặc định của điện thoại
+            val intent = Intent(Intent.ACTION_INSERT)
+            intent.type = "vnd.android.cursor.dir/contact"
+            startActivity(intent)
         }
         
         buttonVoiceSearch.setOnClickListener {
@@ -443,21 +443,6 @@ class ContactsFragment : BaseFragment() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         when (requestCode) {
-            REQUEST_ADD_CONTACT -> {
-                if (resultCode == android.app.Activity.RESULT_OK) {
-                    // Contact đã được thêm thành công, refresh cache và reload danh sách
-                    contactCache.refreshCache()
-                    loadAllContacts()
-                    
-                    // Hiển thị thông báo thành công nếu có
-                    data?.let { intent ->
-                        val contactName = intent.getStringExtra(AddContactActivity.EXTRA_CONTACT_NAME)
-                        if (!contactName.isNullOrEmpty()) {
-                            Toast.makeText(context, "Đã thêm liên lạc: $contactName", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-            }
             REQUEST_CONTACT_DETAIL -> {
                 if (resultCode == android.app.Activity.RESULT_OK) {
                     // Kiểm tra xem có thay đổi favorite status không
@@ -563,7 +548,6 @@ class ContactsFragment : BaseFragment() {
         private const val REQUEST_PERMISSIONS = 1001
         private const val REQUEST_CONTACT_PERMISSIONS = 1002
         private const val REQUEST_CALL_PERMISSION = 1003
-        private const val REQUEST_ADD_CONTACT = 1004
         private const val REQUEST_CONTACT_DETAIL = 1005
     }
 }

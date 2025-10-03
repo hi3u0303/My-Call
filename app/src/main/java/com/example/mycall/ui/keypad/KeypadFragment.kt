@@ -2,6 +2,7 @@ package com.example.mycall.ui.keypad
 
 import android.Manifest
 import android.content.Intent
+import android.provider.ContactsContract
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
@@ -34,7 +35,6 @@ import com.example.mycall.data.contact.ContactSearchHelper
 import com.example.mycall.data.contact.ContactSearchResult
 import com.example.mycall.call.CallOutgoingManager
 import com.example.mycall.databinding.FragmentKeypadBinding
-import com.example.mycall.ui.contact.AddContactActivity
 import com.example.mycall.ui.search.ContactSearchResultsActivity
 import com.example.mycall.ui.permission.PermissionHelper
 import com.example.mycall.MainActivity
@@ -441,13 +441,16 @@ class KeypadFragment : Fragment() {
     }
     
     private fun openAddContactActivity(phoneNumber: String? = null) {
-        val intent = Intent(requireContext(), AddContactActivity::class.java)
+        // Chuyển tới ứng dụng thêm liên lạc mặc định của điện thoại
+        val intent = Intent(Intent.ACTION_INSERT)
+        intent.type = "vnd.android.cursor.dir/contact"
+        
         // Truyền số điện thoại hiện tại nếu có
         val numberToPass = phoneNumber ?: this.phoneNumber
         if (numberToPass.isNotEmpty()) {
-            intent.putExtra(AddContactActivity.EXTRA_PHONE_NUMBER, numberToPass)
+            intent.putExtra(ContactsContract.Intents.Insert.PHONE, numberToPass)
         }
-        startActivityForResult(intent, REQUEST_ADD_CONTACT)
+        startActivity(intent)
     }
     
     private fun performContactSearch() {
@@ -642,13 +645,6 @@ class KeypadFragment : Fragment() {
     
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_ADD_CONTACT && resultCode == android.app.Activity.RESULT_OK) {
-            val contactSaved = data?.getBooleanExtra(AddContactActivity.EXTRA_CONTACT_SAVED, false) ?: false
-            if (contactSaved) {
-                val contactName = data?.getStringExtra(AddContactActivity.EXTRA_CONTACT_NAME) ?: ""
-                Toast.makeText(context, "Đã lưu liên lạc: $contactName", Toast.LENGTH_SHORT).show()
-            }
-        }
     }
     
     /**
@@ -989,6 +985,5 @@ class KeypadFragment : Fragment() {
     companion object {
         private const val REQUEST_PERMISSIONS = 1001
         private const val REQUEST_CALL_PERMISSION = 1002
-        private const val REQUEST_ADD_CONTACT = 1003
     }
 }

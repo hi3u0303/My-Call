@@ -5,10 +5,10 @@
     <!-- Nền trắng -->
     <solid android:color="#FFFFFF" />
     
-    <!-- Viền xám -->
-    <stroke
-        android:width="0.5dp"
-        android:color="#FFFFFF" />
+<!--    &lt;!&ndash; Viền xám &ndash;&gt;-->
+<!--    <stroke-->
+<!--        android:width="0.5dp"-->
+<!--        android:color="#FFFFFF" />-->
     
     <!-- Bo viền 8dp -->
     <corners android:radius="16dp" />

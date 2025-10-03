@@ -25,6 +25,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.CollapsingToolbarLayout
 import com.example.mycall.R
@@ -35,6 +37,7 @@ import com.example.mycall.data.sim.SIMContactsHelper
 import com.example.mycall.ui.contacts.SIMSelectionDialog
 import com.example.mycall.call.CallOutgoingManager
 import com.example.mycall.utils.AvatarUtils
+import com.example.mycall.ui.adapter.SimplePhoneNumberAdapter
 
 class ContactDetailActivity : AppCompatActivity() {
 
@@ -50,8 +53,9 @@ class ContactDetailActivity : AppCompatActivity() {
     private lateinit var imageContactAvatar: ImageView
     private lateinit var imageContactPhotoAvatar: ImageView
     private lateinit var textContactName: TextView
-    private lateinit var textPhoneNumber: TextView
     private lateinit var editTextNote: EditText
+    private lateinit var recyclerViewPhoneNumbers: RecyclerView
+    private lateinit var phoneNumberAdapter: SimplePhoneNumberAdapter
     
     // CollapsingToolbarLayout components
     private lateinit var appBarLayout: AppBarLayout
@@ -116,6 +120,7 @@ class ContactDetailActivity : AppCompatActivity() {
         )
         
         initViews()
+        setupRecyclerView()
         setupClickListeners()
         setupCollapsingToolbar()
         setupBackPressedCallback()
@@ -128,8 +133,8 @@ class ContactDetailActivity : AppCompatActivity() {
         imageContactAvatar = findViewById(R.id.image_contact_avatar)
         imageContactPhotoAvatar = findViewById(R.id.image_contact_photo_avatar)
         textContactName = findViewById(R.id.text_contact_name)
-        textPhoneNumber = findViewById(R.id.text_phone_number)
         editTextNote = findViewById(R.id.edit_text_note)
+        recyclerViewPhoneNumbers = findViewById(R.id.recycler_view_phone_numbers)
         
         // CollapsingToolbarLayout components
         appBarLayout = findViewById(R.id.app_bar_layout)
@@ -146,6 +151,15 @@ class ContactDetailActivity : AppCompatActivity() {
         actionAddEmergency = findViewById(R.id.action_add_emergency)
         actionBlockCaller = findViewById(R.id.action_block_caller)
         textFavoriteAction = findViewById(R.id.text_favorite_action)
+    }
+    
+    private fun setupRecyclerView() {
+        recyclerViewPhoneNumbers.layoutManager = LinearLayoutManager(this)
+        phoneNumberAdapter = SimplePhoneNumberAdapter(emptyList()) { phoneNumber ->
+            // Handle phone number click - make a call
+            makeCall(phoneNumber)
+        }
+        recyclerViewPhoneNumbers.adapter = phoneNumberAdapter
     }
     
     private fun setupClickListeners() {
@@ -186,10 +200,6 @@ class ContactDetailActivity : AppCompatActivity() {
                 // TODO: Implement payment functionality
                 Toast.makeText(this, "Chức năng thanh toán sẽ được thêm sau", Toast.LENGTH_SHORT).show()
             }
-        }
-        
-        textPhoneNumber.setOnClickListener {
-            makeCall()
         }
         
         // Action listeners
@@ -282,7 +292,6 @@ class ContactDetailActivity : AppCompatActivity() {
     
     private fun displayContactInfo() {
         textContactName.text = contact.displayName
-        textPhoneNumber.text = contact.phoneNumber
         
         // Set avatar with initials if no photo
         setAvatarWithInitials(contact.displayName)
@@ -296,8 +305,37 @@ class ContactDetailActivity : AppCompatActivity() {
         // Set note if available
         editTextNote.setText(contact.note ?: "")
         
+        // Setup phone numbers RecyclerView
+        setupPhoneNumbersRecyclerView()
+        
         // Update action text based on current state
         updateActionTexts()
+    }
+    
+    private fun setupPhoneNumbersRecyclerView() {
+        // Create list of phone numbers (primary + additional)
+        val phoneNumbers = mutableListOf<String>()
+        phoneNumbers.add(contact.phoneNumber)
+        
+        // Add additional phone numbers if available
+        // Note: You may need to modify Contact model to store multiple phone numbers
+        // For now, we'll just show the primary number
+        
+        phoneNumberAdapter = SimplePhoneNumberAdapter(phoneNumbers) { phoneNumber ->
+            makeCall(phoneNumber)
+        }
+        recyclerViewPhoneNumbers.adapter = phoneNumberAdapter
+    }
+    
+    private fun makeCall(phoneNumber: String) {
+        try {
+            val success = callOutgoingManager.makeOutgoingCall(phoneNumber, contact.displayName)
+            if (!success) {
+                Toast.makeText(this, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Không thể thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
     
     private fun setAvatarWithInitials(name: String) {
