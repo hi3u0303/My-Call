@@ -42,8 +42,8 @@ class MainActivity : AppCompatActivity() {
         // Apply color selector for text labels
         navView.itemTextColor = getColorStateList(R.color.bottom_nav_text_color)
         
-        // Disable icon tinting to use original PNG colors
-        navView.itemIconTintList = null
+        // Apply color selector for icons
+        navView.itemIconTintList = getColorStateList(R.color.bottom_nav_icon_color)
         
         // Remove ripple effect while keeping color and icon selectors
         navView.itemRippleColor = null

@@ -147,11 +147,12 @@ class SwipeToDeleteCallback(
     override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
         super.clearView(recyclerView, viewHolder)
         
-        // Only reset if swipe was cancelled (not completed)
+        // Always reset the view state to prevent bleeding to other items
+        val foregroundView = viewHolder.itemView.findViewById<android.view.View>(com.example.mycall.R.id.foreground_layout)
+        val backgroundView = viewHolder.itemView.findViewById<android.view.View>(com.example.mycall.R.id.background_layout)
+        
+        // Only animate if swipe was cancelled (not completed)
         if (!isSwipeCompleted && currentSwipedViewHolder == viewHolder) {
-            val foregroundView = viewHolder.itemView.findViewById<android.view.View>(com.example.mycall.R.id.foreground_layout)
-            val backgroundView = viewHolder.itemView.findViewById<android.view.View>(com.example.mycall.R.id.background_layout)
-            
             foregroundView?.let { fg ->
                 // Animate back to original position slowly and smoothly
                 fg.animate()
@@ -195,11 +196,47 @@ class SwipeToDeleteCallback(
                     }
                     .start()
             }
+        } else {
+            // If swipe was completed or this is a different viewHolder, reset immediately
+            resetViewToInitialState(foregroundView, backgroundView)
         }
         
         // Reset the flags for next swipe
         isSwipeCompleted = false
         currentSwipedViewHolder = null
+    }
+    
+    /**
+     * Reset view to initial state immediately without animation
+     */
+    private fun resetViewToInitialState(foregroundView: android.view.View?, backgroundView: android.view.View?) {
+        // Reset foreground view completely
+        foregroundView?.let {
+            it.translationX = 0f
+            it.alpha = 1.0f
+            it.scaleX = 1.0f
+            it.scaleY = 1.0f
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                it.elevation = 0f
+            }
+        }
+        
+        // Reset background view completely
+        backgroundView?.let {
+            it.visibility = android.view.View.GONE
+            it.alpha = 0f
+            it.translationX = 0f
+            it.scaleX = 1.0f
+            it.scaleY = 1.0f
+            
+            // Reset delete icon scale and alpha
+            val deleteIcon = it.findViewById<android.view.View>(com.example.mycall.R.id.btn_delete_swipe)
+            deleteIcon?.let { icon ->
+                icon.scaleX = 1f
+                icon.scaleY = 1f
+                icon.alpha = 1f
+            }
+        }
     }
 
     override fun getSwipeThreshold(viewHolder: RecyclerView.ViewHolder): Float {

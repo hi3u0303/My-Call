@@ -28,6 +28,9 @@ class RecentsHelper(private val context: Context) {
     
     private val simHelper = SIMHelper(context)
     
+    // Cache SIM data để tránh gọi getAvailableSIMCards() nhiều lần
+    private var cachedSIMCards: List<com.example.mycall.data.sim.SIMAccount>? = null
+    
     companion object {
         private const val TAG = "RecentsHelper"
         
@@ -41,10 +44,15 @@ class RecentsHelper(private val context: Context) {
     }
     
     /**
-     * Lấy lịch sử cuộc gọi
+     * Lấy lịch sử cuộc gọi - TỐI ƯU HÓA HIỆU SUẤT
      */
     fun getCallLogs(limit: Int = 50): List<CallLogEntry> {
         val callLogs = mutableListOf<CallLogEntry>()
+        
+        // TỐI ƯU: Cache SIM data một lần duy nhất
+        if (cachedSIMCards == null) {
+            cachedSIMCards = simHelper.getAvailableSIMCards()
+        }
         
         val projection = arrayOf(
             CallLog.Calls._ID,
@@ -87,10 +95,10 @@ class RecentsHelper(private val context: Context) {
                 val duration = it.getLong(durationIndex)
                 val simId = it.getInt(simIdIndex)
                 
-                // Lấy tên SIM
-                val simName = getSIMName(simId)
+                // TỐI ƯU: Sử dụng cached SIM data thay vì gọi getAvailableSIMCards() mỗi lần
+                val simName = getSIMNameFromCache(simId)
                 
-                // Nếu không có displayName từ cache, thử lookup từ Contacts
+                // TỐI ƯU: Chỉ lookup contact nếu thực sự cần thiết
                 val finalDisplayName = displayName ?: getContactName(phoneNumber)
                 
                 val callLog = CallLogEntry(
@@ -112,10 +120,15 @@ class RecentsHelper(private val context: Context) {
     }
     
     /**
-     * Lấy lịch sử cuộc gọi theo số điện thoại
+     * Lấy lịch sử cuộc gọi theo số điện thoại - TỐI ƯU HÓA HIỆU SUẤT
      */
     fun getCallLogsByNumber(phoneNumber: String): List<CallLogEntry> {
         val callLogs = mutableListOf<CallLogEntry>()
+        
+        // TỐI ƯU: Cache SIM data một lần duy nhất
+        if (cachedSIMCards == null) {
+            cachedSIMCards = simHelper.getAvailableSIMCards()
+        }
         
         val projection = arrayOf(
             CallLog.Calls._ID,
@@ -161,9 +174,10 @@ class RecentsHelper(private val context: Context) {
                 val duration = it.getLong(durationIndex)
                 val simId = it.getInt(simIdIndex)
                 
-                val simName = getSIMName(simId)
+                // TỐI ƯU: Sử dụng cached SIM data
+                val simName = getSIMNameFromCache(simId)
                 
-                // Nếu không có displayName từ cache, thử lookup từ Contacts
+                // TỐI ƯU: Chỉ lookup contact nếu thực sự cần thiết
                 val finalDisplayName = displayName ?: getContactName(number)
                 
                 val callLog = CallLogEntry(
@@ -257,12 +271,27 @@ class RecentsHelper(private val context: Context) {
     }
     
     /**
-     * Lấy tên SIM từ SIM ID
+     * Lấy tên SIM từ SIM ID - TỐI ƯU HÓA với cache
      */
     private fun getSIMName(simId: Int): String {
         val availableSIMs = simHelper.getAvailableSIMCards()
         val sim = availableSIMs.find { it.subscriptionId == simId }
         return sim?.displayName ?: "SIM không xác định"
+    }
+    
+    /**
+     * Lấy tên SIM từ cache - TỐI ƯU HIỆU SUẤT
+     */
+    private fun getSIMNameFromCache(simId: Int): String {
+        val sim = cachedSIMCards?.find { it.subscriptionId == simId }
+        return sim?.displayName ?: "SIM không xác định"
+    }
+    
+    /**
+     * Refresh SIM cache khi cần thiết
+     */
+    fun refreshSIMCache() {
+        cachedSIMCards = simHelper.getAvailableSIMCards()
     }
     
     /**

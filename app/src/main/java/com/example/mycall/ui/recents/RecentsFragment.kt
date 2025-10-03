@@ -545,6 +545,9 @@ class RecentsFragment : BaseFragment() {
                 android.util.Log.d("RecentsFragment", "Call initiated successfully")
                 // Lưu SIM đã sử dụng cho số này
                 simHelper.saveCustomSIM(phoneNumber, simAccount)
+                
+                // TỐI ƯU: Refresh SIM cache sau khi thay đổi cấu hình SIM
+                refreshSIMCacheIfNeeded()
             } else {
                 android.widget.Toast.makeText(context, "Không thể thực hiện cuộc gọi", android.widget.Toast.LENGTH_SHORT).show()
             }
@@ -725,6 +728,9 @@ class RecentsFragment : BaseFragment() {
         // Remove SIM configuration for this phone number
         simHelper.removeCustomSIM(callLog.phoneNumber)
         
+        // CRITICAL: Reset all visible ViewHolders to prevent background bleeding
+        resetAllVisibleViewHolders()
+        
         android.widget.Toast.makeText(context, "Call deleted", android.widget.Toast.LENGTH_SHORT).show()
     }
     
@@ -742,10 +748,44 @@ class RecentsFragment : BaseFragment() {
             simHelper.removeCustomSIM(phoneNumber)
         }
         
+        // CRITICAL: Reset all visible ViewHolders to prevent background bleeding
+        resetAllVisibleViewHolders()
+        
         // Exit edit mode
         exitEditMode()
         
         android.widget.Toast.makeText(context, "All calls deleted", android.widget.Toast.LENGTH_SHORT).show()
+    }
+    
+    /**
+     * Reset all visible ViewHolders to prevent background layer bleeding between items
+     */
+    private fun resetAllVisibleViewHolders() {
+        val layoutManager = binding.recyclerViewCallLogs.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager
+        layoutManager?.let { lm ->
+            val firstVisible = lm.findFirstVisibleItemPosition()
+            val lastVisible = lm.findLastVisibleItemPosition()
+            
+            // Reset all visible ViewHolders
+            for (i in firstVisible..lastVisible) {
+                val viewHolder = binding.recyclerViewCallLogs.findViewHolderForAdapterPosition(i)
+                viewHolder?.let { vh ->
+                    callLogAdapter.resetItemToInitialState(vh)
+                }
+            }
+        }
+    }
+    
+    /**
+     * Refresh SIM cache khi cần thiết để đảm bảo dữ liệu SIM luôn cập nhật
+     */
+    private fun refreshSIMCacheIfNeeded() {
+        try {
+            // Refresh SIM cache trong RecentsHelper để đảm bảo dữ liệu SIM luôn cập nhật
+            viewModel.refreshSIMCache()
+        } catch (e: Exception) {
+            android.util.Log.e("RecentsFragment", "Error refreshing SIM cache", e)
+        }
     }
     
     

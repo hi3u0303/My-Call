@@ -56,9 +56,12 @@ class ContactsFragment : BaseFragment() {
     // UI Components
     private lateinit var recyclerContactList: RecyclerView
     private lateinit var editTextSearch: EditText
-    private lateinit var buttonAddContact: ImageView
+    private lateinit var buttonAddContact: LinearLayout
     private lateinit var buttonVoiceSearch: ImageView
     private lateinit var alphabetScrollLayout: LinearLayout
+    private lateinit var editModeButtons: LinearLayout
+    private lateinit var btnDone: LinearLayout
+    private lateinit var btnClear: LinearLayout
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -89,6 +92,9 @@ class ContactsFragment : BaseFragment() {
         buttonAddContact = root.findViewById(R.id.button_add_contact)
         buttonVoiceSearch = root.findViewById(R.id.button_voice_search)
         alphabetScrollLayout = root.findViewById(R.id.alphabet_scroll)
+        editModeButtons = root.findViewById(R.id.edit_mode_buttons)
+        btnDone = root.findViewById(R.id.btn_done)
+        btnClear = root.findViewById(R.id.btn_clear)
     }
     
     private fun setupRecyclerView() {
@@ -145,6 +151,15 @@ class ContactsFragment : BaseFragment() {
                 // TODO: Implement voice search functionality
                 Toast.makeText(context, "Voice Search", Toast.LENGTH_SHORT).show()
             }
+        }
+        
+        // Edit mode buttons
+        btnDone.setOnClickListener {
+            exitEditMode()
+        }
+        
+        btnClear.setOnClickListener {
+            clearAllFavorites()
         }
         
         // Real-time search as user types
@@ -521,6 +536,23 @@ class ContactsFragment : BaseFragment() {
                 allContacts[i] = contact.copy(isFavorite = isFavoriteFromSIM)
             }
         }
+    }
+    
+    /**
+     * Thoát khỏi chế độ edit
+     */
+    private fun exitEditMode() {
+        buttonAddContact.visibility = View.VISIBLE
+        editModeButtons.visibility = View.GONE
+        // TODO: Thêm logic để thoát edit mode nếu cần
+    }
+    
+    /**
+     * Xóa tất cả favorites
+     */
+    private fun clearAllFavorites() {
+        // TODO: Implement clear all favorites functionality
+        Toast.makeText(context, "Clear all favorites", Toast.LENGTH_SHORT).show()
     }
     
     override fun getMainContentView(): View? {

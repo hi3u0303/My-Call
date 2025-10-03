@@ -171,6 +171,13 @@ class RecentsViewModel(application: Application) : AndroidViewModel(application)
         }
     }
     
+    /**
+     * Refresh SIM cache để đảm bảo dữ liệu SIM luôn cập nhật
+     */
+    fun refreshSIMCache() {
+        recentsHelper.refreshSIMCache()
+    }
+    
     enum class FilterType {
         ALL, MISSED
     }

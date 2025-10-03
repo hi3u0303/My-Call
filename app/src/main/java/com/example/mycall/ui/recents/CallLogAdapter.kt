@@ -48,6 +48,9 @@ class CallLogAdapter(
     override fun onBindViewHolder(holder: CallLogViewHolder, position: Int) {
         val callLog = callLogs[position]
         
+        // CRITICAL: Reset item state to prevent background layer bleeding to other items
+        resetItemToInitialState(holder)
+        
         // Handle edit mode - hiển thị icon xóa
         holder.iconDelete.visibility = if (isEditMode) View.VISIBLE else View.GONE
         
@@ -175,11 +178,33 @@ class CallLogAdapter(
         val foregroundView = viewHolder.itemView.findViewById<android.view.View>(R.id.foreground_layout)
         val backgroundView = viewHolder.itemView.findViewById<android.view.View>(R.id.background_layout)
         
+        // Reset foreground view completely
         foregroundView?.let {
             it.translationX = 0f
             it.alpha = 1.0f
+            it.scaleX = 1.0f
+            it.scaleY = 1.0f
+            // Reset elevation
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                it.elevation = 0f
+            }
         }
         
-        backgroundView?.visibility = android.view.View.GONE
+        // Reset background view completely
+        backgroundView?.let {
+            it.visibility = android.view.View.GONE
+            it.alpha = 0f
+            it.translationX = 0f
+            it.scaleX = 1.0f
+            it.scaleY = 1.0f
+            
+            // Reset delete icon scale and alpha
+            val deleteIcon = it.findViewById<android.view.View>(R.id.btn_delete_swipe)
+            deleteIcon?.let { icon ->
+                icon.scaleX = 1f
+                icon.scaleY = 1f
+                icon.alpha = 1f
+            }
+        }
     }
 }

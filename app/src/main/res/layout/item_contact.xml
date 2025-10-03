@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="?attr/selectableItemBackground">
+    android:background="@android:color/transparent">
 
     <!-- Contact Content -->
     <LinearLayout
@@ -28,8 +28,8 @@
         <!-- Favorite Status -->
         <ImageView
             android:id="@+id/text_favorite_status"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
             android:src="@drawable/ic_favorites_selector"
             android:contentDescription="Favorite status"
             android:visibility="gone" />
