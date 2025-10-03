@@ -21,22 +21,22 @@ enum class AudioRoute(
     EARPIECE(
         CallAudioState.ROUTE_EARPIECE, 
         R.string.audio_route_earpiece, 
-        R.drawable.ic_call
+        R.drawable.ic_btn_call
     ),
     BLUETOOTH(
-        CallAudioState.ROUTE_BLUETOOTH, 
-        R.string.audio_route_bluetooth, 
-        R.drawable.ic_call
+        CallAudioState.ROUTE_BLUETOOTH,
+        R.string.audio_route_bluetooth,
+        R.drawable.ic_btn_call
     ),
     WIRED_HEADSET(
-        CallAudioState.ROUTE_WIRED_HEADSET, 
-        R.string.audio_route_wired_headset, 
-        R.drawable.ic_call
+        CallAudioState.ROUTE_WIRED_HEADSET,
+        R.string.audio_route_wired_headset,
+        R.drawable.ic_btn_call
     ),
     WIRED_OR_EARPIECE(
-        CallAudioState.ROUTE_WIRED_OR_EARPIECE, 
-        R.string.audio_route_wired_or_earpiece, 
-        R.drawable.ic_call
+        CallAudioState.ROUTE_WIRED_OR_EARPIECE,
+        R.string.audio_route_wired_or_earpiece,
+        R.drawable.ic_btn_call
     );
     
     companion object {

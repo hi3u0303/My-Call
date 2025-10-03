@@ -3,7 +3,6 @@ package com.example.mycall.ui.adapter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mycall.R
@@ -15,7 +14,6 @@ class SimplePhoneNumberAdapter(
 
     class PhoneNumberViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val textPhoneNumber: TextView = itemView.findViewById(R.id.text_phone_number)
-        val btnCall: ImageView = itemView.findViewById(R.id.btn_call)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PhoneNumberViewHolder {
@@ -28,10 +26,7 @@ class SimplePhoneNumberAdapter(
         val phoneNumber = phoneNumbers[position]
         holder.textPhoneNumber.text = phoneNumber
         
-        holder.btnCall.setOnClickListener {
-            onCallClick(phoneNumber)
-        }
-        
+        // Click listener cho toàn bộ item (vì layout có selectableItemBackground)
         holder.itemView.setOnClickListener {
             onCallClick(phoneNumber)
         }

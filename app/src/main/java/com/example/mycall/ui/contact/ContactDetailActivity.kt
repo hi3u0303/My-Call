@@ -12,6 +12,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.text.TextWatcher
+import android.util.Log
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -31,6 +32,7 @@ import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.CollapsingToolbarLayout
 import com.example.mycall.R
 import com.example.mycall.data.contact.Contact
+import com.example.mycall.data.contact.ContactNoteManager
 import com.example.mycall.data.sim.SIMHelper
 import com.example.mycall.data.sim.SIMAccount
 import com.example.mycall.data.sim.SIMContactsHelper
@@ -38,6 +40,10 @@ import com.example.mycall.ui.contacts.SIMSelectionDialog
 import com.example.mycall.call.CallOutgoingManager
 import com.example.mycall.utils.AvatarUtils
 import com.example.mycall.ui.adapter.SimplePhoneNumberAdapter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ContactDetailActivity : AppCompatActivity() {
 
@@ -45,7 +51,9 @@ class ContactDetailActivity : AppCompatActivity() {
     private lateinit var simHelper: SIMHelper
     private lateinit var callOutgoingManager: CallOutgoingManager
     private lateinit var simContactsHelper: SIMContactsHelper
+    private lateinit var contactNoteManager: ContactNoteManager
     private var favoriteStatusChanged = false
+    private var noteChanged = false
     
     // UI Components
     private lateinit var buttonBack: ImageView
@@ -87,6 +95,7 @@ class ContactDetailActivity : AppCompatActivity() {
         simHelper = SIMHelper(this)
         callOutgoingManager = CallOutgoingManager(this)
         simContactsHelper = SIMContactsHelper(this)
+        contactNoteManager = ContactNoteManager(this)
         
         // Get contact data from intent
         val contactName = intent.getStringExtra(EXTRA_CONTACT_NAME)
@@ -165,7 +174,7 @@ class ContactDetailActivity : AppCompatActivity() {
     private fun setupClickListeners() {
         buttonBack.setOnClickListener {
             // Trở về trang trước đó
-            onBackPressed()
+            onBackPressedDispatcher.onBackPressed()
         }
         
         buttonEdit.setOnClickListener {
@@ -229,7 +238,7 @@ class ContactDetailActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: android.text.Editable?) {
                 // Auto-save note when user types
-                saveContactNote()
+                saveContactNoteToDatabase()
             }
         })
     }
@@ -302,8 +311,8 @@ class ContactDetailActivity : AppCompatActivity() {
         // Set compact avatar and name
         setCompactAvatarWithInitials(contact.displayName)
         
-        // Set note if available
-        editTextNote.setText(contact.note ?: "")
+        // Load note from Contacts database
+        loadContactNote()
         
         // Setup phone numbers RecyclerView
         setupPhoneNumbersRecyclerView()
@@ -328,13 +337,22 @@ class ContactDetailActivity : AppCompatActivity() {
     }
     
     private fun makeCall(phoneNumber: String) {
-        try {
-            val success = callOutgoingManager.makeOutgoingCall(phoneNumber, contact.displayName)
-            if (!success) {
-                Toast.makeText(this, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+        if (checkCallPermission()) {
+            // Kiểm tra có thể thực hiện cuộc gọi không
+            if (!callOutgoingManager.canMakeCall()) {
+                val error = callOutgoingManager.getCallError()
+                Toast.makeText(this, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+                return
             }
-        } catch (e: Exception) {
-            Toast.makeText(this, "Không thể thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+            
+            // Luôn hiển thị dialog chọn SIM
+            val availableSIMs = simHelper.getAvailableSIMCards()
+            val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
+                performCall(phoneNumber, selectedSIM, false)
+            }
+            dialog.show(supportFragmentManager, "sim_selection_phone_number")
+        } else {
+            requestCallPermission()
         }
     }
     
@@ -363,7 +381,7 @@ class ContactDetailActivity : AppCompatActivity() {
             // Luôn hiển thị dialog chọn SIM
             val availableSIMs = simHelper.getAvailableSIMCards()
             val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
-                performCall(selectedSIM, false)
+                performCall(contact.phoneNumber, selectedSIM, false)
             }
             dialog.show(supportFragmentManager, "sim_selection_call")
         } else {
@@ -383,7 +401,7 @@ class ContactDetailActivity : AppCompatActivity() {
             // Luôn hiển thị dialog chọn SIM
             val availableSIMs = simHelper.getAvailableSIMCards()
             val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
-                performCall(selectedSIM, true)
+                performCall(contact.phoneNumber, selectedSIM, true)
             }
             dialog.show(supportFragmentManager, "sim_selection_video_call")
         } else {
@@ -394,13 +412,13 @@ class ContactDetailActivity : AppCompatActivity() {
     /**
      * Thực hiện cuộc gọi với SIM đã chọn
      */
-    private fun performCall(simAccount: SIMAccount, isVideoCall: Boolean) {
+    private fun performCall(phoneNumber: String, simAccount: SIMAccount, isVideoCall: Boolean) {
         try {
             val callType = if (isVideoCall) "video call" else "call"
-            android.util.Log.d("ContactDetailActivity", "Making $callType to: ${contact.phoneNumber} with SIM: ${simAccount.displayName}")
+            android.util.Log.d("ContactDetailActivity", "Making $callType to: $phoneNumber with SIM: ${simAccount.displayName}")
             
             val success = callOutgoingManager.makeOutgoingCall(
-                phoneNumber = contact.phoneNumber,
+                phoneNumber = phoneNumber,
                 callerDisplayName = contact.displayName,
                 simAccount = simAccount
             )
@@ -408,7 +426,7 @@ class ContactDetailActivity : AppCompatActivity() {
             if (success) {
                 android.util.Log.d("ContactDetailActivity", "$callType initiated successfully")
                 // Lưu SIM đã sử dụng cho số này
-                simHelper.saveCustomSIM(contact.phoneNumber, simAccount)
+                simHelper.saveCustomSIM(phoneNumber, simAccount)
             } else {
                 Toast.makeText(this, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
             }
@@ -457,7 +475,7 @@ class ContactDetailActivity : AppCompatActivity() {
                 
                 // Save contact note và notify changes
                 runOnUiThread {
-                    saveContactNote()
+                    saveContactNoteToDatabase()
                     notifyFavoritesChange()
                     
                     // Đánh dấu rằng favorite status đã thay đổi
@@ -519,12 +537,14 @@ class ContactDetailActivity : AppCompatActivity() {
     private fun setupBackPressedCallback() {
         val callback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                // Trả về kết quả nếu favorite status đã thay đổi
-                if (favoriteStatusChanged) {
+                // Trả về kết quả nếu favorite status hoặc note đã thay đổi
+                if (favoriteStatusChanged || noteChanged) {
                     val resultIntent = Intent().apply {
-                        putExtra("favorite_changed", true)
+                        putExtra("favorite_changed", favoriteStatusChanged)
+                        putExtra("note_changed", noteChanged)
                         putExtra("phone_number", contact.phoneNumber)
                         putExtra("new_favorite_status", contact.isFavorite)
+                        putExtra("new_note", contact.note)
                     }
                     setResult(RESULT_OK, resultIntent)
                 }
@@ -534,12 +554,73 @@ class ContactDetailActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, callback)
     }
     
-    private fun saveContactNote() {
-        // TODO: Implement saving contact note to database or SharedPreferences
-        // For now, just update the contact object
+    /**
+     * Load contact note from Contacts database
+     */
+    private fun loadContactNote() {
+        CoroutineScope(Dispatchers.Main).launch {
+            try {
+                val note = withContext(Dispatchers.IO) {
+                    contactNoteManager.getContactNoteByPhone(contact.phoneNumber)
+                }
+                
+                // Set note in EditText
+                editTextNote.setText(note ?: "")
+                
+                // Update contact object
+                contact = contact.copy(note = note)
+                
+                // Check if contact is synced with Google
+                val isGoogleSynced = withContext(Dispatchers.IO) {
+                    contactNoteManager.isContactSyncedWithGoogle(contact.id)
+                }
+                
+                if (isGoogleSynced) {
+                    Log.d("ContactDetailActivity", "Contact is synced with Google Account")
+                }
+            } catch (e: Exception) {
+                Log.e("ContactDetailActivity", "Error loading contact note", e)
+                // Fallback to intent note if database loading fails
+                editTextNote.setText(contact.note ?: "")
+            }
+        }
+    }
+    
+    /**
+     * Save contact note to Contacts database
+     */
+    private fun saveContactNoteToDatabase() {
         val note = editTextNote.text.toString()
+        
+        // Update contact object immediately for UI consistency
         contact = contact.copy(note = note)
-        // Don't show toast for every keystroke, only show when user finishes editing
+        
+        // Save to database in background
+        CoroutineScope(Dispatchers.Main).launch {
+            try {
+                val success = withContext(Dispatchers.IO) {
+                    contactNoteManager.saveContactNoteByPhone(contact.phoneNumber, note)
+                }
+                
+                if (success) {
+                    noteChanged = true
+                    Log.d("ContactDetailActivity", "Note saved successfully to Contacts database")
+                    
+                    // Check if contact is synced with Google
+                    val isGoogleSynced = withContext(Dispatchers.IO) {
+                        contactNoteManager.isContactSyncedWithGoogle(contact.id)
+                    }
+                    
+                    if (isGoogleSynced) {
+                        Log.d("ContactDetailActivity", "Note will be synced with Google Account")
+                    }
+                } else {
+                    Log.e("ContactDetailActivity", "Failed to save note to Contacts database")
+                }
+            } catch (e: Exception) {
+                Log.e("ContactDetailActivity", "Error saving contact note", e)
+            }
+        }
     }
     
     private fun checkCallPermission(): Boolean {

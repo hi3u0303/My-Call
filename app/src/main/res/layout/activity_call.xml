@@ -319,7 +319,7 @@
             android:id="@+id/button_answer"
             android:layout_width="80dp"
             android:layout_height="80dp"
-            android:src="@drawable/ic_call"
+            android:src="@drawable/ic_btn_call"
             android:background="@drawable/bg_answer_button"
             android:contentDescription="Trả lời" />
 

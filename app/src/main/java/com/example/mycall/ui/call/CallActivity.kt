@@ -1,12 +1,9 @@
 package com.example.mycall.ui.call
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.telecom.Call
-import android.telecom.TelecomManager
 import android.util.Log
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -15,7 +12,6 @@ import android.widget.Button
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.ActivityCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -226,13 +222,13 @@ class CallActivity : AppCompatActivity() {
                 }
                 AudioRoute.BLUETOOTH -> {
                     buttonSpeaker.alpha = 1.0f
-                    buttonSpeaker.setImageResource(R.drawable.ic_call) // TODO: Thêm icon Bluetooth
+                    buttonSpeaker.setImageResource(R.drawable.ic_btn_call) // TODO: Thêm icon Bluetooth
                     buttonSpeaker.isSelected = true
                     updateButtonTint(buttonSpeaker, true)
                 }
                 AudioRoute.WIRED_HEADSET -> {
                     buttonSpeaker.alpha = 1.0f
-                    buttonSpeaker.setImageResource(R.drawable.ic_call) // TODO: Thêm icon headset
+                    buttonSpeaker.setImageResource(R.drawable.ic_btn_call) // TODO: Thêm icon headset
                     buttonSpeaker.isSelected = true
                     updateButtonTint(buttonSpeaker, true)
                 }

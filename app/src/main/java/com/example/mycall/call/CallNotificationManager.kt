@@ -12,7 +12,6 @@ import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.example.mycall.MainActivity
 import com.example.mycall.R
 import com.example.mycall.ui.call.CallActivity
 
@@ -115,7 +114,7 @@ class CallNotificationManager(private val context: Context) {
         )
         
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_INCOMING)
-            .setSmallIcon(R.drawable.ic_call)
+            .setSmallIcon(R.drawable.ic_btn_call)
             .setContentTitle("Cuộc gọi đến")
             .setContentText("$callerName ($simName)")
             .setSubText(callerNumber)
@@ -124,7 +123,7 @@ class CallNotificationManager(private val context: Context) {
             .setFullScreenIntent(pendingIntent, true)
             .setContentIntent(pendingIntent)
             .addAction(
-                R.drawable.ic_call,
+                R.drawable.ic_btn_call,
                 "Trả lời",
                 answerPendingIntent
             )
@@ -178,7 +177,7 @@ class CallNotificationManager(private val context: Context) {
         )
         
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_OUTGOING)
-            .setSmallIcon(R.drawable.ic_call)
+            .setSmallIcon(R.drawable.ic_btn_call)
             .setContentTitle("Cuộc gọi đi")
             .setContentText("$callerName ($simName)")
             .setSubText(callerNumber)

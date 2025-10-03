@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mycall.R
 import com.example.mycall.data.sim.SIMAccount
+import com.example.mycall.ui.adapter.SIMAdapter
 
 class SIMSelectionDialog(
     private val simList: List<SIMAccount>,
@@ -26,10 +27,10 @@ class SIMSelectionDialog(
         val view = inflater.inflate(R.layout.dialog_sim_selection, container, false)
         
         val recyclerView = view.findViewById<RecyclerView>(R.id.recycler_sim_selection)
-        val adapter = SIMSelectionAdapter(simList) { sim ->
+        val adapter = SIMAdapter(simList, { sim ->
             onSIMSelected(sim)
             dismiss()
-        }
+        }, isSelectionMode = true)
         
         recyclerView.layoutManager = LinearLayoutManager(context)
         recyclerView.adapter = adapter
@@ -44,35 +45,3 @@ class SIMSelectionDialog(
     }
 }
 
-class SIMSelectionAdapter(
-    private val simList: List<SIMAccount>,
-    private val onSIMClick: (SIMAccount) -> Unit
-) : RecyclerView.Adapter<SIMSelectionAdapter.SIMViewHolder>() {
-
-    class SIMViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val imageSimIcon: ImageView = itemView.findViewById(R.id.image_sim_icon)
-        val textSimName: TextView = itemView.findViewById(R.id.text_sim_name)
-        val textCarrierName: TextView = itemView.findViewById(R.id.text_carrier_name)
-        val textPhoneNumber: TextView = itemView.findViewById(R.id.text_phone_number)
-    }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SIMViewHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_sim_selection, parent, false)
-        return SIMViewHolder(view)
-    }
-
-    override fun onBindViewHolder(holder: SIMViewHolder, position: Int) {
-        val sim = simList[position]
-        
-        holder.textSimName.text = sim.displayName
-        holder.textCarrierName.text = sim.carrierName
-        holder.textPhoneNumber.text = sim.phoneNumber ?: "Không có số điện thoại"
-        
-        holder.itemView.setOnClickListener {
-            onSIMClick(sim)
-        }
-    }
-
-    override fun getItemCount(): Int = simList.size
-}

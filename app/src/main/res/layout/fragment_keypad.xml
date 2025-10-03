@@ -594,7 +594,7 @@
         <ImageView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:src="@drawable/ic_call"
+            android:src="@drawable/ic_btn_call"
             android:scaleType="centerInside"
             android:padding="@dimen/keypad_call_button_padding" />
 
