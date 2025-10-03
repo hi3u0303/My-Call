@@ -133,5 +133,11 @@
             android:name=".ui.search.ContactSearchResultsActivity"
             android:exported="false"
             android:theme="@style/Theme.MyCall" />
+
+        <!-- BlockedNumbersActivity -->
+        <activity
+            android:name=".ui.blocking.BlockedNumbersActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MyCall" />
     </application>
 </manifest>

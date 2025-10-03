@@ -38,6 +38,7 @@ import com.example.mycall.data.sim.SIMAccount
 import com.example.mycall.data.sim.SIMContactsHelper
 import com.example.mycall.ui.contacts.SIMSelectionDialog
 import com.example.mycall.call.CallOutgoingManager
+import com.example.mycall.call.CallScreeningHelper
 import com.example.mycall.utils.AvatarUtils
 import com.example.mycall.ui.adapter.SimplePhoneNumberAdapter
 import kotlinx.coroutines.CoroutineScope
@@ -52,10 +53,12 @@ class ContactDetailActivity : AppCompatActivity() {
     private lateinit var callOutgoingManager: CallOutgoingManager
     private lateinit var simContactsHelper: SIMContactsHelper
     private lateinit var contactNoteManager: ContactNoteManager
+    private lateinit var callScreeningHelper: CallScreeningHelper
     private var favoriteStatusChanged = false
     private var noteChanged = false
+    private var blockStatusChanged = false
     
-    // UI Components
+    // Các thành phần giao diện người dùng
     private lateinit var buttonBack: ImageView
     private lateinit var buttonEdit: Button
     private lateinit var imageContactAvatar: ImageView
@@ -65,7 +68,7 @@ class ContactDetailActivity : AppCompatActivity() {
     private lateinit var recyclerViewPhoneNumbers: RecyclerView
     private lateinit var phoneNumberAdapter: SimplePhoneNumberAdapter
     
-    // CollapsingToolbarLayout components
+    // Các thành phần CollapsingToolbarLayout
     private lateinit var appBarLayout: AppBarLayout
     private lateinit var collapsingToolbar: CollapsingToolbarLayout
     private lateinit var layoutContactInfo: LinearLayout
@@ -73,7 +76,7 @@ class ContactDetailActivity : AppCompatActivity() {
     private lateinit var imageCompactAvatar: ImageView
     private lateinit var textCompactName: TextView
     
-    // Action components
+    // Các thành phần hành động
     private lateinit var actionSendMessage: LinearLayout
     private lateinit var actionShareContact: LinearLayout
     private lateinit var actionAddFavorite: LinearLayout
@@ -84,20 +87,21 @@ class ContactDetailActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        // Enable edge-to-edge display
+        // Bật hiển thị edge-to-edge
         WindowCompat.setDecorFitsSystemWindows(window, false)
         
         setContentView(R.layout.activity_contact_detail)
         
-        // Setup system window insets handling
+        // Thiết lập xử lý system window insets
         setupSystemWindowInsets()
         
         simHelper = SIMHelper(this)
         callOutgoingManager = CallOutgoingManager(this)
         simContactsHelper = SIMContactsHelper(this)
         contactNoteManager = ContactNoteManager(this)
+        callScreeningHelper = CallScreeningHelper(this)
         
-        // Get contact data from intent
+        // Lấy dữ liệu liên hệ từ intent
         val contactName = intent.getStringExtra(EXTRA_CONTACT_NAME)
         val contactPhone = intent.getStringExtra(EXTRA_CONTACT_PHONE)
         val contactSimId = intent.getIntExtra(EXTRA_CONTACT_SIM_ID, -1)
@@ -106,7 +110,7 @@ class ContactDetailActivity : AppCompatActivity() {
         val contactFavorite = intent.getBooleanExtra(EXTRA_CONTACT_FAVORITE, false)
         
         if (contactName == null || contactPhone == null) {
-            Toast.makeText(this, "Không tìm thấy thông tin liên hệ", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "No contact information found", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
@@ -115,8 +119,12 @@ class ContactDetailActivity : AppCompatActivity() {
         val isFavoriteFromSIM = simContactsHelper.isContactFavorite(contactPhone)
         val finalFavoriteStatus = contactFavorite || isFavoriteFromSIM
         
+        // Kiểm tra trạng thái chặn thực tế từ CallScreeningHelper
+        val actualBlockStatus = callScreeningHelper.isBlockedNumber(contactPhone)
+        val intentBlockStatus = intent.getBooleanExtra(EXTRA_CONTACT_BLOCKED, false)
+        
         contact = Contact(
-            id = 0, // We don't have the actual ID
+            id = 0, // Chúng ta không có ID thực tế
             displayName = contactName,
             phoneNumber = contactPhone,
             simId = contactSimId,
@@ -125,8 +133,11 @@ class ContactDetailActivity : AppCompatActivity() {
             isFavorite = finalFavoriteStatus,
             note = intent.getStringExtra(EXTRA_CONTACT_NOTE),
             isEmergency = intent.getBooleanExtra(EXTRA_CONTACT_EMERGENCY, false),
-            isBlocked = intent.getBooleanExtra(EXTRA_CONTACT_BLOCKED, false)
+            isBlocked = actualBlockStatus // Sử dụng trạng thái thực tế thay vì từ intent
         )
+        
+        // Log để debug
+        Log.d("ContactDetailActivity", "Contact block status - Intent: $intentBlockStatus, Actual: $actualBlockStatus")
         
         initViews()
         setupRecyclerView()
@@ -134,6 +145,12 @@ class ContactDetailActivity : AppCompatActivity() {
         setupCollapsingToolbar()
         setupBackPressedCallback()
         displayContactInfo()
+    }
+    
+    override fun onResume() {
+        super.onResume()
+        // Đồng bộ trạng thái chặn từ CallScreeningHelper khi quay lại
+        syncBlockStatus()
     }
     
     private fun initViews() {
@@ -145,7 +162,7 @@ class ContactDetailActivity : AppCompatActivity() {
         editTextNote = findViewById(R.id.edit_text_note)
         recyclerViewPhoneNumbers = findViewById(R.id.recycler_view_phone_numbers)
         
-        // CollapsingToolbarLayout components
+        // Các thành phần CollapsingToolbarLayout
         appBarLayout = findViewById(R.id.app_bar_layout)
         collapsingToolbar = findViewById(R.id.collapsing_toolbar)
         layoutContactInfo = findViewById(R.id.layout_contact_info)
@@ -153,7 +170,7 @@ class ContactDetailActivity : AppCompatActivity() {
         imageCompactAvatar = findViewById(R.id.image_compact_avatar)
         textCompactName = findViewById(R.id.text_compact_name)
         
-        // Action components
+        // Các thành phần hành động
         actionSendMessage = findViewById(R.id.action_send_message)
         actionShareContact = findViewById(R.id.action_share_contact)
         actionAddFavorite = findViewById(R.id.action_add_favorite)
@@ -165,7 +182,7 @@ class ContactDetailActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         recyclerViewPhoneNumbers.layoutManager = LinearLayoutManager(this)
         phoneNumberAdapter = SimplePhoneNumberAdapter(emptyList()) { phoneNumber ->
-            // Handle phone number click - make a call
+            // Xử lý click số điện thoại - thực hiện cuộc gọi
             makeCall(phoneNumber)
         }
         recyclerViewPhoneNumbers.adapter = phoneNumberAdapter
@@ -178,40 +195,40 @@ class ContactDetailActivity : AppCompatActivity() {
         }
         
         buttonEdit.setOnClickListener {
-            // TODO: Implement edit contact functionality
+            // TODO: Triển khai chức năng chỉnh sửa liên hệ
             Toast.makeText(this, "Chức năng chỉnh sửa sẽ được thêm sau", Toast.LENGTH_SHORT).show()
         }
         
-        // Action buttons
+        // Các nút hành động
         findViewById<LinearLayout>(R.id.layout_action_buttons).let { actionLayout ->
-            // Message button
+            // Nút tin nhắn
             actionLayout.getChildAt(0).setOnClickListener {
                 sendMessage()
             }
             
-            // Call button
+            // Nút gọi điện
             actionLayout.getChildAt(1).setOnClickListener {
                 makeCall()
             }
             
-            // Video button
+            // Nút video call
             actionLayout.getChildAt(2).setOnClickListener {
                 makeVideoCall()
             }
             
-            // Mail button
+            // Nút email
             actionLayout.getChildAt(3).setOnClickListener {
                 sendEmail()
             }
             
-            // Pay button
+            // Nút thanh toán
             actionLayout.getChildAt(4).setOnClickListener {
-                // TODO: Implement payment functionality
+                // TODO: Triển khai chức năng thanh toán
                 Toast.makeText(this, "Chức năng thanh toán sẽ được thêm sau", Toast.LENGTH_SHORT).show()
             }
         }
         
-        // Action listeners
+        // Các listener hành động
         actionSendMessage.setOnClickListener {
             sendMessage()
         }
@@ -232,12 +249,12 @@ class ContactDetailActivity : AppCompatActivity() {
             toggleBlock()
         }
         
-        // Add text watcher for note
+        // Thêm text watcher cho ghi chú
         editTextNote.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: android.text.Editable?) {
-                // Auto-save note when user types
+                // Tự động lưu ghi chú khi người dùng gõ
                 saveContactNoteToDatabase()
             }
         })
@@ -261,10 +278,10 @@ class ContactDetailActivity : AppCompatActivity() {
                 layoutContactInfo.scaleY = 0.7f
                 
                 // Sử dụng translationY để di chuyển layout xuống dưới toolbar
-                val actionBarSizePx = (56 * resources.displayMetrics.density).toInt() // Convert dp to px
+                val actionBarSizePx = (56 * resources.displayMetrics.density).toInt() // Chuyển đổi dp sang px
                 layoutContactInfo.translationY = actionBarSizePx.toFloat()
                 
-                // Action buttons sẽ nằm ngay dưới toolbar khi collapse
+                // Các nút hành động sẽ nằm ngay dưới toolbar khi collapse
                 // Không cần thay đổi gì vì chúng đã có app:layout_scrollFlags="scroll|enterAlways"
             } else {
                 // Khi đang trong quá trình collapse, áp dụng hiệu ứng mượt mà
@@ -291,7 +308,7 @@ class ContactDetailActivity : AppCompatActivity() {
                 layoutContactInfo.scaleY = scale
                 
                 // Sử dụng translationY để di chuyển layout động
-                val actionBarSizePx = (56 * resources.displayMetrics.density).toInt() // Convert dp to px
+                val actionBarSizePx = (56 * resources.displayMetrics.density).toInt() // Chuyển đổi dp sang px
                 val baseTranslation = 0f
                 val maxTranslation = actionBarSizePx.toFloat()
                 layoutContactInfo.translationY = baseTranslation + (collapsePercentage * (maxTranslation - baseTranslation))
@@ -302,33 +319,33 @@ class ContactDetailActivity : AppCompatActivity() {
     private fun displayContactInfo() {
         textContactName.text = contact.displayName
         
-        // Set avatar with initials if no photo
+        // Đặt ảnh đại diện có chữ cái đầu nếu không có ảnh
         setAvatarWithInitials(contact.displayName)
         
-        // Set contact photo avatar with initials
+        // Đặt ảnh đại diện liên hệ có chữ cái đầu
         setContactPhotoAvatarWithInitials(contact.displayName)
         
-        // Set compact avatar and name
+        // Đặt tên và ảnh đại diện nhỏ gọn
         setCompactAvatarWithInitials(contact.displayName)
         
-        // Load note from Contacts database
+        // Tải ghi chú từ cơ sở dữ liệu Danh bạ
         loadContactNote()
         
-        // Setup phone numbers RecyclerView
+        // Thiết lập số điện thoại RecyclerView
         setupPhoneNumbersRecyclerView()
         
-        // Update action text based on current state
+        // Cập nhật văn bản hành động dựa trên trạng thái hiện tại
         updateActionTexts()
     }
     
     private fun setupPhoneNumbersRecyclerView() {
-        // Create list of phone numbers (primary + additional)
+        // Tạo danh sách số điện thoại (chính + phụ)
         val phoneNumbers = mutableListOf<String>()
         phoneNumbers.add(contact.phoneNumber)
-        
-        // Add additional phone numbers if available
-        // Note: You may need to modify Contact model to store multiple phone numbers
-        // For now, we'll just show the primary number
+
+        // Thêm số điện thoại bổ sung nếu có
+        // Lưu ý: Bạn có thể cần sửa đổi mô hình Liên hệ để lưu trữ nhiều số điện thoại
+        // Hiện tại, chúng tôi sẽ chỉ hiển thị số điện thoại chính
         
         phoneNumberAdapter = SimplePhoneNumberAdapter(phoneNumbers) { phoneNumber ->
             makeCall(phoneNumber)
@@ -339,9 +356,9 @@ class ContactDetailActivity : AppCompatActivity() {
     private fun makeCall(phoneNumber: String) {
         if (checkCallPermission()) {
             // Kiểm tra có thể thực hiện cuộc gọi không
-            if (!callOutgoingManager.canMakeCall()) {
-                val error = callOutgoingManager.getCallError()
-                Toast.makeText(this, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+            if (!callOutgoingManager.canMakeCall(phoneNumber)) {
+                val error = callOutgoingManager.getCallError(phoneNumber)
+                Toast.makeText(this, error ?: "Unable to make call", Toast.LENGTH_LONG).show()
                 return
             }
             
@@ -372,9 +389,9 @@ class ContactDetailActivity : AppCompatActivity() {
     private fun makeCall() {
         if (checkCallPermission()) {
             // Kiểm tra có thể thực hiện cuộc gọi không
-            if (!callOutgoingManager.canMakeCall()) {
-                val error = callOutgoingManager.getCallError()
-                Toast.makeText(this, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+            if (!callOutgoingManager.canMakeCall(contact.phoneNumber)) {
+                val error = callOutgoingManager.getCallError(contact.phoneNumber)
+                Toast.makeText(this, error ?: "Unable to make call", Toast.LENGTH_LONG).show()
                 return
             }
             
@@ -392,9 +409,9 @@ class ContactDetailActivity : AppCompatActivity() {
     private fun makeVideoCall() {
         if (checkCallPermission()) {
             // Kiểm tra có thể thực hiện cuộc gọi không
-            if (!callOutgoingManager.canMakeCall()) {
-                val error = callOutgoingManager.getCallError()
-                Toast.makeText(this, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+            if (!callOutgoingManager.canMakeCall(contact.phoneNumber)) {
+                val error = callOutgoingManager.getCallError(contact.phoneNumber)
+                Toast.makeText(this, error ?: "Unable to make call", Toast.LENGTH_LONG).show()
                 return
             }
             
@@ -428,11 +445,11 @@ class ContactDetailActivity : AppCompatActivity() {
                 // Lưu SIM đã sử dụng cho số này
                 simHelper.saveCustomSIM(phoneNumber, simAccount)
             } else {
-                Toast.makeText(this, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Unable to make call", Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             android.util.Log.e("ContactDetailActivity", "Error making call", e)
-            Toast.makeText(this, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Error while making call: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
     
@@ -443,16 +460,16 @@ class ContactDetailActivity : AppCompatActivity() {
     }
     
     private fun sendEmail() {
-        // TODO: Implement email functionality if contact has email
-        Toast.makeText(this, "Chức năng gửi email sẽ được thêm sau", Toast.LENGTH_SHORT).show()
+        // TODO: Triển khai chức năng email nếu liên hệ có email
+        Toast.makeText(this, "Email sending function will be added later", Toast.LENGTH_SHORT).show()
     }
     
     private fun shareContact() {
         val shareIntent = Intent(Intent.ACTION_SEND)
         shareIntent.type = "text/plain"
-        val shareText = "Liên hệ: ${contact.displayName}\nSố điện thoại: ${contact.phoneNumber}"
+        val shareText = "Contact: ${contact.displayName}\nPhone number: ${contact.phoneNumber}"
         shareIntent.putExtra(Intent.EXTRA_TEXT, shareText)
-        startActivity(Intent.createChooser(shareIntent, "Chia sẻ liên hệ"))
+        startActivity(Intent.createChooser(shareIntent, "Share contact"))
     }
     
     private fun toggleFavorite() {
@@ -473,7 +490,7 @@ class ContactDetailActivity : AppCompatActivity() {
                     simContactsHelper.unmarkContactAsFavorite(contact.phoneNumber)
                 }
                 
-                // Save contact note và notify changes
+                // Lưu ghi chú liên hệ và thông báo thay đổi
                 runOnUiThread {
                     saveContactNoteToDatabase()
                     notifyFavoritesChange()
@@ -482,9 +499,9 @@ class ContactDetailActivity : AppCompatActivity() {
                     favoriteStatusChanged = true
                     
                     val message = if (newFavoriteStatus) {
-                        "Đã thêm ${contact.displayName} vào mục ưa thích"
+                        "Added ${contact.displayName} to favorites"
                     } else {
-                        "Đã bỏ ${contact.displayName} khỏi mục ưa thích"
+                        "Removed ${contact.displayName} from favorites"
                     }
                     Toast.makeText(this@ContactDetailActivity, message, Toast.LENGTH_SHORT).show()
                 }
@@ -493,14 +510,14 @@ class ContactDetailActivity : AppCompatActivity() {
                 runOnUiThread {
                     contact = contact.copy(isFavorite = wasFavorite)
                     updateActionTexts()
-                    Toast.makeText(this@ContactDetailActivity, "Lỗi khi cập nhật trạng thái favorite", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@ContactDetailActivity, "Error updating favorite status", Toast.LENGTH_SHORT).show()
                 }
             }
         }.start()
     }
     
     private fun notifyFavoritesChange() {
-        // Send broadcast to notify FavoritesFragment about the change
+        // Gửi thông báo phát sóng để thông báo cho FavoritesFragment về sự thay đổi
         val intent = Intent("com.example.mycall.FAVORITES_CHANGED").apply {
             putExtra("contact_name", contact.displayName)
             putExtra("contact_phone", contact.phoneNumber)
@@ -519,32 +536,103 @@ class ContactDetailActivity : AppCompatActivity() {
     private fun toggleEmergency() {
         contact = contact.copy(isEmergency = !contact.isEmergency)
         Toast.makeText(this, 
-            if (contact.isEmergency) "Đã thêm vào liên hệ khẩn cấp" else "Đã bỏ khỏi liên hệ khẩn cấp", 
+            if (contact.isEmergency) "Added to emergency contacts" else "Removed from emergency contact",
             Toast.LENGTH_SHORT).show()
     }
     
     private fun toggleBlock() {
-        contact = contact.copy(isBlocked = !contact.isBlocked)
-        Toast.makeText(this, 
-            if (contact.isBlocked) "Đã chặn người gọi" else "Đã bỏ chặn người gọi", 
-            Toast.LENGTH_SHORT).show()
+        val wasBlocked = contact.isBlocked
+        val newBlockedStatus = !wasBlocked
+        
+        // Cập nhật UI ngay lập tức
+        contact = contact.copy(isBlocked = newBlockedStatus)
+        updateBlockActionText()
+        
+        // Thực hiện chặn/bỏ chặn thực tế trong background
+        Thread {
+            try {
+                if (newBlockedStatus) {
+                    // Chặn số điện thoại - sử dụng tất cả phương pháp chặn
+                    val success = callScreeningHelper.addBlockedNumberToAllMethods(contact.phoneNumber)
+                    if (!success) {
+                        Log.w("ContactDetailActivity", "Some blocking methods may fail.")
+                    }
+                    
+                    runOnUiThread {
+                        Toast.makeText(
+                            this@ContactDetailActivity, 
+                            "Blocked ${contact.displayName} - They can still call but will be automatically rejected.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                } else {
+                    // Bỏ chặn số điện thoại - sử dụng tất cả phương pháp chặn
+                    val success = callScreeningHelper.removeBlockedNumberFromAllMethods(contact.phoneNumber)
+                    if (!success) {
+                        Log.w("ContactDetailActivity", "Some unblocking methods may fail.")
+                    }
+                    
+                    runOnUiThread {
+                        Toast.makeText(
+                            this@ContactDetailActivity, 
+                            "Unblocked ${contact.displayName} - They can call normally.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+                
+                Log.d("ContactDetailActivity", "Block status changed for ${contact.phoneNumber}: $newBlockedStatus")
+                
+                // Đánh dấu rằng block status đã thay đổi
+                runOnUiThread {
+                    blockStatusChanged = true
+                }
+                
+            } catch (e: Exception) {
+                // Nếu có lỗi, rollback UI changes
+                runOnUiThread {
+                    contact = contact.copy(isBlocked = wasBlocked)
+                    updateBlockActionText()
+                    Toast.makeText(
+                        this@ContactDetailActivity, 
+                        "Error when ${if (newBlockedStatus) "block" else "unblock"} caller: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                Log.e("ContactDetailActivity", "Error toggling block status", e)
+            }
+        }.start()
+    }
+    
+    private fun updateBlockActionText() {
+        // Cập nhật text của action block caller
+        val blockText = if (contact.isBlocked) "Unblock callers" else "Block caller"
+        val textBlockAction = findViewById<TextView>(R.id.text_block_action)
+        textBlockAction.text = blockText
+        
+        // Cập nhật màu sắc
+        val textColor = if (contact.isBlocked) android.graphics.Color.parseColor("#4CAF50") else android.graphics.Color.parseColor("#F44336")
+        textBlockAction.setTextColor(textColor)
     }
     
     private fun updateActionTexts() {
         textFavoriteAction.text = if (contact.isFavorite) "Remove a favorites" else "Add a favorites"
+        updateBlockActionText()
     }
     
     private fun setupBackPressedCallback() {
         val callback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                // Trả về kết quả nếu favorite status hoặc note đã thay đổi
-                if (favoriteStatusChanged || noteChanged) {
+                // Trả về kết quả nếu favorite status, note hoặc block status đã thay đổi
+                if (favoriteStatusChanged || noteChanged || blockStatusChanged) {
                     val resultIntent = Intent().apply {
                         putExtra("favorite_changed", favoriteStatusChanged)
                         putExtra("note_changed", noteChanged)
+                        putExtra("block_changed", blockStatusChanged)
                         putExtra("phone_number", contact.phoneNumber)
                         putExtra("new_favorite_status", contact.isFavorite)
                         putExtra("new_note", contact.note)
+                        putExtra("new_block_status", contact.isBlocked)
                     }
                     setResult(RESULT_OK, resultIntent)
                 }
@@ -564,13 +652,13 @@ class ContactDetailActivity : AppCompatActivity() {
                     contactNoteManager.getContactNoteByPhone(contact.phoneNumber)
                 }
                 
-                // Set note in EditText
+                // Đặt ghi chú trong EditText
                 editTextNote.setText(note ?: "")
                 
-                // Update contact object
+                // Cập nhật đối tượng liên hệ
                 contact = contact.copy(note = note)
                 
-                // Check if contact is synced with Google
+                // Kiểm tra xem liên hệ có được đồng bộ với Google không
                 val isGoogleSynced = withContext(Dispatchers.IO) {
                     contactNoteManager.isContactSyncedWithGoogle(contact.id)
                 }
@@ -580,7 +668,7 @@ class ContactDetailActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 Log.e("ContactDetailActivity", "Error loading contact note", e)
-                // Fallback to intent note if database loading fails
+                // Quay lại ghi chú từ intent nếu tải cơ sở dữ liệu thất bại
                 editTextNote.setText(contact.note ?: "")
             }
         }
@@ -592,10 +680,10 @@ class ContactDetailActivity : AppCompatActivity() {
     private fun saveContactNoteToDatabase() {
         val note = editTextNote.text.toString()
         
-        // Update contact object immediately for UI consistency
+        // Cập nhật đối tượng liên hệ ngay lập tức để đảm bảo tính nhất quán UI
         contact = contact.copy(note = note)
         
-        // Save to database in background
+        // Lưu vào cơ sở dữ liệu trong background
         CoroutineScope(Dispatchers.Main).launch {
             try {
                 val success = withContext(Dispatchers.IO) {
@@ -606,7 +694,7 @@ class ContactDetailActivity : AppCompatActivity() {
                     noteChanged = true
                     Log.d("ContactDetailActivity", "Note saved successfully to Contacts database")
                     
-                    // Check if contact is synced with Google
+                    // Kiểm tra xem liên hệ có được đồng bộ với Google không
                     val isGoogleSynced = withContext(Dispatchers.IO) {
                         contactNoteManager.isContactSyncedWithGoogle(contact.id)
                     }
@@ -647,7 +735,7 @@ class ContactDetailActivity : AppCompatActivity() {
         when (requestCode) {
             REQUEST_CALL_PERMISSION -> {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    // Permission granted, user can make call now
+                    // Quyền được cấp, người dùng có thể thực hiện cuộc gọi ngay bây giờ
                 } else {
                     Toast.makeText(this, "Cần quyền gọi điện", Toast.LENGTH_LONG).show()
                 }
@@ -661,6 +749,33 @@ class ContactDetailActivity : AppCompatActivity() {
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
             windowInsets
+        }
+    }
+    
+    /**
+     * Đồng bộ trạng thái chặn từ CallScreeningHelper
+     * Được gọi khi onResume() để đảm bảo UI hiển thị đúng trạng thái
+     */
+    private fun syncBlockStatus() {
+        try {
+            val isCurrentlyBlocked = callScreeningHelper.isBlockedNumber(contact.phoneNumber)
+            val wasBlocked = contact.isBlocked
+            
+            // Chỉ cập nhật nếu trạng thái thực tế khác với trạng thái hiện tại
+            if (isCurrentlyBlocked != wasBlocked) {
+                Log.d("ContactDetailActivity", "Syncing block status: $wasBlocked -> $isCurrentlyBlocked for ${contact.phoneNumber}")
+                
+                // Cập nhật contact object
+                contact = contact.copy(isBlocked = isCurrentlyBlocked)
+                
+                // Cập nhật UI
+                updateBlockActionText()
+                
+                // Không đánh dấu blockStatusChanged = true ở đây vì đây chỉ là đồng bộ
+                // blockStatusChanged chỉ được đánh dấu khi người dùng thực hiện thao tác chặn/bỏ chặn
+            }
+        } catch (e: Exception) {
+            Log.e("ContactDetailActivity", "Error syncing block status", e)
         }
     }
     

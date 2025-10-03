@@ -81,7 +81,7 @@ object BottomNavigationUtils {
             val navigationBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
             val bottomNavHeight = getActualBottomNavHeight(bottomNavView)
             
-            // Calculate total bottom spacing: system navigation bar + bottom navigation
+            // Tính toán tổng khoảng cách bottom: system navigation bar + bottom navigation
             val totalBottomSpacing = maxOf(systemBars.bottom, navigationBars.bottom) + bottomNavHeight
             
             v.setPadding(
@@ -105,7 +105,7 @@ object BottomNavigationUtils {
             val systemBars = rootWindowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             val navigationBars = rootWindowInsets.getInsets(WindowInsetsCompat.Type.navigationBars())
             
-            // Use the larger of system bars or navigation bars bottom inset
+            // Sử dụng inset bottom lớn hơn của system bars hoặc navigation bars
             val systemBottomInset = maxOf(systemBars.bottom, navigationBars.bottom)
             fragmentBottomMargin + systemBottomInset
         } else {

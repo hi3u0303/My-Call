@@ -60,7 +60,7 @@ class RecentsFragment : BaseFragment() {
         observeViewModel()
         initializeSegmentedControl()
         
-        // Check permissions
+        // Kiểm tra quyền
         checkPermissions()
 
         return root
@@ -70,15 +70,15 @@ class RecentsFragment : BaseFragment() {
         callLogAdapter = CallLogAdapter(
             callLogs = emptyList(),
             onItemClick = { callLog ->
-                // Handle call log item click - make a call
+                // Xử lý click mục nhật ký cuộc gọi - thực hiện cuộc gọi
                 makeCall(callLog.phoneNumber)
             },
             onInfoClick = { callLog ->
-                // Handle info button click - navigate to contact detail
+                // Xử lý click nút thông tin - điều hướng đến chi tiết liên hệ
                 navigateToContactDetail(callLog)
             },
             onDeleteClick = { callLog ->
-                // Handle delete click - show confirmation dialog
+                // Xử lý click xóa - hiển thị dialog xác nhận
                 showDeleteConfirmationDialog(callLog)
             }
         )
@@ -88,12 +88,12 @@ class RecentsFragment : BaseFragment() {
             adapter = callLogAdapter
         }
         
-        // Setup swipe-to-delete
+        // Thiết lập vuốt để xóa
         setupSwipeToDelete()
     }
     
     private fun setupSwipeToDelete() {
-        // Tạo custom ItemTouchHelper.SimpleCallback với animation chậm hơn
+        // Tạo ItemTouchHelper.SimpleCallback tùy chỉnh với animation chậm hơn
         customSwipeCallback = object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
             
             private var swipeEnabled = true
@@ -128,12 +128,12 @@ class RecentsFragment : BaseFragment() {
                 }
             }
             
-            // Override để làm chậm tốc độ cần thiết để kích hoạt swipe
+            // Ghi đè để làm chậm tốc độ cần thiết để kích hoạt swipe
             override fun getSwipeEscapeVelocity(defaultValue: Float): Float {
                 return defaultValue * 0.5f // Giảm tốc độ xuống 50% để animation chậm rãi hơn
             }
             
-            // Override để tăng ngưỡng swipe, người dùng phải kéo xa hơn
+            // Ghi đè để tăng ngưỡng swipe, người dùng phải kéo xa hơn
             override fun getSwipeThreshold(viewHolder: RecyclerView.ViewHolder): Float {
                 return 0.4f // Yêu cầu kéo 40% chiều rộng item để kích hoạt delete (chậm hơn)
             }
@@ -514,8 +514,8 @@ class RecentsFragment : BaseFragment() {
         }
         
         // Kiểm tra có thể thực hiện cuộc gọi không
-        if (!callOutgoingManager.canMakeCall()) {
-            val error = callOutgoingManager.getCallError()
+        if (!callOutgoingManager.canMakeCall(phoneNumber)) {
+            val error = callOutgoingManager.getCallError(phoneNumber)
             android.widget.Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", android.widget.Toast.LENGTH_LONG).show()
             return
         }
@@ -548,6 +548,10 @@ class RecentsFragment : BaseFragment() {
                 
                 // TỐI ƯU: Refresh SIM cache sau khi thay đổi cấu hình SIM
                 refreshSIMCacheIfNeeded()
+                
+                // QUAN TRỌNG: Refresh call logs sau khi thực hiện cuộc gọi
+                // để đảm bảo danh sách được cập nhật ngay lập tức
+                refreshCallLogs()
             } else {
                 android.widget.Toast.makeText(context, "Không thể thực hiện cuộc gọi", android.widget.Toast.LENGTH_SHORT).show()
             }
@@ -792,6 +796,38 @@ class RecentsFragment : BaseFragment() {
 
     override fun getMainContentView(): View? {
         return _binding?.recyclerViewCallLogs
+    }
+    
+    override fun onResume() {
+        super.onResume()
+        // Tự động refresh dữ liệu khi fragment được hiển thị lại
+        // Đặc biệt quan trọng khi quay lại từ cuộc gọi
+        refreshCallLogs()
+    }
+    
+    override fun onStart() {
+        super.onStart()
+        // Đảm bảo dữ liệu được load khi fragment bắt đầu
+        if (::viewModel.isInitialized) {
+            viewModel.loadCallLogs()
+        }
+    }
+    
+    /**
+     * Refresh call logs data
+     */
+    private fun refreshCallLogs() {
+        if (::viewModel.isInitialized) {
+            viewModel.loadCallLogs()
+        }
+    }
+    
+    /**
+     * Public method để refresh call logs từ bên ngoài
+     * Được sử dụng khi có cuộc gọi mới từ các fragment khác
+     */
+    fun refreshCallLogsFromExternal() {
+        refreshCallLogs()
     }
     
     override fun onDestroyView() {

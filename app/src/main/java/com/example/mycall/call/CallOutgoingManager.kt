@@ -22,6 +22,7 @@ class CallOutgoingManager(private val context: Context) {
     private val telecomManager = context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
     private val simHelper = SIMHelper(context)
     private val callNotificationManager = CallNotificationManager(context)
+    private val callScreeningHelper = CallScreeningHelper(context)
     
     /**
      * Thực hiện cuộc gọi đi
@@ -43,6 +44,13 @@ class CallOutgoingManager(private val context: Context) {
             // Kiểm tra default dialer
             if (!isDefaultDialer()) {
                 Log.e(TAG, "App is not default dialer")
+                return false
+            }
+            
+            // Kiểm tra số bị chặn TRƯỚC KHI thực hiện cuộc gọi
+            if (isNumberBlocked(phoneNumber)) {
+                Log.w(TAG, "Cannot make call to blocked number: $phoneNumber")
+                showBlockedCallNotification(phoneNumber, callerDisplayName)
                 return false
             }
             
@@ -161,17 +169,71 @@ class CallOutgoingManager(private val context: Context) {
     /**
      * Kiểm tra có thể thực hiện cuộc gọi không
      */
-    fun canMakeCall(): Boolean {
-        return hasCallPermission() && isDefaultDialer()
+    fun canMakeCall(phoneNumber: String? = null): Boolean {
+        val hasPermission = hasCallPermission() && isDefaultDialer()
+        if (!hasPermission) return false
+        
+        // Kiểm tra số bị chặn nếu có số điện thoại
+        if (phoneNumber != null && isNumberBlocked(phoneNumber)) {
+            return false
+        }
+        
+        return true
+    }
+    
+    /**
+     * Kiểm tra số có bị chặn không
+     */
+    private fun isNumberBlocked(phoneNumber: String): Boolean {
+        val numberInfo = callScreeningHelper.getNumberInfo(phoneNumber)
+        
+        // Luôn cho phép số khẩn cấp
+        if (numberInfo.isEmergency) {
+            Log.d(TAG, "Emergency number allowed: $phoneNumber")
+            return false
+        }
+        
+        // Kiểm tra số bị chặn
+        val isBlocked = numberInfo.isBlocked
+        Log.d(TAG, "Checking if $phoneNumber is blocked: $isBlocked")
+        return isBlocked
+    }
+    
+    /**
+     * Hiển thị thông báo khi cuộc gọi bị chặn
+     */
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
+    private fun showBlockedCallNotification(
+        phoneNumber: String,
+        callerDisplayName: String?
+    ) {
+        val displayName = callerDisplayName ?: phoneNumber
+        val blockingMethod = callScreeningHelper.getBlockingMethod()
+        
+        val message = when (blockingMethod) {
+            CallScreeningHelper.BLOCKING_METHOD_APP -> "Số $displayName đã bị chặn trong ứng dụng"
+            CallScreeningHelper.BLOCKING_METHOD_SYSTEM -> "Số $displayName đã bị chặn trong hệ thống Android"
+            CallScreeningHelper.BLOCKING_METHOD_CARRIER -> "Số $displayName đã bị chặn từ nhà mạng"
+            else -> "Số $displayName đã bị chặn"
+        }
+        
+        callNotificationManager.showBlockedCallNotification(
+            title = "Cuộc gọi bị chặn",
+            message = message,
+            phoneNumber = phoneNumber
+        )
+        
+        Log.d(TAG, "Blocked call notification shown for: $phoneNumber")
     }
     
     /**
      * Lấy thông báo lỗi nếu không thể gọi
      */
-    fun getCallError(): String? {
+    fun getCallError(phoneNumber: String? = null): String? {
         return when {
             !hasCallPermission() -> "Không có quyền gọi điện"
             !isDefaultDialer() -> "Ứng dụng chưa được đặt làm ứng dụng gọi điện mặc định"
+            phoneNumber != null && isNumberBlocked(phoneNumber) -> "Số $phoneNumber đã bị chặn"
             else -> null
         }
     }
@@ -258,6 +320,92 @@ class CallOutgoingManager(private val context: Context) {
             Log.w(TAG, "❌ Failed to match SIM ${simAccount.subscriptionId} with any PhoneAccountHandle")
             return false
         }
+    }
+    
+    /**
+     * Kiểm tra số có bị chặn không với thông tin SIM
+     */
+    private fun isNumberBlockedWithSIM(phoneNumber: String, simAccount: SIMAccount?): Boolean {
+        val numberInfo = callScreeningHelper.getNumberInfoWithSIM(phoneNumber, simAccount)
+        
+        // Luôn cho phép số khẩn cấp
+        if (numberInfo.isEmergency) {
+            Log.d(TAG, "Emergency number allowed: $phoneNumber")
+            return false
+        }
+        
+        // Kiểm tra số bị chặn
+        val isBlocked = numberInfo.isBlocked
+        Log.d(TAG, "Checking if $phoneNumber is blocked with SIM ${simAccount?.displayName}: $isBlocked")
+        return isBlocked
+    }
+    
+    /**
+     * Thực hiện cuộc gọi đi với kiểm tra SIM
+     */
+    fun makeOutgoingCallWithSIMCheck(
+        phoneNumber: String,
+        callerDisplayName: String? = null,
+        simAccount: SIMAccount? = null
+    ): Boolean {
+        return try {
+            Log.d(TAG, "Making outgoing call to: $phoneNumber with SIM: ${simAccount?.displayName}")
+            
+            // Kiểm tra quyền
+            if (!hasCallPermission()) {
+                Log.e(TAG, "Missing CALL_PHONE permission")
+                return false
+            }
+            
+            // Kiểm tra default dialer
+            if (!isDefaultDialer()) {
+                Log.e(TAG, "App is not default dialer")
+                return false
+            }
+            
+            // Kiểm tra số bị chặn với thông tin SIM
+            if (isNumberBlockedWithSIM(phoneNumber, simAccount)) {
+                Log.w(TAG, "Cannot make call to blocked number: $phoneNumber")
+                showBlockedCallNotificationWithSIM(phoneNumber, callerDisplayName, simAccount)
+                return false
+            }
+            
+            // Thực hiện cuộc gọi với SIM
+            return makeOutgoingCall(phoneNumber, callerDisplayName, simAccount)
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "Error making outgoing call with SIM check", e)
+            false
+        }
+    }
+    
+    /**
+     * Hiển thị thông báo khi cuộc gọi bị chặn với thông tin SIM
+     */
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
+    private fun showBlockedCallNotificationWithSIM(
+        phoneNumber: String,
+        callerDisplayName: String?,
+        simAccount: SIMAccount?
+    ) {
+        val displayName = callerDisplayName ?: phoneNumber
+        val simName = simAccount?.displayName ?: "Default SIM"
+        val blockingMethod = callScreeningHelper.getBlockingMethod()
+        
+        val message = when (blockingMethod) {
+            CallScreeningHelper.BLOCKING_METHOD_APP -> "Số $displayName đã bị chặn trong ứng dụng (SIM: $simName)"
+            CallScreeningHelper.BLOCKING_METHOD_SYSTEM -> "Số $displayName đã bị chặn trong hệ thống Android (SIM: $simName)"
+            CallScreeningHelper.BLOCKING_METHOD_CARRIER -> "Số $displayName đã bị chặn từ nhà mạng (SIM: $simName)"
+            else -> "Số $displayName đã bị chặn (SIM: $simName)"
+        }
+        
+        callNotificationManager.showBlockedCallNotification(
+            title = "Cuộc gọi bị chặn",
+            message = message,
+            phoneNumber = phoneNumber
+        )
+        
+        Log.d(TAG, "Blocked call notification shown for: $phoneNumber with SIM: $simName")
     }
     
     companion object {

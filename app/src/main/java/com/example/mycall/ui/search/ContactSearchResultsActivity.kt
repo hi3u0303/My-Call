@@ -141,8 +141,8 @@ class ContactSearchResultsActivity : AppCompatActivity() {
         }
 
         // Kiểm tra có thể thực hiện cuộc gọi không
-        if (!callOutgoingManager.canMakeCall()) {
-            val error = callOutgoingManager.getCallError()
+        if (!callOutgoingManager.canMakeCall(phoneNumber)) {
+            val error = callOutgoingManager.getCallError(phoneNumber)
             Toast.makeText(this, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
             return
         }

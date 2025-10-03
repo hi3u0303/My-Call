@@ -52,7 +52,7 @@ class ContactsFragment : BaseFragment() {
     private var contactList = mutableListOf<Contact>()
     private var allContacts = mutableListOf<Contact>() // Lưu tất cả contacts để search
     
-    // UI Components
+    // Các thành phần giao diện người dùng
     private lateinit var recyclerContactList: RecyclerView
     private lateinit var editTextSearch: EditText
     private lateinit var buttonAddContact: LinearLayout
@@ -145,15 +145,15 @@ class ContactsFragment : BaseFragment() {
         buttonVoiceSearch.setOnClickListener {
             val currentText = editTextSearch.text.toString()
             if (currentText.isNotEmpty()) {
-                // Clear text and hide keyboard
+                // Xóa văn bản và ẩn bàn phím
                 clearSearchAndHideKeyboard()
             } else {
-                // TODO: Implement voice search functionality
+                // TODO: Triển khai chức năng tìm kiếm bằng giọng nói
                 Toast.makeText(context, "Voice Search", Toast.LENGTH_SHORT).show()
             }
         }
         
-        // Edit mode buttons
+        // Các nút chế độ chỉnh sửa
         btnDone.setOnClickListener {
             exitEditMode()
         }
@@ -162,7 +162,7 @@ class ContactsFragment : BaseFragment() {
             clearAllFavorites()
         }
         
-        // Real-time search as user types
+        // Tìm kiếm thời gian thực khi người dùng gõ
         editTextSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -187,17 +187,17 @@ class ContactsFragment : BaseFragment() {
                 allContacts.clear()
                 contactList.clear()
                 
-                // Sort contacts alphabetically
+                // Sắp xếp liên hệ theo thứ tự bảng chữ cái
                 allContacts.addAll(cachedContacts.sortedBy { it.displayName.lowercase() })
                 
                 // Cập nhật trạng thái favorite từ SIM storage
                 updateFavoriteStatusFromSIM()
                 
-                // Hiển thị tất cả contacts
+                // Hiển thị tất cả liên hệ
                 contactList.addAll(allContacts)
                 contactAdapter.notifyDataSetChanged()
                 
-                // Khởi tạo alphabet scroll với danh sách contacts
+                // Khởi tạo alphabet scroll với danh sách liên hệ
                 alphabetScrollHelper.initialize(allContacts, contactAdapter)
                 
                 val loadTime = System.currentTimeMillis() - startTime
@@ -211,7 +211,7 @@ class ContactsFragment : BaseFragment() {
                 Toast.makeText(context, "Lỗi khi tải danh sách liên lạc", Toast.LENGTH_SHORT).show()
             }
         } else {
-            // Request permissions nếu chưa có
+            // Yêu cầu quyền nếu chưa có
             if (!checkPermissions()) {
                 requestPermissions()
             } else if (!checkContactPermissions()) {
@@ -226,7 +226,7 @@ class ContactsFragment : BaseFragment() {
     private fun searchContacts() {
         val query = editTextSearch.text.toString().trim()
         if (query.isEmpty()) {
-            // Hiển thị lại tất cả liên lạc từ cache
+            // Hiển thị lại tất cả liên hệ từ cache
             contactList.clear()
             contactList.addAll(allContacts)
             contactAdapter.notifyDataSetChanged()
@@ -249,8 +249,8 @@ class ContactsFragment : BaseFragment() {
     private fun makeCall(phoneNumber: String, simId: Int) {
         if (checkCallPermission()) {
             // Kiểm tra có thể thực hiện cuộc gọi không
-            if (!callOutgoingManager.canMakeCall()) {
-                val error = callOutgoingManager.getCallError()
+            if (!callOutgoingManager.canMakeCall(phoneNumber)) {
+                val error = callOutgoingManager.getCallError(phoneNumber)
                 Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
                 return
             }
@@ -283,12 +283,30 @@ class ContactsFragment : BaseFragment() {
                 Log.d("ContactsFragment", "Call initiated successfully")
                 // Lưu SIM đã sử dụng cho số này
                 simHelper.saveCustomSIM(phoneNumber, simAccount)
+                // Refresh RecentsFragment nếu có để cập nhật danh sách cuộc gọi
+                refreshRecentsFragmentIfNeeded()
             } else {
                 Toast.makeText(context, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             Log.e("ContactsFragment", "Error making call", e)
             Toast.makeText(context, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    /**
+     * Refresh RecentsFragment nếu nó đang được hiển thị
+     */
+    private fun refreshRecentsFragmentIfNeeded() {
+        try {
+            val activity = requireActivity()
+            if (activity is com.example.mycall.MainActivity) {
+                // Sử dụng phương thức từ MainActivity để refresh RecentsFragment
+                activity.refreshRecentsFragmentIfNeeded()
+            }
+        } catch (e: Exception) {
+            // Ignore errors - không quan trọng nếu không thể refresh
+            android.util.Log.d("ContactsFragment", "Could not refresh RecentsFragment", e)
         }
     }
     
@@ -431,7 +449,7 @@ class ContactsFragment : BaseFragment() {
             }
             REQUEST_CALL_PERMISSION -> {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    // Permission granted, user can make call now
+                    // Quyền được cấp, người dùng có thể thực hiện cuộc gọi ngay bây giờ
                 } else {
                     Toast.makeText(context, "Cần quyền gọi điện", Toast.LENGTH_LONG).show()
                 }
@@ -445,14 +463,26 @@ class ContactsFragment : BaseFragment() {
         when (requestCode) {
             REQUEST_CONTACT_DETAIL -> {
                 if (resultCode == android.app.Activity.RESULT_OK) {
-                    // Kiểm tra xem có thay đổi favorite status không
-                    val favoriteChanged = data?.getBooleanExtra("favorite_changed", false) ?: false
                     val phoneNumber = data?.getStringExtra("phone_number")
+                    
+                    // Kiểm tra xem có thay đổi trạng thái yêu thích không
+                    val favoriteChanged = data?.getBooleanExtra("favorite_changed", false) ?: false
                     val newFavoriteStatus = data?.getBooleanExtra("new_favorite_status", false) ?: false
                     
-                    if (favoriteChanged && phoneNumber != null) {
-                        // Cập nhật UI ngay lập tức cho contact cụ thể
-                        updateContactFavoriteStatus(phoneNumber, newFavoriteStatus)
+                    // Kiểm tra xem có thay đổi trạng thái chặn không
+                    val blockChanged = data?.getBooleanExtra("block_changed", false) ?: false
+                    val newBlockStatus = data?.getBooleanExtra("new_block_status", false) ?: false
+                    
+                    if (phoneNumber != null) {
+                        if (favoriteChanged) {
+                            // Cập nhật UI ngay lập tức cho contact cụ thể
+                            updateContactFavoriteStatus(phoneNumber, newFavoriteStatus)
+                        }
+                        
+                        if (blockChanged) {
+                            // Cập nhật UI ngay lập tức cho block status
+                            updateContactBlockStatus(phoneNumber, newBlockStatus)
+                        }
                     }
                 }
             }
@@ -460,40 +490,55 @@ class ContactsFragment : BaseFragment() {
     }
     
     private fun updateContactFavoriteStatus(phoneNumber: String, newFavoriteStatus: Boolean) {
-        // Cập nhật trong contactList (danh sách hiển thị)
+        // Cập nhật trong danh sách liên hệ (danh sách hiển thị)
         val contactIndex = contactList.indexOfFirst { it.phoneNumber == phoneNumber }
         if (contactIndex != -1) {
             contactList[contactIndex] = contactList[contactIndex].copy(isFavorite = newFavoriteStatus)
             contactAdapter.notifyItemChanged(contactIndex)
         }
         
-        // Cập nhật trong allContacts (danh sách gốc)
+        // Cập nhật trong tất cả liên hệ (danh sách gốc)
         val allContactIndex = allContacts.indexOfFirst { it.phoneNumber == phoneNumber }
         if (allContactIndex != -1) {
             allContacts[allContactIndex] = allContacts[allContactIndex].copy(isFavorite = newFavoriteStatus)
         }
     }
     
+    private fun updateContactBlockStatus(phoneNumber: String, newBlockStatus: Boolean) {
+        // Cập nhật trong danh sách liên hệ (danh sách hiển thị)
+        val contactIndex = contactList.indexOfFirst { it.phoneNumber == phoneNumber }
+        if (contactIndex != -1) {
+            contactList[contactIndex] = contactList[contactIndex].copy(isBlocked = newBlockStatus)
+            contactAdapter.notifyItemChanged(contactIndex)
+        }
+        
+        // Cập nhật trong tất cả liên hệ (danh sách gốc)
+        val allContactIndex = allContacts.indexOfFirst { it.phoneNumber == phoneNumber }
+        if (allContactIndex != -1) {
+            allContacts[allContactIndex] = allContacts[allContactIndex].copy(isBlocked = newBlockStatus)
+        }
+    }
+    
     private fun updateVoiceSearchButton() {
         val hasText = editTextSearch.text.toString().isNotEmpty()
         if (hasText) {
-            // Show delete icon when there's text
+            // Hiển thị biểu tượng xóa khi có văn bản
             buttonVoiceSearch.setImageResource(R.drawable.ic_delete)
         } else {
-            // Show mic icon when no text
+            // Hiển thị biểu tượng mic khi không có văn bản
             buttonVoiceSearch.setImageResource(R.drawable.ic_mic)
         }
     }
     
     private fun clearSearchAndHideKeyboard() {
-        // Clear the search text
+        // Xóa văn bản tìm kiếm
         editTextSearch.setText("")
         
-        // Hide keyboard
+        // Ẩn bàn phím
         val inputMethodManager = ContextCompat.getSystemService(requireContext(), InputMethodManager::class.java)
         inputMethodManager?.hideSoftInputFromWindow(editTextSearch.windowToken, 0)
         
-        // Clear focus from EditText
+        // Xóa focus khỏi EditText
         editTextSearch.clearFocus()
     }
     
@@ -502,7 +547,7 @@ class ContactsFragment : BaseFragment() {
             context = requireContext(),
             contact = contact,
             onContactDeleted = {
-                // Refresh the contact list after deletion
+                // Làm mới danh sách liên hệ sau khi xóa
                 contactCache.refreshCache()
                 loadAllContacts()
             }
@@ -529,14 +574,14 @@ class ContactsFragment : BaseFragment() {
     private fun exitEditMode() {
         buttonAddContact.visibility = View.VISIBLE
         editModeButtons.visibility = View.GONE
-        // TODO: Thêm logic để thoát edit mode nếu cần
+        // TODO: Thêm logic để thoát chế độ chỉnh sửa nếu cần
     }
     
     /**
      * Xóa tất cả favorites
      */
     private fun clearAllFavorites() {
-        // TODO: Implement clear all favorites functionality
+        // TODO: Triển khai chức năng xóa tất cả yêu thích
         Toast.makeText(context, "Clear all favorites", Toast.LENGTH_SHORT).show()
     }
     

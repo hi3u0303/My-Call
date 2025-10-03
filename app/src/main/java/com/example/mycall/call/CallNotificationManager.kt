@@ -25,8 +25,10 @@ class CallNotificationManager(private val context: Context) {
     companion object {
         private const val CHANNEL_ID_INCOMING = "incoming_call_channel"
         private const val CHANNEL_ID_OUTGOING = "outgoing_call_channel"
+        private const val CHANNEL_ID_BLOCKED = "blocked_call_channel"
         private const val NOTIFICATION_ID_INCOMING = 1001
         private const val NOTIFICATION_ID_OUTGOING = 1002
+        private const val NOTIFICATION_ID_BLOCKED = 1003
         
         private const val ACTION_ANSWER = "action_answer"
         private const val ACTION_DECLINE = "action_decline"
@@ -61,8 +63,18 @@ class CallNotificationManager(private val context: Context) {
                 description = "Thông báo cuộc gọi đi"
             }
             
+            // Channel cho cuộc gọi bị chặn
+            val blockedChannel = NotificationChannel(
+                CHANNEL_ID_BLOCKED,
+                "Cuộc gọi bị chặn",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Thông báo cuộc gọi bị chặn"
+            }
+            
             notificationManager.createNotificationChannel(incomingChannel)
             notificationManager.createNotificationChannel(outgoingChannel)
+            notificationManager.createNotificationChannel(blockedChannel)
         }
     }
     
@@ -227,10 +239,57 @@ class CallNotificationManager(private val context: Context) {
     }
     
     /**
+     * Hiển thị thông báo cuộc gọi bị chặn
+     */
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
+    fun showBlockedCallNotification(
+        title: String,
+        message: String,
+        phoneNumber: String
+    ) {
+        val intent = Intent(context, CallActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra("caller_number", phoneNumber)
+            putExtra("call_type", "blocked")
+        }
+        
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID_BLOCKED)
+            .setSmallIcon(R.drawable.ic_call_end)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setSubText(phoneNumber)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .setOngoing(false)
+            .build()
+        
+        if (hasNotificationPermission()) {
+            notificationManager.notify(NOTIFICATION_ID_BLOCKED, notification)
+        }
+    }
+    
+    /**
+     * Ẩn thông báo cuộc gọi bị chặn
+     */
+    fun hideBlockedCallNotification() {
+        notificationManager.cancel(NOTIFICATION_ID_BLOCKED)
+    }
+    
+    /**
      * Ẩn tất cả thông báo cuộc gọi
      */
     fun hideAllCallNotifications() {
         hideIncomingCallNotification()
         hideOutgoingCallNotification()
+        hideBlockedCallNotification()
     }
 }

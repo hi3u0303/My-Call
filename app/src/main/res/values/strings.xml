@@ -6,6 +6,11 @@
     <string name="title_keypad">Keypad</string>
     <string name="title_setting">Setting</string>
     
+    <!-- Block Callers Strings -->
+    <string name="block_callers_title">Block Callers</string>
+    <string name="block_callers_subtitle">Quản lý danh sách số bị chặn</string>
+    <string name="show_block_callers">Show Contact Block Callers</string>
+    
     <!-- Audio Route Strings -->
     <string name="audio_route_speaker">Loa ngoài</string>
     <string name="audio_route_earpiece">Tai nghe</string>

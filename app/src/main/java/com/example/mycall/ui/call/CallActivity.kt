@@ -29,7 +29,7 @@ class CallActivity : AppCompatActivity() {
     private lateinit var simHelper: SIMHelper
     private lateinit var audioRouteManager: AudioRouteManager
     
-    // UI Components
+    // Các thành phần giao diện người dùng
     private lateinit var textCallerName: TextView
     private lateinit var textCallerNumber: TextView
     private lateinit var textCallStatus: TextView
@@ -59,12 +59,12 @@ class CallActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        // Enable edge-to-edge display
+        // Bật hiển thị edge-to-edge
         WindowCompat.setDecorFitsSystemWindows(window, false)
         
         setContentView(R.layout.activity_call)
         
-        // Setup system window insets handling
+        // Thiết lập xử lý system window insets
         setupSystemWindowInsets()
         
         initViews()
@@ -135,7 +135,7 @@ class CallActivity : AppCompatActivity() {
             finish()
         }
         
-        // 1. button_mute: Toggle microphone on/off
+        // 1. button_mute: Bật/tắt microphone
         buttonMute.setOnClickListener {
             val success = audioRouteManager.toggleMute()
             if (success) {
@@ -143,13 +143,13 @@ class CallActivity : AppCompatActivity() {
                 val message = if (isMuted) "Micro đã tắt" else "Micro đã bật"
                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
                 
-                // Update button selection state
+                // Cập nhật trạng thái chọn nút
                 buttonMute.isSelected = isMuted
                 updateButtonTint(buttonMute, isMuted)
             }
         }
         
-        // 2. button_speaker: Switch between earpiece and speaker
+        // 2. button_speaker: Chuyển đổi giữa tai nghe và loa ngoài
         buttonSpeaker.setOnClickListener {
             val success = audioRouteManager.toggleSpeaker()
             if (success) {
@@ -162,7 +162,7 @@ class CallActivity : AppCompatActivity() {
                 }
                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
                 
-                // Update button selection state
+                // Cập nhật trạng thái chọn nút
                 buttonSpeaker.isSelected = isSpeakerOn
                 updateButtonTint(buttonSpeaker, isSpeakerOn)
             }

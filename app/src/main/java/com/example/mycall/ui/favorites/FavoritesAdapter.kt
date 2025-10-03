@@ -13,7 +13,8 @@ import com.example.mycall.utils.AvatarUtils
 class FavoritesAdapter(
     private var favorites: List<Contact>,
     private val onInfoClick: (Contact) -> Unit,
-    private val onRemoveFavoriteClick: (Contact) -> Unit
+    private val onRemoveFavoriteClick: (Contact) -> Unit,
+    private val onContactLongClick: (Contact, View) -> Unit
 ) : RecyclerView.Adapter<FavoritesAdapter.FavoriteViewHolder>() {
 
     class FavoriteViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -47,6 +48,12 @@ class FavoritesAdapter(
         // Set click listener for the entire item to show contact info
         holder.itemView.setOnClickListener {
             onInfoClick(contact)
+        }
+        
+        // Set long click listener for the entire item to show context menu
+        holder.itemView.setOnLongClickListener {
+            onContactLongClick(contact, holder.itemView)
+            true // Return true to consume the long click event
         }
     }
 

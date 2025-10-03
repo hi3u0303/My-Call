@@ -27,7 +27,7 @@ object AvatarUtils {
      */
     fun setSmallAvatarWithInitials(imageView: ImageView, displayName: String) {
         val initials = getInitials(displayName)
-        val bitmap = createAvatarBitmap(initials, 40) // Size nhỏ hơn cho list items
+        val bitmap = createAvatarBitmap(initials, 40) // Kích thước nhỏ hơn cho các mục danh sách
         imageView.setImageDrawable(BitmapDrawable(imageView.context.resources, bitmap))
     }
     

@@ -16,8 +16,12 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mycall.databinding.FragmentFavoritesBinding
 import com.example.mycall.data.contact.Contact
+import com.example.mycall.data.contact.ContactCache
+import com.example.mycall.data.sim.SIMHelper
+import com.example.mycall.data.sim.SIMContactsHelper
 import com.example.mycall.ui.contact.ContactDetailActivity
 import com.example.mycall.ui.contacts.AlphabetScrollHelper
+import com.example.mycall.ui.contacts.ContactContextMenu
 
 class FavoritesFragment : BaseFragment() {
 
@@ -27,6 +31,9 @@ class FavoritesFragment : BaseFragment() {
     private lateinit var favoritesViewModel: FavoritesViewModel
     private lateinit var favoritesAdapter: FavoritesAdapter
     private lateinit var alphabetScrollHelper: AlphabetScrollHelper
+    private lateinit var contactCache: ContactCache
+    private lateinit var simHelper: SIMHelper
+    private lateinit var simContactsHelper: SIMContactsHelper
     
     private val favoritesChangeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -44,7 +51,7 @@ class FavoritesFragment : BaseFragment() {
                 
                 if (contactName != null && contactPhone != null) {
                     val contact = Contact(
-                        id = 0, // We don't have the actual ID
+                        id = 0, // Chúng ta không có ID thực tế
                         displayName = contactName,
                         phoneNumber = contactPhone,
                         simId = contactSimId,
@@ -73,8 +80,13 @@ class FavoritesFragment : BaseFragment() {
     ): View {
         favoritesViewModel = ViewModelProvider(this).get(FavoritesViewModel::class.java)
         
-        // Set context for SIM contacts helper
+        // Đặt context cho SIM contacts helper
         favoritesViewModel.setContext(requireContext())
+        
+        // Khởi tạo các lớp helper
+        contactCache = ContactCache(requireContext())
+        simHelper = SIMHelper(requireContext())
+        simContactsHelper = SIMContactsHelper(requireContext())
 
         _binding = FragmentFavoritesBinding.inflate(inflater, container, false)
         val root: View = binding.root
@@ -84,7 +96,7 @@ class FavoritesFragment : BaseFragment() {
         setupClickListeners()
         observeViewModel()
 
-        // Load favorites when fragment is created
+        // Tải yêu thích khi fragment được tạo
         favoritesViewModel.loadFavorites()
 
         return root
@@ -92,7 +104,7 @@ class FavoritesFragment : BaseFragment() {
 
     override fun onResume() {
         super.onResume()
-        // Register broadcast receiver with RECEIVER_NOT_EXPORTED for Android 13+
+        // Đăng ký broadcast receiver với RECEIVER_NOT_EXPORTED cho Android 13+
         val filter = IntentFilter("com.example.mycall.FAVORITES_CHANGED")
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             requireContext().registerReceiver(favoritesChangeReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -103,11 +115,11 @@ class FavoritesFragment : BaseFragment() {
 
     override fun onPause() {
         super.onPause()
-        // Unregister broadcast receiver
+        // Hủy đăng ký broadcast receiver
         try {
             requireContext().unregisterReceiver(favoritesChangeReceiver)
         } catch (e: IllegalArgumentException) {
-            // Receiver was not registered
+            // Receiver chưa được đăng ký
         }
     }
 
@@ -115,7 +127,8 @@ class FavoritesFragment : BaseFragment() {
         favoritesAdapter = FavoritesAdapter(
             favorites = emptyList(),
             onInfoClick = { contact -> handleInfoClick(contact) },
-            onRemoveFavoriteClick = { contact -> showRemoveFavoriteDialog(contact) }
+            onRemoveFavoriteClick = { contact -> showRemoveFavoriteDialog(contact) },
+            onContactLongClick = { contact, view -> showContextMenu(contact, view) }
         )
 
         binding.recyclerViewFavorites.apply {
@@ -131,7 +144,7 @@ class FavoritesFragment : BaseFragment() {
             binding.alphabetScroll
         )
         
-        // Add scroll listener to update highlight when user scrolls
+        // Thêm scroll listener để cập nhật highlight khi người dùng cuộn
         binding.recyclerViewFavorites.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 super.onScrolled(recyclerView, dx, dy)
@@ -141,34 +154,34 @@ class FavoritesFragment : BaseFragment() {
     }
 
     private fun setupClickListeners() {
-        // Edit button functionality
+        // Chức năng nút chỉnh sửa
         binding.btnEdit.setOnClickListener {
-            // TODO: Implement edit mode functionality
+            // TODO: Triển khai chức năng chế độ chỉnh sửa
             android.widget.Toast.makeText(context, "Edit mode - Navigate to contacts to add favorites", android.widget.Toast.LENGTH_SHORT).show()
         }
         
-        // Done button functionality (when in edit mode)
+        // Chức năng nút hoàn thành (khi ở chế độ chỉnh sửa)
         binding.btnDone.setOnClickListener {
-            // TODO: Exit edit mode
+            // TODO: Thoát chế độ chỉnh sửa
             android.widget.Toast.makeText(context, "Done editing", android.widget.Toast.LENGTH_SHORT).show()
         }
         
-        // Clear button functionality (when in edit mode)
+        // Chức năng nút xóa (khi ở chế độ chỉnh sửa)
         binding.btnClear.setOnClickListener {
-            // TODO: Clear all favorites with confirmation
+            // TODO: Xóa tất cả yêu thích với xác nhận
             android.widget.Toast.makeText(context, "Clear all favorites", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun observeViewModel() {
         favoritesViewModel.favorites.observe(viewLifecycleOwner) { favorites ->
-            // Sort favorites alphabetically for alphabet scroll
+            // Sắp xếp yêu thích theo thứ tự bảng chữ cái cho alphabet scroll
             val sortedFavorites = favorites.sortedBy { it.displayName.lowercase() }
             
             favoritesAdapter.updateFavorites(sortedFavorites)
             updateEmptyState(sortedFavorites.isEmpty())
             
-            // Initialize or update alphabet scroll with sorted favorites
+            // Khởi tạo hoặc cập nhật alphabet scroll với yêu thích đã sắp xếp
             if (sortedFavorites.isNotEmpty()) {
                 alphabetScrollHelper.initialize(sortedFavorites, favoritesAdapter)
             } else {
@@ -177,7 +190,7 @@ class FavoritesFragment : BaseFragment() {
         }
 
         favoritesViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
-            // TODO: Show/hide loading indicator
+            // TODO: Hiển thị/ẩn chỉ báo tải
         }
     }
 
@@ -206,12 +219,12 @@ class FavoritesFragment : BaseFragment() {
             context = requireContext(),
             contactName = contact.displayName,
             onRemoveClick = {
-                // Remove from favorites
+                // Xóa khỏi yêu thích
                 favoritesViewModel.removeFromFavorites(contact)
                 android.widget.Toast.makeText(context, "Removed ${contact.displayName} from favorites", android.widget.Toast.LENGTH_SHORT).show()
             },
             onCancelClick = {
-                // Do nothing, dialog will dismiss automatically
+                // Không làm gì, dialog sẽ tự động đóng
             }
         )
         
@@ -227,13 +240,26 @@ class FavoritesFragment : BaseFragment() {
         _binding = null
     }
 
-    // Public method to add contact to favorites (called from other fragments)
+    // Phương thức công khai để thêm liên hệ vào yêu thích (được gọi từ các fragment khác)
     fun addToFavorites(contact: Contact) {
         favoritesViewModel.addToFavorites(contact)
     }
 
-    // Public method to remove contact from favorites (called from other fragments)
+    // Phương thức công khai để xóa liên hệ khỏi yêu thích (được gọi từ các fragment khác)
     fun removeFromFavorites(contact: Contact) {
         favoritesViewModel.removeFromFavorites(contact)
+    }
+    
+    private fun showContextMenu(contact: Contact, anchorView: android.view.View) {
+        val contextMenu = ContactContextMenu(
+            context = requireContext(),
+            contact = contact,
+            onContactDeleted = {
+                // Làm mới danh sách yêu thích sau khi xóa
+                contactCache.refreshCache()
+                favoritesViewModel.loadFavorites()
+            }
+        )
+        contextMenu.show(anchorView)
     }
 }

@@ -23,7 +23,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Enable edge-to-edge display
+        // Bật hiển thị edge-to-edge
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -36,22 +36,22 @@ class MainActivity : AppCompatActivity() {
 
         val navController = findNavController(R.id.nav_host_fragment_activity_main)
         
-        // Configure BottomNavigationView to show both icons and text labels
+        // Cấu hình BottomNavigationView để hiển thị cả biểu tượng và nhãn văn bản
         navView.labelVisibilityMode = BottomNavigationView.LABEL_VISIBILITY_LABELED
         
-        // Apply color selector for text labels
+        // Áp dụng bộ chọn màu cho nhãn văn bản
         navView.itemTextColor = getColorStateList(R.color.bottom_nav_text_color)
         
-        // Apply color selector for icons
+        // Áp dụng bộ chọn màu cho biểu tượng
         navView.itemIconTintList = getColorStateList(R.color.bottom_nav_icon_color)
         
-        // Remove ripple effect while keeping color and icon selectors
+        // Loại bỏ hiệu ứng ripple trong khi giữ bộ chọn màu và biểu tượng
         navView.itemRippleColor = null
         
-        // Setup navigation without ActionBar
+        // Thiết lập điều hướng không có ActionBar
         navView.setupWithNavController(navController)
 
-        // Setup system window insets handling
+        // Thiết lập xử lý system window insets
         setupSystemWindowInsets()
 
         // Xử lý intent từ hệ thống khi ứng dụng được gọi làm dialer
@@ -79,8 +79,8 @@ class MainActivity : AppCompatActivity() {
     
     private fun handlePhoneCall(phoneNumber: String) {
         // Kiểm tra xem có thể thực hiện cuộc gọi không
-        if (!callOutgoingManager.canMakeCall()) {
-            val error = callOutgoingManager.getCallError()
+        if (!callOutgoingManager.canMakeCall(phoneNumber)) {
+            val error = callOutgoingManager.getCallError(phoneNumber)
             Toast.makeText(this, "Không thể thực hiện cuộc gọi: $error", Toast.LENGTH_LONG).show()
             return
         }
@@ -89,8 +89,33 @@ class MainActivity : AppCompatActivity() {
         val success = callOutgoingManager.makeOutgoingCall(phoneNumber)
         if (success) {
             Toast.makeText(this, "Đang gọi $phoneNumber...", Toast.LENGTH_SHORT).show()
+            // Refresh RecentsFragment nếu có để cập nhật danh sách cuộc gọi
+            refreshRecentsFragmentIfNeeded()
         } else {
             Toast.makeText(this, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    /**
+     * Refresh RecentsFragment nếu nó đang được hiển thị
+     */
+    fun refreshRecentsFragmentIfNeeded() {
+        try {
+            val navController = findNavController(R.id.nav_host_fragment_activity_main)
+            val currentDestination = navController.currentDestination
+            if (currentDestination?.id == R.id.navigation_recents) {
+                // Nếu đang ở RecentsFragment, refresh nó
+                val fragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment_activity_main)
+                if (fragment is androidx.fragment.app.Fragment) {
+                    val recentsFragment = fragment.childFragmentManager.fragments.find { 
+                        it is com.example.mycall.ui.recents.RecentsFragment 
+                    } as? com.example.mycall.ui.recents.RecentsFragment
+                    recentsFragment?.refreshCallLogsFromExternal()
+                }
+            }
+        } catch (e: Exception) {
+            // Ignore errors - không quan trọng nếu không thể refresh
+            android.util.Log.d("MainActivity", "Could not refresh RecentsFragment", e)
         }
     }
 
@@ -107,10 +132,10 @@ class MainActivity : AppCompatActivity() {
             val systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             val navigationBars = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars())
             
-            // Apply padding to main container (excluding bottom for navigation)
+            // Áp dụng padding cho container chính (loại trừ bottom cho navigation)
             view.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
             
-            // Apply bottom padding to bottom navigation considering system navigation bar
+            // Áp dụng bottom padding cho bottom navigation xem xét system navigation bar
             val systemBottomInset = maxOf(systemBars.bottom, navigationBars.bottom)
             binding.navView.setPadding(
                 binding.navView.paddingLeft,

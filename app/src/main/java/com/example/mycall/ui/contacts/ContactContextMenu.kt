@@ -383,8 +383,8 @@ class ContactContextMenu(
     private fun makeCall() {
         if (checkCallPermission()) {
             // Kiểm tra có thể thực hiện cuộc gọi không
-            if (!callOutgoingManager.canMakeCall()) {
-                val error = callOutgoingManager.getCallError()
+            if (!callOutgoingManager.canMakeCall(contact.phoneNumber)) {
+                val error = callOutgoingManager.getCallError(contact.phoneNumber)
                 Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
                 return
             }
@@ -418,12 +418,29 @@ class ContactContextMenu(
                 android.util.Log.d("ContactContextMenu", "Call initiated successfully")
                 // Lưu SIM đã sử dụng cho số này
                 simHelper.saveCustomSIM(contact.phoneNumber, simAccount)
+                // Refresh RecentsFragment nếu có để cập nhật danh sách cuộc gọi
+                refreshRecentsFragmentIfNeeded()
             } else {
                 Toast.makeText(context, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             android.util.Log.e("ContactContextMenu", "Error making call", e)
             Toast.makeText(context, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    /**
+     * Refresh RecentsFragment nếu nó đang được hiển thị
+     */
+    private fun refreshRecentsFragmentIfNeeded() {
+        try {
+            if (context is com.example.mycall.MainActivity) {
+                // Sử dụng phương thức từ MainActivity để refresh RecentsFragment
+                (context as com.example.mycall.MainActivity).refreshRecentsFragmentIfNeeded()
+            }
+        } catch (e: Exception) {
+            // Ignore errors - không quan trọng nếu không thể refresh
+            android.util.Log.d("ContactContextMenu", "Could not refresh RecentsFragment", e)
         }
     }
     

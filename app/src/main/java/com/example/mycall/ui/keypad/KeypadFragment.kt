@@ -51,14 +51,14 @@ class KeypadFragment : Fragment() {
     private var phoneNumber = ""
     private var availableSIMs = listOf<SIMAccount>()
     private var searchResults = listOf<ContactSearchResult>()
-    private var isContactSelected = false // Flag để ngăn tìm kiếm lại sau khi chọn contact
+    private var isContactSelected = false // Cờ để ngăn tìm kiếm lại sau khi chọn liên hệ
     
-    // Constants
+    // Hằng số
     private val MAX_PHONE_DIGITS = 13
-    private val DELETE_DELAY_MS = 100L // Thời gian delay khi giữ nút xóa
-    private val DELETE_REPEAT_DELAY_MS = 50L // Thời gian delay giữa các lần xóa liên tục
+    private val DELETE_DELAY_MS = 100L // Thời gian trễ khi giữ nút xóa
+    private val DELETE_REPEAT_DELAY_MS = 50L // Thời gian trễ giữa các lần xóa liên tục
     
-    // Delete button handling
+    // Xử lý nút xóa
     private var deleteHandler: Handler? = null
     private var deleteRunnable: Runnable? = null
     private var isDeletePressed = false
@@ -82,13 +82,13 @@ class KeypadFragment : Fragment() {
         // Khôi phục số điện thoại từ ViewModel nếu có
         restorePhoneNumberFromViewModel(keypadViewModel)
         
-        // Apply responsive sizing based on screen size
+        // Áp dụng kích thước phản hồi dựa trên kích thước màn hình
         applyResponsiveSizing()
         
-        // Setup system window insets handling
+        // Thiết lập xử lý system window insets
         setupSystemWindowInsets()
         
-        // Setup guideline positioning
+        // Thiết lập vị trí guideline
         setupGuidelinePositioning()
         
         setupKeypadButtons()
@@ -160,8 +160,8 @@ class KeypadFragment : Fragment() {
         }
 
         // Kiểm tra có thể thực hiện cuộc gọi không
-        if (!callOutgoingManager.canMakeCall()) {
-            val error = callOutgoingManager.getCallError()
+        if (!callOutgoingManager.canMakeCall(phoneNumber)) {
+            val error = callOutgoingManager.getCallError(phoneNumber)
             Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
             return
         }
@@ -188,6 +188,8 @@ class KeypadFragment : Fragment() {
             
             if (success) {
                 Log.d("KeypadFragment", "Call from intent initiated successfully")
+                // Refresh RecentsFragment nếu có để cập nhật danh sách cuộc gọi
+                refreshRecentsFragmentIfNeeded()
             } else {
                 Toast.makeText(context, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
             }
@@ -349,8 +351,8 @@ class KeypadFragment : Fragment() {
 
     private fun makeCall(phoneNumber: String, simAccount: SIMAccount) {
         // Kiểm tra có thể thực hiện cuộc gọi không
-        if (!callOutgoingManager.canMakeCall()) {
-            val error = callOutgoingManager.getCallError()
+        if (!callOutgoingManager.canMakeCall(phoneNumber)) {
+            val error = callOutgoingManager.getCallError(phoneNumber)
             Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
             return
         }
@@ -362,8 +364,27 @@ class KeypadFragment : Fragment() {
             simAccount = simAccount
         )
         
-        if (!success) {
+        if (success) {
+            // Refresh RecentsFragment nếu có để cập nhật danh sách cuộc gọi
+            refreshRecentsFragmentIfNeeded()
+        } else {
             Toast.makeText(context, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    /**
+     * Refresh RecentsFragment nếu nó đang được hiển thị
+     */
+    private fun refreshRecentsFragmentIfNeeded() {
+        try {
+            val activity = requireActivity()
+            if (activity is com.example.mycall.MainActivity) {
+                // Sử dụng phương thức từ MainActivity để refresh RecentsFragment
+                activity.refreshRecentsFragmentIfNeeded()
+            }
+        } catch (e: Exception) {
+            // Ignore errors - không quan trọng nếu không thể refresh
+            android.util.Log.d("KeypadFragment", "Could not refresh RecentsFragment", e)
         }
     }
     
