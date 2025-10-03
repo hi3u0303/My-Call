@@ -4,7 +4,7 @@
     <!-- Keypad responsive dimensions for large screens -->
     <!-- Phone number display -->
     <dimen name="keypad_phone_number_text_size">48sp</dimen>
-    <dimen name="keypad_phone_number_margin_top">64dp</dimen>
+    <dimen name="keypad_phone_number_margin_top">74dp</dimen>
     <dimen name="keypad_phone_number_margin_horizontal">48dp</dimen>
     
     <!-- Keypad buttons -->

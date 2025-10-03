@@ -5,21 +5,40 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/white"
+    android:paddingBottom="16dp"
     tools:context=".ui.keypad.KeypadFragment">
 
     <!-- Add Contact Button -->
-    <ImageView
+    <LinearLayout
         android:id="@+id/btn_add_contact"
-        android:layout_width="@dimen/keypad_add_contact_button_size"
-        android:layout_height="@dimen/keypad_add_contact_button_size"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/keypad_add_contact_margin_top"
         android:layout_marginEnd="@dimen/keypad_add_contact_margin_end"
-        android:src="@drawable/ic_person_add_blue"
-        android:scaleType="centerInside"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        android:elevation="2dp"
+        android:background="@drawable/button_add_contact"
         android:clickable="true"
         android:focusable="true"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:src="@drawable/ic_add_contact"
+            android:layout_marginEnd="4dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Add number"
+            android:textSize="16sp" />
+
+    </LinearLayout>
 
     <!-- Phone number display -->
     <TextView
@@ -557,19 +576,28 @@
     </GridLayout>
 
     <!-- Call Button -->
-    <ImageView
+    <FrameLayout
         android:id="@+id/btn_call"
         android:layout_width="@dimen/keypad_call_button_size"
         android:layout_height="@dimen/keypad_call_button_size"
         android:layout_marginTop="@dimen/keypad_call_button_margin_top"
-        android:src="@drawable/btn_call"
-        android:scaleType="centerInside"
-        android:padding="@dimen/keypad_call_button_padding"
+        android:background="@drawable/button_call_background_selector"
         android:clickable="true"
         android:focusable="true"
+        android:elevation="8dp"
+        android:layout_marginBottom="60dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:src="@drawable/ic_call"
+            android:scaleType="centerInside"
+            android:padding="@dimen/keypad_call_button_padding" />
+
+    </FrameLayout>
 
     <!-- Delete Button -->
     <ImageView

@@ -88,12 +88,6 @@ class KeypadFragment : Fragment() {
         // Setup system window insets handling
         setupSystemWindowInsets()
         
-        // Setup bottom navigation height listener
-        setupBottomNavigationHeightListener()
-        
-        // Apply initial margin adjustment
-        applyInitialMarginAdjustment()
-        
         // Setup guideline positioning
         setupGuidelinePositioning()
         
@@ -834,8 +828,8 @@ class KeypadFragment : Fragment() {
         // Use the same base button height as grid buttons
         val baseButtonHeight = when {
             smallestWidthDp < 360 -> 60f // Small screens
-            smallestWidthDp < 600 -> 100f // Normal screens
-            else -> 120f // Large screens
+            smallestWidthDp < 600 -> 80f // Normal screens
+            else -> 100f // Large screens
         }
         
         val density = resources.displayMetrics.density
@@ -898,185 +892,31 @@ class KeypadFragment : Fragment() {
     }
     
     /**
-     * Setup system window insets handling to adjust call button margin/padding
-     * based on bottom navigation height and system bars
+     * Setup system window insets handling to adjust root layout padding
+     * based on system bars and navigation
      */
     private fun setupSystemWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             
-            // Delay to ensure bottom navigation is rendered
-            view.post {
-                adjustCallButtonForBottomSpacing(insets.bottom)
-            }
+            // Convert 16dp to pixels for minimum padding
+            val density = resources.displayMetrics.density
+            val minimumPaddingPx = (16 * density).toInt()
+            
+            // Apply padding to root layout to handle system bars
+            view.setPadding(
+                view.paddingLeft,
+                view.paddingTop,
+                view.paddingRight,
+                insets.bottom + minimumPaddingPx
+            )
+            
+            Log.d("KeypadFragment", "Applied system window insets - bottom: ${insets.bottom}px, minimum padding: ${minimumPaddingPx}px, total bottom padding: ${insets.bottom + minimumPaddingPx}px")
             
             windowInsets
         }
     }
     
-    /**
-     * Adjust call button margin based on bottom navigation and system bars
-     */
-    private fun adjustCallButtonForBottomSpacing(systemBottomInset: Int) {
-        // Get bottom navigation height from MainActivity
-        val bottomNavHeight = getBottomNavigationHeight()
-        
-        // Calculate minimum spacing (16dp converted to pixels)
-        val density = resources.displayMetrics.density
-        val minimumSpacing = resources.getDimensionPixelSize(R.dimen.keypad_call_button_minimum_spacing)
-        
-        // Calculate total bottom spacing needed
-        // Always ensure minimum spacing between call button and bottom navigation
-        val totalBottomSpacing = bottomNavHeight + systemBottomInset + minimumSpacing
-        
-        // Apply margin to call button
-        adjustCallButtonMargin(totalBottomSpacing)
-        
-        Log.d("KeypadFragment", "System insets - bottom: ${systemBottomInset}px, bottom nav height: ${bottomNavHeight}px, minimum spacing: ${minimumSpacing}px, total spacing: ${totalBottomSpacing}px")
-        
-        // Debug information for different Android versions
-        debugSystemInsetsInfo(systemBottomInset, bottomNavHeight, minimumSpacing)
-    }
-    
-    /**
-     * Debug system insets information
-     */
-    private fun debugSystemInsetsInfo(systemBottomInset: Int, bottomNavHeight: Int, minimumSpacing: Int) {
-        val deviceInfo = "Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})"
-        val hasBottomBar = systemBottomInset > 0
-        val spacingType = if (hasBottomBar) "with bottom status bar" else "without bottom status bar (gesture navigation)"
-        
-        Log.d("KeypadFragment", "Device: $deviceInfo")
-        Log.d("KeypadFragment", "Navigation type: $spacingType")
-        Log.d("KeypadFragment", "Final margin calculation: bottomNav($bottomNavHeight) + systemInset($systemBottomInset) + minimum($minimumSpacing) = ${bottomNavHeight + systemBottomInset + minimumSpacing}px")
-    }
-    
-    /**
-     * Apply initial margin adjustment when fragment is created
-     */
-    private fun applyInitialMarginAdjustment() {
-        // Delay to ensure layout is ready
-        binding.root.post {
-            if (_binding == null) {
-                Log.w("KeypadFragment", "Cannot apply initial margin adjustment - binding is null")
-                return@post
-            }
-            
-            try {
-                val insets = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(WindowInsetsCompat.Type.systemBars())
-                if (insets != null) {
-                    adjustCallButtonForBottomSpacing(insets.bottom)
-                } else {
-                    // Fallback: apply minimum spacing even without system insets
-                    val bottomNavHeight = getBottomNavigationHeight()
-                    val minimumSpacing = resources.getDimensionPixelSize(R.dimen.keypad_call_button_minimum_spacing)
-                    adjustCallButtonMargin(bottomNavHeight + minimumSpacing)
-                    Log.d("KeypadFragment", "Applied fallback margin: bottomNav($bottomNavHeight) + minimum($minimumSpacing)")
-                }
-            } catch (e: Exception) {
-                Log.e("KeypadFragment", "Error applying initial margin adjustment", e)
-            }
-        }
-    }
-    
-    /**
-     * Get bottom navigation height from MainActivity
-     */
-    private fun getBottomNavigationHeight(): Int {
-        return try {
-            val activity = requireActivity()
-            if (activity is MainActivity) {
-                // Get the bottom navigation view from MainActivity
-                val bottomNavView = activity.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.nav_view)
-                
-                // If height is 0, use measured height or default
-                val height = bottomNavView?.height ?: 0
-                if (height > 0) {
-                    height
-                } else {
-                    // Try to get measured height
-                    val measuredHeight = bottomNavView?.measuredHeight ?: 0
-                    if (measuredHeight > 0) {
-                        measuredHeight
-                    } else {
-                        getDefaultBottomNavHeight()
-                    }
-                }
-            } else {
-                getDefaultBottomNavHeight()
-            }
-        } catch (e: Exception) {
-            Log.e("KeypadFragment", "Error getting bottom navigation height", e)
-            getDefaultBottomNavHeight()
-        }
-    }
-    
-    /**
-     * Get default bottom navigation height when unable to get actual height
-     */
-    private fun getDefaultBottomNavHeight(): Int {
-        val density = resources.displayMetrics.density
-        // Default bottom navigation height is typically around 56dp
-        return (56 * density).toInt()
-    }
-    
-    /**
-     * Adjust call button margin based on bottom spacing
-     */
-    private fun adjustCallButtonMargin(bottomSpacing: Int) {
-        if (_binding == null) {
-            Log.w("KeypadFragment", "Cannot adjust call button margin - binding is null")
-            return
-        }
-        
-        try {
-            val layoutParams = binding.btnCall.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-            
-            // Convert pixels to dp for margin
-            val density = resources.displayMetrics.density
-            val marginBottomDp = (bottomSpacing / density).toInt()
-            
-            // Set bottom margin to ensure call button is above bottom navigation and system bars
-            layoutParams.bottomMargin = bottomSpacing
-            
-            binding.btnCall.layoutParams = layoutParams
-            
-            Log.d("KeypadFragment", "Adjusted call button bottom margin to: ${bottomSpacing}px (${marginBottomDp}dp)")
-            
-            // Force layout update
-            binding.btnCall.requestLayout()
-        } catch (e: IllegalStateException) {
-            Log.w("KeypadFragment", "Cannot adjust call button margin - fragment may be destroyed", e)
-        }
-    }
-    
-    /**
-     * Setup listener for bottom navigation height changes
-     */
-    private fun setupBottomNavigationHeightListener() {
-        try {
-            val activity = requireActivity()
-            if (activity is MainActivity) {
-                val bottomNavView = activity.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.nav_view)
-                bottomNavView?.viewTreeObserver?.addOnGlobalLayoutListener {
-                    // Check if binding is still valid before accessing it
-                    if (_binding != null) {
-                        try {
-                            // Re-adjust call button when bottom navigation layout changes
-                            val insets = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(WindowInsetsCompat.Type.systemBars())
-                            if (insets != null) {
-                                adjustCallButtonForBottomSpacing(insets.bottom)
-                            }
-                        } catch (e: IllegalStateException) {
-                            Log.w("KeypadFragment", "Binding is null, fragment may be destroyed", e)
-                        }
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            Log.e("KeypadFragment", "Error setting up bottom navigation height listener", e)
-        }
-    }
     
     /**
      * Setup guideline positioning to match the original layout proportions

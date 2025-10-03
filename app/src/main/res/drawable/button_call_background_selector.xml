@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    
+    <!-- Pressed state -->
+    <item android:state_pressed="true">
+        <shape android:shape="oval">
+            <gradient
+                android:startColor="#388E3C"
+                android:endColor="#1B5E20"
+                android:angle="135" />
+            <stroke
+                android:width="2dp"
+                android:color="#0D4A0D" />
+        </shape>
+    </item>
+    
+    <!-- Focused state -->
+    <item android:state_focused="true">
+        <shape android:shape="oval">
+            <gradient
+                android:startColor="#4CAF50"
+                android:endColor="#2E7D32"
+                android:angle="135" />
+            <stroke
+                android:width="3dp"
+                android:color="#66BB6A" />
+        </shape>
+    </item>
+    
+    <!-- Default state -->
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:startColor="#34C85A"
+                android:endColor="#34C85A"
+                android:angle="135" />
+            <stroke
+                android:width="2dp"
+                android:color="#34C85A" />
+        </shape>
+    </item>
+    
+</selector>

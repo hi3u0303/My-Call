@@ -8,7 +8,7 @@
     <!-- Viền xám -->
     <stroke
         android:width="0.5dp"
-        android:color="#FBF3F3" />
+        android:color="#FFFFFF" />
     
     <!-- Bo viền 8dp -->
     <corners android:radius="16dp" />
