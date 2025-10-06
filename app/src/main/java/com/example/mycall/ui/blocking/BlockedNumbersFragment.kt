@@ -51,7 +51,7 @@ class BlockedNumbersFragment : Fragment() {
             }
         )
         
-        binding.recyclerView.apply {
+        binding.blockCallers.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = blockedNumbersAdapter
         }
@@ -62,13 +62,19 @@ class BlockedNumbersFragment : Fragment() {
             showAddNumberDialog()
         }
         
-        binding.btnBlockingMethod.setOnClickListener {
-            showBlockingMethodDialog()
+        binding.btnAll.setOnClickListener {
+            showAllBlockedNumbers()
         }
         
-        binding.btnBlockingStats.setOnClickListener {
-            showBlockingStats()
-        }
+        binding.searchInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                filterBlockedNumbers(s?.toString() ?: "")
+            }
+            
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
     }
     
     private fun loadBlockedNumbers() {
@@ -168,40 +174,60 @@ class BlockedNumbersFragment : Fragment() {
         }
     }
     
-    private fun showBlockingMethodDialog() {
-        val dialog = BlockingMethodDialog { method ->
-            callScreeningHelper.setBlockingMethod(method)
-            Toast.makeText(requireContext(), "Đã chuyển sang phương pháp: $method", Toast.LENGTH_SHORT).show()
-            updateBlockingMethodDisplay()
-        }
-        dialog.show(childFragmentManager, "BlockingMethodDialog")
+    private fun showAllBlockedNumbers() {
+        // Show all blocked numbers without any filter
+        loadBlockedNumbers()
     }
     
-    private fun showBlockingStats() {
-        val stats = callScreeningHelper.getBlockingStats()
-        val dialog = BlockingStatsDialog(stats)
-        dialog.show(childFragmentManager, "BlockingStatsDialog")
-    }
-    
-    private fun updateBlockingMethodDisplay() {
-        val currentMethod = callScreeningHelper.getBlockingMethod()
-        val methodText = when (currentMethod) {
-            CallScreeningHelper.BLOCKING_METHOD_APP -> "Ứng dụng"
-            CallScreeningHelper.BLOCKING_METHOD_SYSTEM -> "Hệ thống Android"
-            CallScreeningHelper.BLOCKING_METHOD_CARRIER -> "Nhà mạng"
-            else -> "Không xác định"
+    private fun filterBlockedNumbers(query: String) {
+        lifecycleScope.launch {
+            try {
+                val allBlockedNumbers = callScreeningHelper.getBlockedNumbers().toList()
+                val systemBlockedNumbers = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                    callScreeningHelper.getSystemBlockedNumbers()
+                } else {
+                    emptyList()
+                }
+                val carrierBlockedNumbers = callScreeningHelper.getCarrierBlockedNumbers().toList()
+                
+                val allNumbers = (allBlockedNumbers + systemBlockedNumbers + carrierBlockedNumbers)
+                    .distinct()
+                    .map { number ->
+                        BlockedNumberItem(
+                            phoneNumber = number,
+                            blockingMethod = getBlockingMethodForNumber(number),
+                            isSystemBlocked = systemBlockedNumbers.contains(number),
+                            isCarrierBlocked = carrierBlockedNumbers.contains(number)
+                        )
+                    }
+                
+                val filteredNumbers = if (query.isBlank()) {
+                    allNumbers
+                } else {
+                    allNumbers.filter { 
+                        it.phoneNumber.contains(query, ignoreCase = true) ||
+                        it.blockingMethod.contains(query, ignoreCase = true)
+                    }
+                }
+                
+                blockedNumbersAdapter.submitList(filteredNumbers)
+                updateEmptyState(filteredNumbers.isEmpty())
+                
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), "Lỗi khi tìm kiếm: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
         }
-        binding.btnBlockingMethod.text = "Phương pháp: $methodText"
     }
     
     private fun updateEmptyState(isEmpty: Boolean) {
         binding.emptyState.visibility = if (isEmpty) View.VISIBLE else View.GONE
-        binding.recyclerView.visibility = if (isEmpty) View.GONE else View.VISIBLE
+        binding.blockCallers.visibility = if (isEmpty) View.GONE else View.VISIBLE
     }
     
     override fun onResume() {
         super.onResume()
-        updateBlockingMethodDisplay()
+        // Refresh the blocked numbers list when returning to the fragment
+        loadBlockedNumbers()
     }
     
     override fun onDestroyView() {

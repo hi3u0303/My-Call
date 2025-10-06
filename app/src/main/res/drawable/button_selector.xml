@@ -3,22 +3,22 @@
     <!-- Selected state: white background, black border -->
     <item android:state_selected="true">
         <shape android:shape="oval">
-            <solid android:color="@android:color/white" />
-            <stroke android:width="2dp" android:color="@android:color/white" />
+            <solid android:color="#838488" />
+            <stroke android:width="2dp" android:color="#838488" />
         </shape>
     </item>
     <!-- Pressed state: slightly darker background -->
     <item android:state_pressed="true">
         <shape android:shape="oval">
-            <solid android:color="#3A3756" />
-            <stroke android:width="2dp" android:color="#3A3756" />
+            <solid android:color="#666669" />
+            <stroke android:width="2dp" android:color="#666669" />
         </shape>
     </item>
     <!-- Default state: original background -->
     <item>
         <shape android:shape="oval">
-            <solid android:color="#4E4B78" />
-            <stroke android:width="2dp" android:color="#4E4B78" />
+            <solid android:color="#EBEDF0" />
+            <stroke android:width="2dp" android:color="#EBEDF0" />
         </shape>
     </item>
 </selector>

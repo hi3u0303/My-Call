@@ -11,6 +11,6 @@
 <!--        android:color="#FFFFFF" />-->
     
     <!-- Bo viền 8dp -->
-    <corners android:radius="16dp" />
+    <corners android:radius="8dp" />
     
 </shape>
