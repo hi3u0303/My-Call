@@ -53,6 +53,10 @@ dependencies {
     // CircleImageView for profile pictures
     implementation("de.hdodenhof:circleimageview:3.1.0")
     
+    // Glide for image loading from URLs
+    implementation("com.github.bumptech.glide:glide:4.16.0")
+    annotationProcessor("com.github.bumptech.glide:compiler:4.16.0")
+    
     // No external swipe library needed - using custom implementation
     
     testImplementation(libs.junit)

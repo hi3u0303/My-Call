@@ -8,6 +8,9 @@ import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.resource.bitmap.RoundedCorners
+import com.bumptech.glide.request.RequestOptions
 import com.example.mycall.R
 import com.example.mycall.ui.wallpaper.model.WallpaperItem
 
@@ -54,8 +57,17 @@ class WallpaperAdapter(
         fun bind(wallpaper: WallpaperItem) {
             tvWallpaperName.text = wallpaper.name
             
-            // Set image
-            ivWallpaper.setImageResource(wallpaper.imageRes)
+            // Load image from URL using Glide
+            Glide.with(itemView.context)
+                .load(wallpaper.imageUrl)
+                .apply(
+                    RequestOptions()
+                        .placeholder(R.drawable.ic_person_placeholder) // Placeholder while loading
+                        .error(R.drawable.ic_person_placeholder) // Error image if load fails
+                        .transform(RoundedCorners(16)) // Rounded corners
+                        .centerCrop()
+                )
+                .into(ivWallpaper)
             
             // Show selection state
             val isSelected = selectedWallpaper?.id == wallpaper.id

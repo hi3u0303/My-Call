@@ -16,18 +16,23 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Observer
+import com.bumptech.glide.Glide
+import com.bumptech.glide.request.RequestOptions
 import com.example.mycall.R
 import com.example.mycall.call.CallManager
 import com.example.mycall.call.CallState
 import com.example.mycall.call.AudioRouteManager
 import com.example.mycall.call.AudioRoute
 import com.example.mycall.data.sim.SIMHelper
+import com.example.mycall.ui.wallpaper.WallpaperManager
+import com.example.mycall.call.CallNotificationManager
 
 class CallActivity : AppCompatActivity() {
     
     private lateinit var callManager: CallManager
     private lateinit var simHelper: SIMHelper
     private lateinit var audioRouteManager: AudioRouteManager
+    private lateinit var notificationManager: CallNotificationManager
     
     // Các thành phần giao diện người dùng
     private lateinit var textCallerName: TextView
@@ -72,6 +77,7 @@ class CallActivity : AppCompatActivity() {
         handleIntent()
         setupClickListeners()
         observeCallState()
+        loadWallpaperBackground()
     }
     
     private fun initViews() {
@@ -100,6 +106,7 @@ class CallActivity : AppCompatActivity() {
         callManager = CallManager.getInstance()
         simHelper = SIMHelper(this)
         audioRouteManager = AudioRouteManager(this)
+        notificationManager = CallNotificationManager(this)
     }
     
     private fun handleIntent() {
@@ -132,6 +139,9 @@ class CallActivity : AppCompatActivity() {
         
         buttonDecline.setOnClickListener {
             callManager.rejectCall()
+            // Ẩn notification cuộc gọi đến ngay lập tức
+            notificationManager.hideIncomingCallNotification()
+            Log.d(TAG, "Decline button pressed - Incoming notification hidden")
             finish()
         }
         
@@ -143,7 +153,7 @@ class CallActivity : AppCompatActivity() {
                 val message = if (isMuted) "Micro đã tắt" else "Micro đã bật"
                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
                 
-                // Cập nhật trạng thái chọn nút
+                // Cập nhật trạng thái chọn nút - màu nền sẽ thay đổi từ #5F6062 sang #EBEDF0
                 buttonMute.isSelected = isMuted
                 updateButtonTint(buttonMute, isMuted)
             }
@@ -174,11 +184,13 @@ class CallActivity : AppCompatActivity() {
             if (isCurrentlyHold) {
                 callManager.unholdCall()
                 Toast.makeText(this, "Đã tiếp tục cuộc gọi", Toast.LENGTH_SHORT).show()
+                // Màu nền sẽ thay đổi từ #EBEDF0 sang #5F6062 (unselected)
                 buttonHold.isSelected = false
                 updateButtonTint(buttonHold, false)
             } else {
                 callManager.holdCall()
                 Toast.makeText(this, "Đã tạm dừng cuộc gọi", Toast.LENGTH_SHORT).show()
+                // Màu nền sẽ thay đổi từ #5F6062 sang #EBEDF0 (selected)
                 buttonHold.isSelected = true
                 updateButtonTint(buttonHold, true)
             }
@@ -191,6 +203,9 @@ class CallActivity : AppCompatActivity() {
         
         buttonEndCall.setOnClickListener {
             callManager.endCall()
+            // Ẩn notification cuộc gọi đi ngay lập tức
+            notificationManager.hideOutgoingCallNotification()
+            Log.d(TAG, "End call button pressed - Outgoing notification hidden")
             finish()
         }
         
@@ -250,6 +265,15 @@ class CallActivity : AppCompatActivity() {
             buttonHold.alpha = if (isHold) 0.5f else 1.0f
             buttonHold.isSelected = isHold
             updateButtonTint(buttonHold, isHold)
+        })
+        
+        // Ẩn notification khi cuộc gọi kết thúc
+        callManager.callState.observe(this, Observer { state ->
+            if (state == CallState.DISCONNECTED) {
+                // Ẩn tất cả notification cuộc gọi
+                notificationManager.hideAllCallNotifications()
+                Log.d(TAG, "Call ended - All notifications hidden")
+            }
         })
     }
     
@@ -430,18 +454,22 @@ class CallActivity : AppCompatActivity() {
     
     override fun onDestroy() {
         keypadDialog?.dismiss()
+        // Ẩn tất cả notification khi activity bị destroy
+        notificationManager.hideAllCallNotifications()
+        Log.d(TAG, "CallActivity destroyed - All notifications hidden")
         super.onDestroy()
-        Log.d(TAG, "CallActivity destroyed")
     }
     
     /**
      * Cập nhật tint color và icon cho button dựa trên trạng thái selection
+     * Selected: nền #EBEDF0, icon đen
+     * Unselected: nền #5F6062, icon trắng
      */
     private fun updateButtonTint(button: ImageButton, isSelected: Boolean) {
         when (button.id) {
             R.id.button_speaker -> {
                 if (isSelected) {
-                    button.setImageResource(R.drawable.ic_speaker_selected)
+                    button.setImageResource(R.drawable.ic_speaker)
                     button.setColorFilter(android.graphics.Color.BLACK)
                 } else {
                     button.setImageResource(R.drawable.ic_speaker)
@@ -450,8 +478,8 @@ class CallActivity : AppCompatActivity() {
             }
             R.id.button_mute -> {
                 if (isSelected) {
-                    button.setImageResource(R.drawable.ic_mute_selected)
-                    button.setColorFilter(android.graphics.Color.RED)
+                    button.setImageResource(R.drawable.ic_mute)
+                    button.setColorFilter(android.graphics.Color.BLACK)
                 } else {
                     button.setImageResource(R.drawable.ic_mute)
                     button.setColorFilter(android.graphics.Color.WHITE)
@@ -459,7 +487,7 @@ class CallActivity : AppCompatActivity() {
             }
             R.id.button_hold -> {
                 if (isSelected) {
-                    button.setImageResource(R.drawable.ic_pause_selected)
+                    button.setImageResource(R.drawable.ic_pause)
                     button.setColorFilter(android.graphics.Color.BLACK)
                 } else {
                     button.setImageResource(R.drawable.ic_pause)
@@ -468,7 +496,7 @@ class CallActivity : AppCompatActivity() {
             }
             R.id.button_add -> {
                 if (isSelected) {
-                    button.setImageResource(R.drawable.ic_person_add_selected)
+                    button.setImageResource(R.drawable.ic_person_add)
                     button.setColorFilter(android.graphics.Color.BLACK)
                 } else {
                     button.setImageResource(R.drawable.ic_person_add)
@@ -493,6 +521,43 @@ class CallActivity : AppCompatActivity() {
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
             windowInsets
+        }
+    }
+    
+    /**
+     * Load wallpaper background từ URL đã lưu
+     */
+    private fun loadWallpaperBackground() {
+        val selectedWallpaper = WallpaperManager.getSelectedWallpaper(this)
+        val rootView = findViewById<androidx.constraintlayout.widget.ConstraintLayout>(R.id.root_layout)
+        
+        if (selectedWallpaper != null) {
+            // Sử dụng Glide để load ảnh từ URL và set làm background
+            Glide.with(this)
+                .load(selectedWallpaper.imageUrl)
+                .apply(
+                    RequestOptions()
+                        .centerCrop()
+                        .placeholder(R.drawable.bg_call) // Fallback background
+                        .error(R.drawable.bg_call) // Error background
+                )
+                .into(object : com.bumptech.glide.request.target.CustomTarget<android.graphics.drawable.Drawable>() {
+                    override fun onResourceReady(
+                        resource: android.graphics.drawable.Drawable,
+                        transition: com.bumptech.glide.request.transition.Transition<in android.graphics.drawable.Drawable>?
+                    ) {
+                        rootView.background = resource
+                        Log.d(TAG, "Wallpaper loaded: ${selectedWallpaper.name}")
+                    }
+                    
+                    override fun onLoadCleared(placeholder: android.graphics.drawable.Drawable?) {
+                        // Không cần xử lý gì khi clear
+                    }
+                })
+        } else {
+            // Sử dụng background mặc định nếu không có wallpaper
+            rootView.setBackgroundResource(R.drawable.bg_call)
+            Log.d(TAG, "No wallpaper selected, using default background")
         }
     }
     

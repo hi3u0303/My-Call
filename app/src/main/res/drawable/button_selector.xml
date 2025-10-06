@@ -1,24 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Selected state: white background, black border -->
+    <!-- Trạng thái được chọn: nền sáng #EBEDF0, màu biểu tượng đen -->
     <item android:state_selected="true">
-        <shape android:shape="oval">
-            <solid android:color="#838488" />
-            <stroke android:width="2dp" android:color="#838488" />
-        </shape>
-    </item>
-    <!-- Pressed state: slightly darker background -->
-    <item android:state_pressed="true">
-        <shape android:shape="oval">
-            <solid android:color="#666669" />
-            <stroke android:width="2dp" android:color="#666669" />
-        </shape>
-    </item>
-    <!-- Default state: original background -->
-    <item>
         <shape android:shape="oval">
             <solid android:color="#EBEDF0" />
             <stroke android:width="2dp" android:color="#EBEDF0" />
+        </shape>
+    </item>
+    <!-- Trạng thái mặc định: nền tối #5F6062, màu biểu tượng là trắng -->
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#5F6062" />
+            <stroke android:width="2dp" android:color="#5F6062" />
         </shape>
     </item>
 </selector>

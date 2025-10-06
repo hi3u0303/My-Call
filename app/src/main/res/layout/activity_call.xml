@@ -2,10 +2,11 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_call"
     android:fitsSystemWindows="true"
+    android:background="@color/black"
     tools:context=".ui.call.CallActivity">
 
     <!-- Header với thông tin cuộc gọi -->
@@ -170,10 +171,10 @@
                     android:id="@+id/button_mute"
                     android:layout_width="64dp"
                     android:layout_height="64dp"
-                    android:src="@drawable/ic_mute"
-                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_mic"
                     android:padding="20dp"
                     android:background="@drawable/button_selector"
+                    android:scaleType="centerInside"
                     android:contentDescription="Mute"/>
 
                 <TextView
@@ -208,8 +209,7 @@
                     android:id="@+id/button_add"
                     android:layout_width="64dp"
                     android:layout_height="64dp"
-                    android:src="@drawable/ic_person_add"
-                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_add_contact"
                     android:padding="16dp"
                     android:background="@drawable/button_selector"
                     android:contentDescription="Add"/>
@@ -266,7 +266,6 @@
                     android:layout_width="64dp"
                     android:layout_height="64dp"
                     android:src="@drawable/ic_keypad"
-                    android:scaleType="centerInside"
                     android:padding="20dp"
                     android:background="@drawable/button_selector"
                     android:contentDescription="Keypad"/>
