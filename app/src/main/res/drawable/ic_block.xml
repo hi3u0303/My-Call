@@ -1,11 +1,13 @@
-<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
-    android:viewportHeight="24"
-    android:tint="?attr/colorOnSurface">
+    android:viewportHeight="24">
     <path
-        android:fillColor="@android:color/white"
-        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM4,12c0,-4.42 3.58,-8 8,-8 1.85,0 3.55,0.63 4.9,1.69L5.69,16.9C4.63,15.55 4,13.85 4,12zM12,20c-1.85,0 -3.55,-0.63 -4.9,-1.69L18.31,7.1C19.37,8.45 20,10.15 20,12c0,4.42 -3.58,8 -8,8z"/>
+        android:fillColor="#FFFF2D55"
+        android:fillAlpha="0.4"
+        android:pathData="M16.19 2H7.81C4.17 2 2 4.17 2 7.81v8.37C2 19.83 4.17 22 7.81 22h8.37c3.64 0 5.81-2.17 5.81-5.81V7.81C22 4.17 19.83 2 16.19 2Z"/>
+    <path
+        android:fillColor="#FFFF2D55"
+        android:pathData="M13.06 12l2.3-2.3c0.29-0.29 0.29-0.77 0-1.06-0.29-0.29-0.77-0.29-1.06 0l-2.3 2.3-2.3-2.3c-0.29-0.29-0.77-0.29-1.06 0-0.29 0.29-0.29 0.77 0 1.06l2.3 2.3-2.3 2.3c-0.29 0.29-0.29 0.77 0 1.06 0.15 0.15 0.34 0.22 0.53 0.22s0.38-0.07 0.53-0.22l2.3-2.3 2.3 2.3c0.15 0.15 0.34 0.22 0.53 0.22s0.38-0.07 0.53-0.22c0.29-0.29 0.29-0.77 0-1.06l-2.3-2.3Z"/>
 </vector>

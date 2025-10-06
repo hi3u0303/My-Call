@@ -17,4 +17,18 @@
     <string name="audio_route_bluetooth">Bluetooth</string>
     <string name="audio_route_wired_headset">Tai nghe có dây</string>
     <string name="audio_route_wired_or_earpiece">Tai nghe có dây hoặc tai nghe</string>
+    
+    <!-- Settings Strings -->
+    <string name="settings_wallpaper">Wallpaper</string>
+    <string name="settings_wallpaper_subtitle">Thay đổi hình nền ứng dụng</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_subtitle">Chọn giao diện sáng/tối</string>
+    <string name="settings_keyboard_sound">Keyboard Sound</string>
+    <string name="settings_keyboard_sound_subtitle">Bật/tắt âm thanh bàn phím</string>
+    <string name="settings_keyboard_vibrate">Keyboard Vibrate</string>
+    <string name="settings_keyboard_vibrate_subtitle">Bật/tắt rung khi gõ phím</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_subtitle">Chọn ngôn ngữ ứng dụng</string>
+    <string name="settings_fake_call">Fake call</string>
+    <string name="settings_fake_call_subtitle">Cuộc gọi giả để thoát khỏi tình huống khó xử</string>
 </resources>
