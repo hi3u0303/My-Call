@@ -12,6 +12,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.example.mycall.databinding.FragmentSettingBinding
 import com.example.mycall.ui.blocking.BlockedNumbersActivity
+import com.example.mycall.ui.wallpaper.WallpaperSelectionActivity
 
 class SettingFragment : Fragment() {
 
@@ -100,36 +101,36 @@ class SettingFragment : Fragment() {
     }
     
     private fun showWallpaperOptions() {
-        Toast.makeText(requireContext(), "Chức năng Wallpaper đang được phát triển", Toast.LENGTH_SHORT).show()
-        // TODO: Implement wallpaper selection
+        val intent = Intent(requireContext(), WallpaperSelectionActivity::class.java)
+        startActivity(intent)
     }
     
     private fun showThemeOptions() {
-        Toast.makeText(requireContext(), "Chức năng Theme đang được phát triển", Toast.LENGTH_SHORT).show()
+        Toast.makeText(requireContext(), "Theme feature is under development", Toast.LENGTH_SHORT).show()
         // TODO: Implement theme selection
     }
     
     private fun saveKeyboardSoundSetting(enabled: Boolean) {
         sharedPreferences.edit().putBoolean("keyboard_sound", enabled).apply()
         Toast.makeText(requireContext(), 
-            if (enabled) "Đã bật âm thanh bàn phím" else "Đã tắt âm thanh bàn phím", 
+            if (enabled) "Keyboard sound enabled" else "Keyboard sound disabled", 
             Toast.LENGTH_SHORT).show()
     }
     
     private fun saveKeyboardVibrateSetting(enabled: Boolean) {
         sharedPreferences.edit().putBoolean("keyboard_vibrate", enabled).apply()
         Toast.makeText(requireContext(), 
-            if (enabled) "Đã bật rung bàn phím" else "Đã tắt rung bàn phím", 
+            if (enabled) "Keyboard vibration enabled" else "Keyboard vibration disabled", 
             Toast.LENGTH_SHORT).show()
     }
     
     private fun showLanguageOptions() {
-        Toast.makeText(requireContext(), "Chức năng Language đang được phát triển", Toast.LENGTH_SHORT).show()
+        Toast.makeText(requireContext(), "Language feature is under development", Toast.LENGTH_SHORT).show()
         // TODO: Implement language selection
     }
     
     private fun showFakeCallOptions() {
-        Toast.makeText(requireContext(), "Chức năng Fake Call đang được phát triển", Toast.LENGTH_SHORT).show()
+        Toast.makeText(requireContext(), "Fake Call feature is under development", Toast.LENGTH_SHORT).show()
         // TODO: Implement fake call functionality
     }
 
