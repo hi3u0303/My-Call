@@ -3,6 +3,7 @@ package com.example.mycall
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -56,6 +57,12 @@ class MainActivity : AppCompatActivity() {
 
         // Xử lý intent từ hệ thống khi ứng dụng được gọi làm dialer
         handleIncomingIntent(intent)
+        
+        // Xử lý navigation intent nếu có
+        val navigateTo = intent.getStringExtra("navigate_to")
+        if (navigateTo == "contacts") {
+            navigateToContactsFragment()
+        }
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -64,6 +71,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleIncomingIntent(intent: Intent) {
+        // Kiểm tra xem có cần navigate đến fragment cụ thể không
+        val navigateTo = intent.getStringExtra("navigate_to")
+        if (navigateTo == "contacts") {
+            navigateToContactsFragment()
+            return
+        }
+        
         when (intent.action) {
             Intent.ACTION_CALL,
             Intent.ACTION_DIAL,
@@ -125,6 +139,19 @@ class MainActivity : AppCompatActivity() {
             putString("phone_number", phoneNumber)
         }
         navController.navigate(R.id.navigation_keypad, bundle)
+    }
+    
+    /**
+     * Navigate to ContactsFragment
+     */
+    private fun navigateToContactsFragment() {
+        try {
+            val navController = findNavController(R.id.nav_host_fragment_activity_main)
+            navController.navigate(R.id.navigation_contacts)
+            Log.d("MainActivity", "Navigated to ContactsFragment")
+        } catch (e: Exception) {
+            Log.e("MainActivity", "Error navigating to ContactsFragment", e)
+        }
     }
 
     private fun setupSystemWindowInsets() {

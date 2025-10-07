@@ -28,6 +28,7 @@ import com.example.mycall.ui.contacts.SIMSelectionDialog
 import com.example.mycall.call.CallOutgoingManager
 import android.graphics.Canvas
 import kotlin.math.abs
+import com.example.mycall.ui.dialogs.DeletingDialog
 
 class RecentsFragment : BaseFragment() {
 
@@ -39,6 +40,7 @@ class RecentsFragment : BaseFragment() {
     private lateinit var simHelper: SIMHelper
     private lateinit var callOutgoingManager: CallOutgoingManager
     private var customSwipeCallback: ItemTouchHelper.SimpleCallback? = null
+    private var deletingDialog: DeletingDialog? = null
     
     private val PERMISSION_REQUEST_CODE = 1001
     private var isEditMode = false
@@ -429,7 +431,7 @@ class RecentsFragment : BaseFragment() {
     }
     
     private fun initializeSegmentedControl() {
-        // Initialize with All tab selected
+        // Khởi tạo với tab Tất cả được chọn
         updateSegmentedControlUI(RecentsViewModel.FilterType.ALL)
     }
     
@@ -444,10 +446,10 @@ class RecentsFragment : BaseFragment() {
         }
         
         viewModel.searchQuery.observe(viewLifecycleOwner) { query ->
-            // Update clear button visibility based on search query
+            // Cập nhật khả năng hiển thị nút xóa dựa trên truy vấn tìm kiếm
             binding.buttonClearSearch.visibility = if (query.isNotEmpty()) View.VISIBLE else View.GONE
             
-            // Update EditText if it's different from current text (to avoid infinite loop)
+            // Cập nhật EditText nếu nó khác với văn bản hiện tại (để tránh vòng lặp vô hạn)
             if (binding.editTextSearch.text.toString() != query) {
                 binding.editTextSearch.setText(query)
                 binding.editTextSearch.setSelection(query.length)
@@ -516,7 +518,7 @@ class RecentsFragment : BaseFragment() {
         // Kiểm tra có thể thực hiện cuộc gọi không
         if (!callOutgoingManager.canMakeCall(phoneNumber)) {
             val error = callOutgoingManager.getCallError(phoneNumber)
-            android.widget.Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(context, error ?: "Unable to make call", android.widget.Toast.LENGTH_LONG).show()
             return
         }
         
@@ -549,15 +551,14 @@ class RecentsFragment : BaseFragment() {
                 // TỐI ƯU: Refresh SIM cache sau khi thay đổi cấu hình SIM
                 refreshSIMCacheIfNeeded()
                 
-                // QUAN TRỌNG: Refresh call logs sau khi thực hiện cuộc gọi
-                // để đảm bảo danh sách được cập nhật ngay lập tức
+                // Refresh call logs sau khi thực hiện cuộc gọi để đảm bảo danh sách được cập nhật ngay lập tức
                 refreshCallLogs()
             } else {
-                android.widget.Toast.makeText(context, "Không thể thực hiện cuộc gọi", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, "Unable to make call", android.widget.Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             android.util.Log.e("RecentsFragment", "Error making call", e)
-            android.widget.Toast.makeText(context, "Lỗi khi thực hiện cuộc gọi: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, "Error while making call: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
     
@@ -702,7 +703,7 @@ class RecentsFragment : BaseFragment() {
             bg.animate()
                 .alpha(0f)
                 .translationX(slideOutDistance) // Slide back out to right
-                .setDuration(800) // Chậm rãi và mượt mà
+                .setDuration(800)
                 .setInterpolator(android.view.animation.AccelerateInterpolator(1.5f))
                 .withEndAction {
                     bg.visibility = View.GONE
@@ -726,39 +727,69 @@ class RecentsFragment : BaseFragment() {
     }
     
     private fun performSingleDelete(callLog: CallLogEntry) {
-        // Delete single call log
-        viewModel.deleteCallLog(callLog.id)
+        // Hiển thị dialog "đang xóa"
+        showDeletingDialog("Deleting call...")
         
-        // Remove SIM configuration for this phone number
-        simHelper.removeCustomSIM(callLog.phoneNumber)
-        
-        // CRITICAL: Reset all visible ViewHolders to prevent background bleeding
-        resetAllVisibleViewHolders()
-        
-        android.widget.Toast.makeText(context, "Call deleted", android.widget.Toast.LENGTH_SHORT).show()
+        // Thực hiện xóa trong background thread để tránh block UI
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            try {
+                // Delete single call log
+                viewModel.deleteCallLog(callLog.id)
+                
+                // Remove SIM configuration for this phone number
+                simHelper.removeCustomSIM(callLog.phoneNumber)
+                
+                // CRITICAL: Reset all visible ViewHolders to prevent background bleeding
+                resetAllVisibleViewHolders()
+                
+                // Đóng dialog và hiển thị thông báo thành công
+                hideDeletingDialog()
+                android.widget.Toast.makeText(context, "The call has been deleted.", android.widget.Toast.LENGTH_SHORT).show()
+                
+            } catch (e: Exception) {
+                // Xử lý lỗi nếu có
+                hideDeletingDialog()
+                android.widget.Toast.makeText(context, "Error when deleting call", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }, 800) // Delay 800ms để người dùng thấy animation
     }
     
     private fun performClearAll() {
-        // Get all call logs
-        val allCallLogs = callLogAdapter.getCallLogs()
-        val allIds = allCallLogs.map { it.id }.toSet()
-        val phoneNumbers = allCallLogs.map { it.phoneNumber }.distinct()
+        // Hiển thị dialog "đang xóa"
+        showDeletingDialog("Deleting all calls...")
         
-        // Delete all call logs
-        viewModel.deleteMultipleCallLogs(allIds)
-        
-        // Remove SIM configurations for all phone numbers
-        phoneNumbers.forEach { phoneNumber ->
-            simHelper.removeCustomSIM(phoneNumber)
-        }
-        
-        // CRITICAL: Reset all visible ViewHolders to prevent background bleeding
-        resetAllVisibleViewHolders()
-        
-        // Exit edit mode
-        exitEditMode()
-        
-        android.widget.Toast.makeText(context, "All calls deleted", android.widget.Toast.LENGTH_SHORT).show()
+        // Thực hiện xóa trong background thread
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            try {
+                // Get all call logs
+                val allCallLogs = callLogAdapter.getCallLogs()
+                val allIds = allCallLogs.map { it.id }.toSet()
+                val phoneNumbers = allCallLogs.map { it.phoneNumber }.distinct()
+                
+                // Delete all call logs
+                viewModel.deleteMultipleCallLogs(allIds)
+                
+                // Remove SIM configurations for all phone numbers
+                phoneNumbers.forEach { phoneNumber ->
+                    simHelper.removeCustomSIM(phoneNumber)
+                }
+                
+                // CRITICAL: Reset all visible ViewHolders to prevent background bleeding
+                resetAllVisibleViewHolders()
+                
+                // Exit edit mode
+                exitEditMode()
+                
+                // Đóng dialog và hiển thị thông báo thành công
+                hideDeletingDialog()
+                android.widget.Toast.makeText(context, "All calls have been deleted", android.widget.Toast.LENGTH_SHORT).show()
+                
+            } catch (e: Exception) {
+                // Xử lý lỗi nếu có
+                hideDeletingDialog()
+                android.widget.Toast.makeText(context, "Error when deleting call", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }, 1000) // Delay 1 giây cho xóa tất cả
     }
     
     /**
@@ -807,10 +838,30 @@ class RecentsFragment : BaseFragment() {
     
     override fun onStart() {
         super.onStart()
-        // Đảm bảo dữ liệu được load khi fragment bắt đầu
+        // Chỉ load dữ liệu nếu chưa có hoặc đã quá cũ
         if (::viewModel.isInitialized) {
-            viewModel.loadCallLogs()
+            viewModel.loadCallLogs() // Sẽ tự động kiểm tra cache
         }
+    }
+    
+    /**
+     * Hiển thị dialog "đang xóa"
+     */
+    private fun showDeletingDialog(message: String) {
+        if (deletingDialog?.isVisible == true) {
+            return // Đã có dialog đang hiển thị
+        }
+        
+        deletingDialog = DeletingDialog.newInstance(message)
+        deletingDialog?.show(parentFragmentManager, "deleting_dialog")
+    }
+    
+    /**
+     * Ẩn dialog "đang xóa"
+     */
+    private fun hideDeletingDialog() {
+        deletingDialog?.dismiss()
+        deletingDialog = null
     }
     
     /**
@@ -818,7 +869,7 @@ class RecentsFragment : BaseFragment() {
      */
     private fun refreshCallLogs() {
         if (::viewModel.isInitialized) {
-            viewModel.loadCallLogs()
+            viewModel.loadCallLogs(forceRefresh = true) // Force refresh khi cần thiết
         }
     }
     
@@ -832,6 +883,8 @@ class RecentsFragment : BaseFragment() {
     
     override fun onDestroyView() {
         super.onDestroyView()
+        // Cleanup dialog nếu đang hiển thị
+        hideDeletingDialog()
         _binding = null
     }
 }

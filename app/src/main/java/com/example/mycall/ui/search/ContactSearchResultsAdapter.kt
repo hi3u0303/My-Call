@@ -8,6 +8,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mycall.R
 import com.example.mycall.data.contact.ContactSearchResult
+import com.example.mycall.utils.AvatarHelper
 
 class ContactSearchResultsAdapter(
     private val onContactClick: (ContactSearchResult) -> Unit,
@@ -16,6 +17,7 @@ class ContactSearchResultsAdapter(
 
     private var contacts = listOf<ContactSearchResult>()
     private var searchQuery = ""
+    private lateinit var avatarHelper: AvatarHelper
 
     fun updateContacts(newContacts: List<ContactSearchResult>, query: String = "") {
         contacts = newContacts
@@ -26,6 +28,12 @@ class ContactSearchResultsAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ContactViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_contact_search_result, parent, false)
+        
+        // Khởi tạo AvatarHelper nếu chưa có
+        if (!::avatarHelper.isInitialized) {
+            avatarHelper = AvatarHelper(parent.context)
+        }
+        
         return ContactViewHolder(view)
     }
 
@@ -48,6 +56,9 @@ class ContactSearchResultsAdapter(
             // Làm đậm phần số điện thoại trùng khớp
             val highlightedNumber = highlightPhoneNumber(contact.phoneNumber, searchQuery)
             textContactNumber.text = highlightedNumber
+            
+            // Set avatar
+            avatarHelper.setupAvatar(imgContactIcon, contact.displayName, contact.photoUri)
 
             // Set click listeners
             itemView.setOnClickListener {

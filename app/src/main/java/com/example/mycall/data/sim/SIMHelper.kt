@@ -24,18 +24,30 @@ class SIMHelper(private val context: Context) {
     }
     
     /**
-     * Lấy danh sách SIM có sẵn
+     * Lấy danh sách SIM có sẵn sử dụng SubscriptionManager
      */
     fun getAvailableSIMCards(): List<SIMAccount> {
         val simList = mutableListOf<SIMAccount>()
         
         try {
+            // Kiểm tra quyền READ_PHONE_STATE
+            if (!hasPhoneStatePermission()) {
+                Log.w(TAG, "Missing READ_PHONE_STATE permission, using fallback SIM info")
+                return getFallbackSIMCards()
+            }
+            
             val subscriptionInfoList = subscriptionManager.activeSubscriptionInfoList
             subscriptionInfoList?.forEach { info ->
-                simList.add(SIMAccount.fromSubscriptionInfo(info))
+                val simAccount = SIMAccount.fromSubscriptionInfo(info)
+                simList.add(simAccount)
+                Log.d(TAG, "Found SIM: ${simAccount.displayName} (ID: ${simAccount.subscriptionId})")
             }
         } catch (e: SecurityException) {
-            e.printStackTrace()
+            Log.e(TAG, "Security exception getting SIM cards", e)
+            return getFallbackSIMCards()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error getting SIM cards", e)
+            return getFallbackSIMCards()
         }
         
         // Nếu không có SIM nào, thêm default SIM
@@ -44,6 +56,55 @@ class SIMHelper(private val context: Context) {
         }
         
         return simList
+    }
+    
+    /**
+     * Fallback SIM cards khi không có quyền hoặc lỗi
+     */
+    private fun getFallbackSIMCards(): List<SIMAccount> {
+        val fallbackSIMs = mutableListOf<SIMAccount>()
+        
+        // Tạo SIM giả lập dựa trên số lượng slot
+        try {
+            val slotCount = getSIMSlotCount()
+            for (i in 0 until slotCount) {
+                val simAccount = SIMAccount(
+                    subscriptionId = i,
+                    displayName = "SIM ${i + 1}",
+                    carrierName = "Unknown Carrier",
+                    phoneNumber = null,
+                    isActive = true,
+                    slotIndex = i,
+                    iconTint = 0
+                )
+                fallbackSIMs.add(simAccount)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error creating fallback SIM cards", e)
+        }
+        
+        // Nếu vẫn không có SIM nào, thêm default SIM
+        if (fallbackSIMs.isEmpty()) {
+            fallbackSIMs.add(SIMAccount.getDefaultSIM())
+        }
+        
+        return fallbackSIMs
+    }
+    
+    /**
+     * Lấy số lượng slot SIM
+     */
+    private fun getSIMSlotCount(): Int {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
+                subscriptionManager.activeSubscriptionInfoList?.size ?: 1
+            } else {
+                1 // Giả định 1 SIM cho Android cũ
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error getting SIM slot count", e)
+            1
+        }
     }
     
     /**
@@ -155,11 +216,78 @@ class SIMHelper(private val context: Context) {
     /**
      * Kiểm tra quyền READ_PHONE_STATE
      */
-    private fun hasPhoneStatePermission(): Boolean {
+    fun hasPhoneStatePermission(): Boolean {
         return ContextCompat.checkSelfPermission(
             context, 
             Manifest.permission.READ_PHONE_STATE
         ) == PackageManager.PERMISSION_GRANTED
+    }
+    
+    /**
+     * Kiểm tra quyền READ_CONTACTS
+     */
+    fun hasContactsPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(
+            context, 
+            Manifest.permission.READ_CONTACTS
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+    
+    /**
+     * Kiểm tra quyền WRITE_CONTACTS
+     */
+    fun hasWriteContactsPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(
+            context, 
+            Manifest.permission.WRITE_CONTACTS
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+    
+    /**
+     * Kiểm tra tất cả quyền cần thiết cho SIM contacts
+     */
+    fun hasAllRequiredPermissions(): Boolean {
+        return hasPhoneStatePermission() && hasContactsPermission()
+    }
+    
+    /**
+     * Lấy thông tin SIM với SubscriptionManager
+     */
+    fun getSIMInfoWithSubscriptionManager(): List<SIMAccount> {
+        val simList = mutableListOf<SIMAccount>()
+        
+        try {
+            if (!hasPhoneStatePermission()) {
+                Log.w(TAG, "Missing READ_PHONE_STATE permission")
+                return getFallbackSIMCards()
+            }
+            
+            val subscriptionInfoList = subscriptionManager.activeSubscriptionInfoList
+            subscriptionInfoList?.forEach { info ->
+                val simAccount = SIMAccount.fromSubscriptionInfo(info)
+                
+                // Thêm thông tin chi tiết từ SubscriptionManager
+                val detailedAccount = simAccount.copy(
+                    phoneNumber = getSIMPhoneNumber(info.subscriptionId),
+                    carrierName = getCarrierName(info.subscriptionId)
+                )
+                
+                simList.add(detailedAccount)
+                Log.d(TAG, "SIM Info: ${detailedAccount.displayName} - ${detailedAccount.carrierName} - ${detailedAccount.phoneNumber}")
+            }
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Security exception getting SIM info", e)
+            return getFallbackSIMCards()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error getting SIM info", e)
+            return getFallbackSIMCards()
+        }
+        
+        return if (simList.isEmpty()) {
+            listOf(SIMAccount.getDefaultSIM())
+        } else {
+            simList
+        }
     }
     
     /**

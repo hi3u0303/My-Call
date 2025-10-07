@@ -47,6 +47,7 @@ class RecentsHelper(private val context: Context) {
      * Lấy lịch sử cuộc gọi - TỐI ƯU HÓA HIỆU SUẤT
      */
     fun getCallLogs(limit: Int = 50): List<CallLogEntry> {
+        val startTime = System.currentTimeMillis()
         val callLogs = mutableListOf<CallLogEntry>()
         
         // TỐI ƯU: Cache SIM data một lần duy nhất
@@ -86,6 +87,9 @@ class RecentsHelper(private val context: Context) {
             val durationIndex = it.getColumnIndex(CallLog.Calls.DURATION)
             val simIdIndex = it.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
             
+            // TỐI ƯU: Batch process để giảm số lần gọi getContactName
+            val contactLookupMap = mutableMapOf<String, String?>()
+            
             while (it.moveToNext()) {
                 val id = it.getLong(idIndex)
                 val phoneNumber = it.getString(numberIndex) ?: ""
@@ -98,8 +102,16 @@ class RecentsHelper(private val context: Context) {
                 // TỐI ƯU: Sử dụng cached SIM data thay vì gọi getAvailableSIMCards() mỗi lần
                 val simName = getSIMNameFromCache(simId)
                 
-                // TỐI ƯU: Chỉ lookup contact nếu thực sự cần thiết
-                val finalDisplayName = displayName ?: getContactName(phoneNumber)
+                // TỐI ƯU: Chỉ lookup contact nếu thực sự cần thiết và chưa có trong cache
+                val finalDisplayName = if (displayName != null) {
+                    displayName
+                } else {
+                    contactLookupMap[phoneNumber] ?: run {
+                        val contactName = getContactName(phoneNumber)
+                        contactLookupMap[phoneNumber] = contactName
+                        contactName
+                    }
+                }
                 
                 val callLog = CallLogEntry(
                     id = id,
@@ -115,6 +127,9 @@ class RecentsHelper(private val context: Context) {
                 callLogs.add(callLog)
             }
         }
+        
+        val loadTime = System.currentTimeMillis() - startTime
+        Log.d(TAG, "Loaded ${callLogs.size} call logs in ${loadTime}ms")
         
         return callLogs
     }
@@ -276,7 +291,7 @@ class RecentsHelper(private val context: Context) {
     private fun getSIMName(simId: Int): String {
         val availableSIMs = simHelper.getAvailableSIMCards()
         val sim = availableSIMs.find { it.subscriptionId == simId }
-        return sim?.displayName ?: "SIM không xác định"
+        return sim?.displayName ?: "SIM card not identified"
     }
     
     /**
@@ -284,7 +299,7 @@ class RecentsHelper(private val context: Context) {
      */
     private fun getSIMNameFromCache(simId: Int): String {
         val sim = cachedSIMCards?.find { it.subscriptionId == simId }
-        return sim?.displayName ?: "SIM không xác định"
+        return sim?.displayName ?: "SIM card not identified"
     }
     
     /**

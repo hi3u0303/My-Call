@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.telecom.Call
 import android.util.Log
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Button
@@ -16,6 +17,10 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Observer
+import android.view.WindowManager
+import android.os.PowerManager
+import android.app.KeyguardManager
+import android.content.Context
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
 import com.example.mycall.R
@@ -26,6 +31,22 @@ import com.example.mycall.call.AudioRoute
 import com.example.mycall.data.sim.SIMHelper
 import com.example.mycall.ui.wallpaper.WallpaperManager
 import com.example.mycall.call.CallNotificationManager
+import com.example.mycall.utils.AvatarHelper
+import com.example.mycall.utils.ContactLookupHelper
+import com.example.mycall.receivers.ReminderReceiver
+import com.example.mycall.data.ContactInfo
+import android.provider.ContactsContract
+import android.content.ContentResolver
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import java.io.InputStream
+
 
 class CallActivity : AppCompatActivity() {
     
@@ -33,16 +54,19 @@ class CallActivity : AppCompatActivity() {
     private lateinit var simHelper: SIMHelper
     private lateinit var audioRouteManager: AudioRouteManager
     private lateinit var notificationManager: CallNotificationManager
+    private lateinit var avatarHelper: AvatarHelper
+    private lateinit var contactLookupHelper: ContactLookupHelper
+    
+    // Lock screen related
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var keyguardManager: KeyguardManager? = null
     
     // Các thành phần giao diện người dùng
-    private lateinit var textCallerName: TextView
-    private lateinit var textCallerNumber: TextView
+    private lateinit var contactNameCaller: TextView
+    private lateinit var phoneNumberCaller: TextView
     private lateinit var textCallStatus: TextView
-    private lateinit var textSimName: TextView
-    private lateinit var imageSimIcon: ImageButton
+    private lateinit var imageAvatar: ImageView
     
-    private lateinit var buttonAnswer: ImageButton
-    private lateinit var buttonDecline: ImageButton
     private lateinit var buttonMute: ImageButton
     private lateinit var buttonSpeaker: ImageButton
     private lateinit var buttonHold: ImageButton
@@ -50,7 +74,6 @@ class CallActivity : AppCompatActivity() {
     private lateinit var buttonEndCall: ImageButton
     private lateinit var buttonKeypad: ImageButton
     
-    private lateinit var layoutActionButtons: LinearLayout
     private lateinit var layoutCallControlsContainer: LinearLayout
     private lateinit var layoutTopControls: LinearLayout
     private lateinit var layoutBottomControls: LinearLayout
@@ -59,13 +82,17 @@ class CallActivity : AppCompatActivity() {
     
     private var callerName: String? = null
     private var callerNumber: String? = null
-    private var isIncomingCall: Boolean = false
+    private var callStartTime: Long = 0
+    private var callTimer: android.os.CountDownTimer? = null
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
         // Bật hiển thị edge-to-edge
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        
+        // Thiết lập cho màn hình khóa
+        setupLockScreenDisplay()
         
         setContentView(R.layout.activity_call)
         
@@ -74,6 +101,7 @@ class CallActivity : AppCompatActivity() {
         
         initViews()
         initCallManager()
+        initAvatarHelper()
         handleIntent()
         setupClickListeners()
         observeCallState()
@@ -81,14 +109,11 @@ class CallActivity : AppCompatActivity() {
     }
     
     private fun initViews() {
-        textCallerName = findViewById(R.id.text_caller_name)
-        textCallerNumber = findViewById(R.id.text_caller_number)
+        contactNameCaller = findViewById(R.id.contact_name_caller)
+        phoneNumberCaller = findViewById(R.id.phone_number_caller)
         textCallStatus = findViewById(R.id.text_call_status)
-        textSimName = findViewById(R.id.text_sim_name)
-        imageSimIcon = findViewById(R.id.image_sim_icon)
+        imageAvatar = findViewById<ImageView>(R.id.image_avatar)
         
-        buttonAnswer = findViewById(R.id.button_answer)
-        buttonDecline = findViewById(R.id.button_decline)
         buttonMute = findViewById(R.id.button_mute)
         buttonSpeaker = findViewById(R.id.button_speaker)
         buttonHold = findViewById(R.id.button_hold)
@@ -96,7 +121,6 @@ class CallActivity : AppCompatActivity() {
         buttonEndCall = findViewById(R.id.button_end_call)
         buttonKeypad = findViewById(R.id.button_keypad)
         
-        layoutActionButtons = findViewById(R.id.layout_action_buttons)
         layoutCallControlsContainer = findViewById(R.id.layout_call_controls_container)
         layoutTopControls = findViewById(R.id.layout_top_controls)
         layoutBottomControls = findViewById(R.id.layout_bottom_controls)
@@ -111,41 +135,54 @@ class CallActivity : AppCompatActivity() {
         audioRouteManager = callManager.getAudioRouteManager() ?: AudioRouteManager(this)
     }
     
+    private fun initAvatarHelper() {
+        avatarHelper = AvatarHelper(this)
+        contactLookupHelper = ContactLookupHelper(this)
+    }
+    
     private fun handleIntent() {
         val intent = intent
         
         // Lấy thông tin từ intent
-        callerName = intent.getStringExtra(EXTRA_CALL_DISPLAY_NAME)
-        callerNumber = intent.getStringExtra(EXTRA_CALL_HANDLE)
+        callerName = intent.getStringExtra(EXTRA_CALL_DISPLAY_NAME) ?: intent.getStringExtra("caller_name")
+        var rawCallerNumber = intent.getStringExtra(EXTRA_CALL_HANDLE) ?: intent.getStringExtra("caller_number")
         val callState = intent.getIntExtra(EXTRA_CALL_STATE, Call.STATE_NEW)
+        val callType = intent.getStringExtra("call_type")
+        val action = intent.getStringExtra("action")
         
-        // Xác định loại cuộc gọi
-        isIncomingCall = callState == Call.STATE_RINGING
+        // Xử lý số điện thoại - loại bỏ "tel:" prefix nếu có
+        callerNumber = if (rawCallerNumber?.startsWith("tel:") == true) {
+            rawCallerNumber.substring(4) // Loại bỏ "tel:" prefix
+        } else {
+            rawCallerNumber
+        }
         
-        // Hiển thị thông tin
-        textCallerName.text = callerName ?: "Số không xác định"
-        textCallerNumber.text = callerNumber ?: ""
+        Log.d(TAG, "Raw caller number: $rawCallerNumber")
+        Log.d(TAG, "Processed caller number: $callerNumber")
+        Log.d(TAG, "Caller name: $callerName")
         
-        // Hiển thị SIM đang sử dụng
-        val currentSIM = simHelper.getDefaultSIMForCall()
-        textSimName.text = currentSIM.displayName
+        // This activity handles outgoing calls only
+        
+        // Xử lý action từ notification
+        when (action) {
+            "action_end_call" -> {
+                // Kết thúc cuộc gọi từ notification
+                callManager.endCall()
+                notificationManager.hideOutgoingCallNotification()
+                Log.d(TAG, "End call action from notification")
+                finish()
+                return
+            }
+        }
+        
+        // Hiển thị thông tin cuộc gọi (bao gồm cả avatar)
+        updateCallerInfo()
         
         // Ẩn/hiện các nút phù hợp
         updateUIForCallState(callState)
     }
     
     private fun setupClickListeners() {
-        buttonAnswer.setOnClickListener {
-            callManager.answerCall()
-        }
-        
-        buttonDecline.setOnClickListener {
-            callManager.rejectCall()
-            // Ẩn notification cuộc gọi đến ngay lập tức
-            notificationManager.hideIncomingCallNotification()
-            Log.d(TAG, "Decline button pressed - Incoming notification hidden")
-            finish()
-        }
         
         // 1. button_mute: Bật/tắt microphone
         buttonMute.setOnClickListener {
@@ -220,6 +257,7 @@ class CallActivity : AppCompatActivity() {
         buttonKeypad.setOnClickListener {
             showKeypadDialog()
         }
+        
     }
     
     private fun observeCallState() {
@@ -276,42 +314,48 @@ class CallActivity : AppCompatActivity() {
         
         // Ẩn notification khi cuộc gọi kết thúc
         callManager.callState.observe(this, Observer { state ->
-            if (state == CallState.DISCONNECTED) {
-                // Ẩn tất cả notification cuộc gọi
-                notificationManager.hideAllCallNotifications()
-                Log.d(TAG, "Call ended - All notifications hidden")
+            when (state) {
+                CallState.DISCONNECTED -> {
+                    // Ẩn tất cả notification cuộc gọi khi kết thúc
+                    notificationManager.hideAllCallNotifications()
+                    Log.d(TAG, "Call ended - All notifications hidden")
+                }
+                else -> {
+                    // Xử lý các trạng thái khác (IDLE, UNKNOWN, NEW, CONNECTING, HOLDING)
+                    Log.d(TAG, "Call state: $state")
+                }
             }
         })
     }
     
     private fun updateUIForCallState(state: CallState) {
         when (state) {
-            CallState.RINGING -> {
-                textCallStatus.text = "Cuộc gọi đến"
-                layoutActionButtons.visibility = android.view.View.VISIBLE
-                layoutCallControlsContainer.visibility = android.view.View.GONE
-            }
             CallState.CONNECTING -> {
-                textCallStatus.text = "Đang kết nối..."
-                layoutActionButtons.visibility = android.view.View.GONE
+                textCallStatus.text = "Connecting..."
                 layoutCallControlsContainer.visibility = android.view.View.VISIBLE
             }
             CallState.ACTIVE -> {
-                textCallStatus.text = "Đang gọi"
-                layoutActionButtons.visibility = android.view.View.GONE
+                // Bắt đầu đếm thời gian cuộc gọi
+                startCallTimer()
                 layoutCallControlsContainer.visibility = android.view.View.VISIBLE
             }
             CallState.HOLDING -> {
-                textCallStatus.text = "Tạm dừng"
-                layoutActionButtons.visibility = android.view.View.GONE
+                textCallStatus.text = "Pause"
+                stopCallTimer()
                 layoutCallControlsContainer.visibility = android.view.View.VISIBLE
             }
             CallState.DISCONNECTED -> {
-                textCallStatus.text = "Cuộc gọi kết thúc"
+                textCallStatus.text = "Call ended"
+                stopCallTimer()
                 finish()
             }
+            CallState.UNKNOWN -> {
+                textCallStatus.text = "Connecting..."
+                layoutCallControlsContainer.visibility = android.view.View.VISIBLE
+            }
             else -> {
-                textCallStatus.text = "Trạng thái không xác định"
+                textCallStatus.text = "Connecting..."
+                layoutCallControlsContainer.visibility = android.view.View.VISIBLE
             }
         }
     }
@@ -319,12 +363,11 @@ class CallActivity : AppCompatActivity() {
     private fun updateUIForCallState(state: Int) {
         val callState = when (state) {
             Call.STATE_NEW -> CallState.CONNECTING
-            Call.STATE_RINGING -> CallState.RINGING
             Call.STATE_CONNECTING -> CallState.CONNECTING
             Call.STATE_ACTIVE -> CallState.ACTIVE
             Call.STATE_HOLDING -> CallState.HOLDING
             Call.STATE_DISCONNECTED -> CallState.DISCONNECTED
-            else -> CallState.UNKNOWN
+            else -> CallState.CONNECTING // Mặc định hiển thị "Connecting..." thay vì UNKNOWN
         }
         updateUIForCallState(callState)
     }
@@ -334,20 +377,20 @@ class CallActivity : AppCompatActivity() {
      */
     private fun showAddCallDialog() {
         val input = android.widget.EditText(this).apply {
-            hint = "Nhập số điện thoại"
+            hint = "Enter phone number"
             inputType = android.text.InputType.TYPE_CLASS_PHONE
         }
         
         AlertDialog.Builder(this)
-            .setTitle("Thêm cuộc gọi mới")
-            .setMessage("Nhập số điện thoại để gọi thêm:")
+            .setTitle("Add new call")
+            .setMessage("Enter phone number to call more:")
             .setView(input)
             .setPositiveButton("Gọi") { _, _ ->
                 val phoneNumber = input.text.toString().trim()
                 if (phoneNumber.isNotEmpty()) {
                     makeAdditionalCall(phoneNumber)
                 } else {
-                    Toast.makeText(this, "Vui lòng nhập số điện thoại", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Please enter phone number", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Hủy", null)
@@ -362,7 +405,7 @@ class CallActivity : AppCompatActivity() {
             // Hold current call first
             if (callManager.isHold.value != true) {
                 callManager.holdCall()
-                Toast.makeText(this, "Đã tạm dừng cuộc gọi hiện tại", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Current call placed on hold", Toast.LENGTH_SHORT).show()
             }
             
             // Start new call using Intent
@@ -373,14 +416,14 @@ class CallActivity : AppCompatActivity() {
             
             if (intent.resolveActivity(packageManager) != null) {
                 startActivity(intent)
-                Toast.makeText(this, "Đang gọi $phoneNumber", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Calling $phoneNumber", Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(this, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Unable to make call", Toast.LENGTH_SHORT).show()
             }
             
         } catch (e: Exception) {
             Log.e(TAG, "Error making additional call", e)
-            Toast.makeText(this, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Error while making call: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
     
@@ -461,6 +504,16 @@ class CallActivity : AppCompatActivity() {
     
     override fun onDestroy() {
         keypadDialog?.dismiss()
+        stopCallTimer()
+        
+        // Giải phóng WakeLock
+        wakeLock?.let {
+            if (it.isHeld) {
+                it.release()
+                Log.d(TAG, "WakeLock released")
+            }
+        }
+        
         // Ẩn tất cả notification khi activity bị destroy
         notificationManager.hideAllCallNotifications()
         Log.d(TAG, "CallActivity destroyed - All notifications hidden")
@@ -485,10 +538,10 @@ class CallActivity : AppCompatActivity() {
             }
             R.id.button_mute -> {
                 if (isSelected) {
-                    button.setImageResource(R.drawable.ic_mute)
+                    button.setImageResource(R.drawable.ic_mic)
                     button.setColorFilter(android.graphics.Color.BLACK)
                 } else {
-                    button.setImageResource(R.drawable.ic_mute)
+                    button.setImageResource(R.drawable.ic_mic)
                     button.setColorFilter(android.graphics.Color.WHITE)
                 }
             }
@@ -522,14 +575,205 @@ class CallActivity : AppCompatActivity() {
         }
     }
     
+    /**
+     * Thiết lập hiển thị trên màn hình khóa
+     */
+    private fun setupLockScreenDisplay() {
+        // Thiết lập window flags để hiển thị trên màn hình khóa
+        window.addFlags(
+            WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+            WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD or
+            WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        )
+        
+        // Khởi tạo KeyguardManager
+        keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        
+        // Tạo và giữ WakeLock để màn hình không tắt
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = powerManager.newWakeLock(
+            PowerManager.FULL_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+            "MyCall:IncomingCall"
+        )
+        wakeLock?.acquire(10*60*1000L /*10 minutes*/)
+        
+        Log.d(TAG, "Lock screen display setup completed")
+    }
+    
+    
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        
+        // Xử lý intent mới khi activity được khởi động lại từ màn hình khóa
+        if (intent != null) {
+            handleIntent()
+        }
+        
+        Log.d(TAG, "onNewIntent called - handling new intent")
+    }
+    
+    override fun onResume() {
+        super.onResume()
+        
+        Log.d(TAG, "onResume called - ensuring proper UI display")
+    }
+    
     private fun setupSystemWindowInsets() {
         val rootView = findViewById<android.view.ViewGroup>(android.R.id.content)
         ViewCompat.setOnApplyWindowInsetsListener(rootView) { view, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+            // Không thêm padding để ảnh nền có thể bao phủ toàn bộ màn hình
+            // Chỉ xử lý insets cho các view con nếu cần
             windowInsets
         }
     }
+    
+    /**
+     * Cập nhật thông tin người gọi
+     */
+    private fun updateCallerInfo() {
+        Log.d(TAG, "🔍 UPDATING CALLER INFO")
+        Log.d(TAG, "Caller name from intent: $callerName")
+        Log.d(TAG, "Caller number: $callerNumber")
+        
+        // Sử dụng ContactLookupHelper để tìm kiếm contact từ SIM và hệ thống
+        val contactInfo = contactLookupHelper.findContactInfo(callerNumber)
+        
+        // Hiển thị tên contact nếu tìm thấy
+        if (contactInfo.name != null) {
+            contactNameCaller.text = contactInfo.name
+            contactNameCaller.visibility = android.view.View.VISIBLE
+            phoneNumberCaller.text = callerNumber ?: "Unknown number"
+            phoneNumberCaller.textSize = 16f // Giảm kích thước chữ cho số điện thoại
+        } else if (!callerName.isNullOrEmpty() && callerName != callerNumber) {
+            // Sử dụng tên từ intent nếu có
+            contactNameCaller.text = callerName
+            contactNameCaller.visibility = android.view.View.VISIBLE
+            phoneNumberCaller.text = callerNumber ?: "Unknown number"
+            phoneNumberCaller.textSize = 16f
+        } else {
+            // Chỉ hiển thị số điện thoại nếu không tìm thấy contact
+            contactNameCaller.visibility = android.view.View.GONE
+            phoneNumberCaller.text = callerNumber ?: "Unknown number"
+            phoneNumberCaller.textSize = 20f // Kích thước chữ lớn cho số điện thoại
+        }
+        
+        // Cập nhật callerName để sử dụng cho avatar
+        if (contactInfo.name != null) {
+            callerName = contactInfo.name
+        }
+        
+        // Cập nhật avatar với thông tin contact từ SIM/hệ thống
+        setupAvatarWithContactInfo(contactInfo)
+        
+        Log.d(TAG, "✅ CONTACT NAME: ${contactInfo.name}")
+        Log.d(TAG, "✅ PHONE NUMBER: $callerNumber")
+        Log.d(TAG, "✅ CONTACT FOUND: ${contactInfo.name != null}")
+        Log.d(TAG, "✅ PHOTO URI: ${contactInfo.photoUri}")
+    }
+    
+    
+    /**
+     * Tạo avatar với chữ cái đầu từ tên
+     */
+    private fun createInitialAvatar(name: String): Bitmap {
+        val size = 200 // Kích thước avatar
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        
+        // Màu nền ngẫu nhiên dựa trên tên
+        val colors = arrayOf(
+            Color.parseColor("#FF6B6B"), // Đỏ
+            Color.parseColor("#4ECDC4"), // Xanh lá
+            Color.parseColor("#45B7D1"), // Xanh dương
+            Color.parseColor("#96CEB4"), // Xanh nhạt
+            Color.parseColor("#FFEAA7"), // Vàng
+            Color.parseColor("#DDA0DD"), // Tím
+            Color.parseColor("#98D8C8"), // Xanh mint
+            Color.parseColor("#F7DC6F")  // Vàng nhạt
+        )
+        val colorIndex = name.hashCode() % colors.size
+        val backgroundColor = if (colorIndex < 0) colors[-colorIndex] else colors[colorIndex]
+        
+        // Vẽ nền tròn
+        val paint = Paint().apply {
+            isAntiAlias = true
+            color = backgroundColor
+        }
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+        
+        // Vẽ chữ cái đầu
+        val textPaint = Paint().apply {
+            isAntiAlias = true
+            color = Color.WHITE
+            textSize = size * 0.4f
+            textAlign = Paint.Align.CENTER
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        
+        val initial = name.take(1).uppercase()
+        val textBounds = Rect()
+        textPaint.getTextBounds(initial, 0, initial.length, textBounds)
+        val textY = size / 2f + textBounds.height() / 2f
+        
+        canvas.drawText(initial, size / 2f, textY, textPaint)
+        
+        return bitmap
+    }
+    
+    /**
+     * Thiết lập avatar với thông tin contact
+     */
+    private fun setupAvatarWithContactInfo(contactInfo: ContactInfo) {
+        avatarHelper.setupAvatar(imageAvatar, contactInfo.name, contactInfo.photoUri)
+    }
+    
+    /**
+     * Thiết lập avatar cho cuộc gọi (deprecated - sử dụng setupAvatarWithContactInfo)
+     */
+    private fun setupAvatar() {
+        // Nếu có tên liên hệ, hiển thị avatar với chữ cái đầu
+        if (!callerName.isNullOrEmpty()) {
+            // TODO: Implement avatar với chữ cái đầu hoặc ảnh từ contact
+            imageAvatar.setImageResource(R.drawable.ic_person)
+        } else {
+            // Hiển thị avatar mặc định cho số lạ
+            imageAvatar.setImageResource(R.drawable.ic_person)
+        }
+    }
+    
+    /**
+     * Bắt đầu đếm thời gian cuộc gọi
+     */
+    private fun startCallTimer() {
+        callStartTime = System.currentTimeMillis()
+        callTimer = object : android.os.CountDownTimer(Long.MAX_VALUE, 1000) {
+            override fun onTick(millisUntilFinished: Long) {
+                val elapsedTime = System.currentTimeMillis() - callStartTime
+                val seconds = (elapsedTime / 1000).toInt()
+                val minutes = seconds / 60
+                val remainingSeconds = seconds % 60
+                
+                val timeString = String.format("%02d:%02d", minutes, remainingSeconds)
+                textCallStatus.text = timeString
+            }
+            
+            override fun onFinish() {
+                // Timer sẽ không bao giờ kết thúc vì sử dụng Long.MAX_VALUE
+            }
+        }
+        callTimer?.start()
+    }
+    
+    /**
+     * Dừng đếm thời gian cuộc gọi
+     */
+    private fun stopCallTimer() {
+        callTimer?.cancel()
+        callTimer = null
+    }
+    
     
     /**
      * Load wallpaper background từ URL đã lưu

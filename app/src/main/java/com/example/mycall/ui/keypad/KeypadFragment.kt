@@ -37,6 +37,7 @@ import com.example.mycall.call.CallOutgoingManager
 import com.example.mycall.databinding.FragmentKeypadBinding
 import com.example.mycall.ui.search.ContactSearchResultsActivity
 import com.example.mycall.ui.permission.PermissionHelper
+import com.example.mycall.utils.AvatarHelper
 import com.example.mycall.MainActivity
 
 class KeypadFragment : Fragment() {
@@ -48,6 +49,7 @@ class KeypadFragment : Fragment() {
     private lateinit var simHelper: SIMHelper
     private lateinit var callOutgoingManager: CallOutgoingManager
     private lateinit var contactSearchHelper: ContactSearchHelper
+    private lateinit var avatarHelper: AvatarHelper
     private var phoneNumber = ""
     private var availableSIMs = listOf<SIMAccount>()
     private var searchResults = listOf<ContactSearchResult>()
@@ -78,6 +80,7 @@ class KeypadFragment : Fragment() {
         simHelper = SIMHelper(requireContext())
         callOutgoingManager = CallOutgoingManager(requireContext())
         contactSearchHelper = ContactSearchHelper(requireContext())
+        avatarHelper = AvatarHelper(requireContext())
         
         // Khôi phục số điện thoại từ ViewModel nếu có
         restorePhoneNumberFromViewModel(keypadViewModel)
@@ -340,6 +343,7 @@ class KeypadFragment : Fragment() {
 
     private fun updatePhoneNumberDisplay() {
         phoneNumberTextView.text = phoneNumber
+        updateAddContactButtonVisibility()
     }
     
     private fun showSIMSelectionDialog() {
@@ -474,6 +478,13 @@ class KeypadFragment : Fragment() {
         startActivity(intent)
     }
     
+    /**
+     * Lọc bỏ các ký tự đặc biệt khỏi số điện thoại, chỉ giữ lại số
+     */
+    private fun normalizePhoneNumber(phoneNumber: String): String {
+        return phoneNumber.replace(Regex("[^0-9]"), "")
+    }
+    
     private fun performContactSearch() {
         if (phoneNumber.isEmpty()) {
             hideSearchResults()
@@ -487,7 +498,9 @@ class KeypadFragment : Fragment() {
         }
         
         try {
-            searchResults = contactSearchHelper.searchContacts(phoneNumber)
+            // Sử dụng số điện thoại đã lọc để tìm kiếm
+            val normalizedPhoneNumber = normalizePhoneNumber(phoneNumber)
+            searchResults = contactSearchHelper.searchContacts(normalizedPhoneNumber)
             updateSearchResultViews()
         } catch (e: Exception) {
             Log.e("KeypadFragment", "Error performing contact search", e)
@@ -508,6 +521,9 @@ class KeypadFragment : Fragment() {
         // Làm đậm phần số điện thoại đang nhập
         val highlightedNumber = highlightPhoneNumber(bestResult.phoneNumber, phoneNumber)
         binding.textContactNumber.text = highlightedNumber
+        
+        // Set avatar
+        avatarHelper.setupAvatar(binding.imgContactIcon, bestResult.displayName, bestResult.photoUri)
         
         // Hiển thị layout kết quả tìm kiếm
         binding.layoutContactSearchResult.visibility = View.VISIBLE
@@ -541,9 +557,13 @@ class KeypadFragment : Fragment() {
             return results.first()
         }
         
-        // Tìm kết quả có số điện thoại bắt đầu bằng search query
+        // Lọc search query để so sánh
+        val normalizedSearchQuery = normalizePhoneNumber(searchQuery)
+        
+        // Tìm kết quả có số điện thoại bắt đầu bằng search query đã lọc
         val exactStartMatch = results.find { result ->
-            result.phoneNumber.startsWith(searchQuery, ignoreCase = true)
+            val normalizedPhone = normalizePhoneNumber(result.phoneNumber)
+            normalizedPhone.startsWith(normalizedSearchQuery, ignoreCase = true)
         }
         
         if (exactStartMatch != null) {
@@ -564,22 +584,23 @@ class KeypadFragment : Fragment() {
      * Tính điểm trùng khớp cho số điện thoại
      */
     private fun calculateMatchScore(phoneNumber: String, searchQuery: String): Int {
-        val phoneLower = phoneNumber.lowercase().replace(Regex("[^0-9]"), "")
-        val queryLower = searchQuery.lowercase().replace(Regex("[^0-9]"), "")
+        // Sử dụng hàm normalizePhoneNumber để lọc số điện thoại
+        val normalizedPhone = normalizePhoneNumber(phoneNumber)
+        val normalizedQuery = normalizePhoneNumber(searchQuery)
         
-        if (queryLower.isEmpty()) return 0
+        if (normalizedQuery.isEmpty()) return 0
         
         var score = 0
         var queryIndex = 0
         
         // Điểm cho các chữ số liên tiếp trùng khớp từ đầu
-        for (i in phoneLower.indices) {
-            if (queryIndex < queryLower.length && phoneLower[i] == queryLower[queryIndex]) {
+        for (i in normalizedPhone.indices) {
+            if (queryIndex < normalizedQuery.length && normalizedPhone[i] == normalizedQuery[queryIndex]) {
                 score += 10 // Điểm cao cho trùng khớp từ đầu
                 queryIndex++
             } else if (queryIndex > 0) {
                 // Điểm thấp hơn cho trùng khớp không liên tiếp
-                if (phoneLower[i] == queryLower[queryIndex - 1]) {
+                if (normalizedPhone[i] == normalizedQuery[queryIndex - 1]) {
                     score += 1
                 }
             }
@@ -595,17 +616,44 @@ class KeypadFragment : Fragment() {
         if (searchQuery.isEmpty()) return fullNumber
         
         val spannableString = android.text.SpannableString(fullNumber)
-        val searchQueryLower = searchQuery.lowercase()
-        val fullNumberLower = fullNumber.lowercase()
         
-        // Tìm vị trí của search query trong số điện thoại
-        val startIndex = fullNumberLower.indexOf(searchQueryLower)
+        // Lọc số điện thoại để tìm vị trí trùng khớp
+        val normalizedFullNumber = normalizePhoneNumber(fullNumber)
+        val normalizedSearchQuery = normalizePhoneNumber(searchQuery)
+        
+        // Tìm vị trí của search query đã lọc trong số điện thoại đã lọc
+        val startIndex = normalizedFullNumber.indexOf(normalizedSearchQuery)
         if (startIndex != -1) {
-            val endIndex = startIndex + searchQuery.length
+            // Tìm vị trí tương ứng trong số điện thoại gốc
+            var originalStartIndex = 0
+            var normalizedIndex = 0
+            
+            for (i in fullNumber.indices) {
+                if (normalizedIndex == startIndex) {
+                    originalStartIndex = i
+                    break
+                }
+                if (fullNumber[i].isDigit()) {
+                    normalizedIndex++
+                }
+            }
+            
+            // Tìm vị trí kết thúc trong số điện thoại gốc
+            var originalEndIndex = originalStartIndex
+            var remainingChars = normalizedSearchQuery.length
+            
+            for (i in originalStartIndex until fullNumber.length) {
+                if (remainingChars <= 0) break
+                if (fullNumber[i].isDigit()) {
+                    remainingChars--
+                }
+                originalEndIndex = i + 1
+            }
+            
             spannableString.setSpan(
                 android.text.style.ForegroundColorSpan(android.graphics.Color.BLACK),
-                startIndex,
-                endIndex,
+                originalStartIndex,
+                originalEndIndex,
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
         }
@@ -707,6 +755,9 @@ class KeypadFragment : Fragment() {
                 phoneNumber = savedPhoneNumber
                 updatePhoneNumberDisplay()
                 performContactSearch()
+            } else {
+                // Đảm bảo nút Add Contact được ẩn nếu không có số điện thoại
+                updateAddContactButtonVisibility()
             }
         } catch (e: Exception) {
             Log.e("KeypadFragment", "Error restoring phone number from ViewModel", e)
@@ -749,6 +800,17 @@ class KeypadFragment : Fragment() {
         }
         deleteHandler = null
         deleteRunnable = null
+    }
+    
+    /**
+     * Cập nhật hiển thị nút Add Contact dựa trên việc có số điện thoại hay không
+     */
+    private fun updateAddContactButtonVisibility() {
+        if (phoneNumber.isNotEmpty()) {
+            binding.btnAddContact.visibility = View.VISIBLE
+        } else {
+            binding.btnAddContact.visibility = View.GONE
+        }
     }
     
     /**

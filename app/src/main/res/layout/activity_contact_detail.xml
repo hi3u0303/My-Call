@@ -46,7 +46,8 @@
                     android:layout_marginTop="36dp"
                     android:contentDescription="Contact Avatar"
                     android:scaleType="centerCrop"
-                    android:src="@drawable/avatar_person" />
+                    android:background="@drawable/avatar_circle"
+                    android:src="@drawable/ic_person" />
 
                 <TextView
                     android:id="@+id/text_contact_name"
@@ -105,7 +106,7 @@
                             android:layout_width="32dp"
                             android:layout_height="32dp"
                             android:src="@drawable/ic_person"
-                            android:background="@drawable/avatar_background"
+                            android:background="@drawable/avatar_circle"
                             android:scaleType="centerCrop"
                             android:contentDescription="Compact Avatar" />
 
@@ -321,7 +322,8 @@
                     android:id="@+id/image_contact_photo_avatar"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:src="@drawable/avatar_person"
+                    android:src="@drawable/ic_person"
+                    android:background="@drawable/avatar_circle"
                     android:scaleType="centerCrop"
                     android:contentDescription="Contact Photo" />
 

@@ -9,7 +9,8 @@ import com.example.mycall.R
 
 class SimplePhoneNumberAdapter(
     private val phoneNumbers: List<String>,
-    private val onCallClick: (String) -> Unit
+    private val onCallClick: (String) -> Unit,
+    private val onLongPress: (android.view.View, String) -> Unit
 ) : RecyclerView.Adapter<SimplePhoneNumberAdapter.PhoneNumberViewHolder>() {
 
     class PhoneNumberViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -29,6 +30,12 @@ class SimplePhoneNumberAdapter(
         // Click listener cho toàn bộ item (vì layout có selectableItemBackground)
         holder.itemView.setOnClickListener {
             onCallClick(phoneNumber)
+        }
+        
+        // Long press listener để hiển thị popup menu copy
+        holder.itemView.setOnLongClickListener { view ->
+            onLongPress(view, phoneNumber)
+            true // Return true to consume the long press event
         }
     }
 

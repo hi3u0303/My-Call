@@ -9,7 +9,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 // No longer using SwipeRevealLayout
 import com.example.mycall.R
-import com.example.mycall.utils.AvatarUtils
+import com.example.mycall.utils.AvatarHelper
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -21,6 +21,7 @@ class CallLogAdapter(
 ) : RecyclerView.Adapter<CallLogAdapter.CallLogViewHolder>() {
 
     private var isEditMode = false
+    private lateinit var avatarHelper: AvatarHelper
 
     private val dateFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val dateFormatWithDate = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
@@ -42,6 +43,12 @@ class CallLogAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CallLogViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_call_log, parent, false)
+        
+        // Khởi tạo AvatarHelper nếu chưa có
+        if (!::avatarHelper.isInitialized) {
+            avatarHelper = AvatarHelper(parent.context)
+        }
+        
         return CallLogViewHolder(view)
     }
 
@@ -75,7 +82,7 @@ class CallLogAdapter(
             holder.location.visibility = View.VISIBLE // Hiển thị location cho số lạ
             
             // Avatar mặc định cho số lạ
-            holder.avatar.setImageResource(R.drawable.ic_person_default)
+            holder.avatar.setImageResource(R.drawable.ic_person)
         } else {
             // Số có trong danh bạ - hiển thị tên liên hệ
             holder.contactName.text = callLog.displayName
@@ -84,7 +91,7 @@ class CallLogAdapter(
             holder.location.visibility = View.VISIBLE // Hiển thị location cho số có trong danh bạ
             
             // Avatar với chữ cái đầu cho số có trong danh bạ
-            AvatarUtils.setSmallAvatarWithInitials(holder.avatar, callLog.displayName)
+            avatarHelper.setupAvatar(holder.avatar, callLog.displayName, null)
         }
 
         // Set call type icon và location logic

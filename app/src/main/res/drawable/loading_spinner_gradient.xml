@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    
+    <!-- Vòng tròn nền với gradient -->
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="24dp"
+                android:startColor="#F5F5F5"
+                android:endColor="#E0E0E0" />
+            <size
+                android:width="48dp"
+                android:height="48dp" />
+        </shape>
+    </item>
+    
+    <!-- Vòng tròn loading với gradient -->
+    <item android:top="6dp" android:left="6dp" android:right="6dp" android:bottom="6dp">
+        <shape android:shape="ring"
+            android:innerRadiusRatio="2.2"
+            android:thicknessRatio="6"
+            android:useLevel="false">
+            <gradient
+                android:type="sweep"
+                android:startColor="#FF3B30"
+                android:centerColor="#FF6B60"
+                android:endColor="#FF3B30" />
+        </shape>
+    </item>
+    
+    <!-- Điểm loading chính -->
+    <item android:gravity="top|center_horizontal" android:top="10dp">
+        <shape android:shape="oval">
+            <solid android:color="#FF3B30" />
+            <size
+                android:width="8dp"
+                android:height="8dp" />
+        </shape>
+    </item>
+    
+<!--    &lt;!&ndash; Điểm loading phụ &ndash;&gt;-->
+<!--    <item android:gravity="bottom|center_horizontal" android:bottom="10dp">-->
+<!--        <shape android:shape="oval">-->
+<!--            <solid android:color="#FF6B60" />-->
+<!--            <size-->
+<!--                android:width="4dp"-->
+<!--                android:height="4dp" />-->
+<!--        </shape>-->
+<!--    </item>-->
+    
+</layer-list>

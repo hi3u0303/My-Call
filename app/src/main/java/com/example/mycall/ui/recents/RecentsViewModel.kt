@@ -14,6 +14,7 @@ class RecentsViewModel(application: Application) : AndroidViewModel(application)
     
     companion object {
         private const val TAG = "RecentsViewModel"
+        private const val CACHE_DURATION_MS = 30000L // 30 giây
     }
     
     private val _callLogs = MutableLiveData<List<CallLogEntry>>()
@@ -31,20 +32,42 @@ class RecentsViewModel(application: Application) : AndroidViewModel(application)
     // Lưu trữ danh sách gốc để có thể filter lại
     private var allCallLogs: List<CallLogEntry> = emptyList()
     
+    // Cache để tránh load lại không cần thiết
+    private var lastLoadTime: Long = 0L
+    private var isDataLoaded = false
+    
     init {
         _filterType.value = FilterType.ALL
         _searchQuery.value = ""
         loadCallLogs()
     }
     
-    fun loadCallLogs() {
+    fun loadCallLogs(forceRefresh: Boolean = false) {
+        val currentTime = System.currentTimeMillis()
+        val shouldLoad = forceRefresh || !isDataLoaded || (currentTime - lastLoadTime) > CACHE_DURATION_MS
+        
+        if (!shouldLoad) {
+            Log.d(TAG, "Skipping load - data is fresh (${currentTime - lastLoadTime}ms ago)")
+            return
+        }
+        
         viewModelScope.launch {
             _isLoading.value = true
             try {
+                Log.d(TAG, "Loading call logs...")
+                val startTime = System.currentTimeMillis()
+                
                 val logs = recentsHelper.getCallLogs(100)
                 allCallLogs = logs // Lưu danh sách gốc
+                isDataLoaded = true
+                lastLoadTime = currentTime
+                
+                val loadTime = System.currentTimeMillis() - startTime
+                Log.d(TAG, "Loaded ${logs.size} call logs in ${loadTime}ms")
+                
                 applyFilters() // Áp dụng filter hiện tại
             } catch (e: Exception) {
+                Log.e(TAG, "Error loading call logs", e)
                 allCallLogs = emptyList()
                 _callLogs.value = emptyList()
             } finally {
@@ -75,6 +98,12 @@ class RecentsViewModel(application: Application) : AndroidViewModel(application)
         
         Log.d(TAG, "Applying filters - Query: '$currentQuery', Filter: $currentFilter, Total logs: ${allCallLogs.size}")
         
+        // Tối ưu: Nếu không có filter và search, trả về toàn bộ danh sách
+        if (currentFilter == FilterType.ALL && currentQuery.trim().isBlank()) {
+            _callLogs.value = allCallLogs
+            return
+        }
+        
         val filteredLogs = allCallLogs.filter { callLog ->
             // Apply filter type
             val matchesFilter = when (currentFilter) {
@@ -83,59 +112,60 @@ class RecentsViewModel(application: Application) : AndroidViewModel(application)
                                    callLog.callType == RecentsHelper.CALL_TYPE_REJECTED
             }
             
-            // Apply search query - tìm kiếm tên và số điện thoại
+            // Apply search query - tối ưu hóa logic tìm kiếm
             val matchesSearch = if (currentQuery.trim().isBlank()) {
                 true
             } else {
                 val displayName = callLog.displayName?.trim() ?: ""
                 val phoneNumber = callLog.phoneNumber.trim()
-                val searchQuery = currentQuery.trim() // Trim query để tìm kiếm
+                val searchQuery = currentQuery.trim()
                 
-                // Tìm kiếm trong tên hiển thị (không phân biệt hoa thường)
+                // Tối ưu: Kiểm tra tên trước (nhanh nhất)
                 val nameMatches = displayName.isNotEmpty() && 
                     displayName.contains(searchQuery, ignoreCase = true)
                 
-                // Tìm kiếm trong số điện thoại (loại bỏ các ký tự đặc biệt)
-                val cleanPhoneNumber = phoneNumber.replace(Regex("[^0-9+]"), "")
-                val cleanQuery = searchQuery.replace(Regex("[^0-9+]"), "")
-                val phoneMatches = cleanPhoneNumber.isNotEmpty() && cleanQuery.isNotEmpty() &&
-                    cleanPhoneNumber.contains(cleanQuery, ignoreCase = true)
+                if (nameMatches) return@filter true
                 
-                // Tìm kiếm trong số điện thoại gốc (có thể có dấu cách, dấu gạch ngang)
+                // Tối ưu: Kiểm tra số điện thoại gốc trước
                 val originalPhoneMatches = phoneNumber.contains(searchQuery, ignoreCase = true)
+                if (originalPhoneMatches) return@filter true
                 
-                // Tìm kiếm từng từ trong tên (để tìm "John" trong "John Smith")
-                val wordMatches = if (displayName.isNotEmpty()) {
-                    displayName.split("\\s+".toRegex()).any { word ->
-                        word.contains(searchQuery, ignoreCase = true)
-                    }
-                } else false
-                
-                // Tìm kiếm multi-word: "John Smith" có thể tìm bằng "John Sm"
-                val multiWordMatches = if (displayName.isNotEmpty() && searchQuery.contains(" ")) {
-                    val queryWords = searchQuery.split("\\s+".toRegex()).filter { it.isNotEmpty() }
-                    val nameWords = displayName.split("\\s+".toRegex())
+                // Chỉ thực hiện các phép tính phức tạp nếu cần thiết
+                if (searchQuery.length >= 2) { // Chỉ tìm kiếm phức tạp với query dài
+                    // Tìm kiếm trong số điện thoại (loại bỏ các ký tự đặc biệt)
+                    val cleanPhoneNumber = phoneNumber.replace(Regex("[^0-9+]"), "")
+                    val cleanQuery = searchQuery.replace(Regex("[^0-9+]"), "")
+                    val phoneMatches = cleanPhoneNumber.isNotEmpty() && cleanQuery.isNotEmpty() &&
+                        cleanPhoneNumber.contains(cleanQuery, ignoreCase = true)
                     
-                    // Kiểm tra xem tất cả từ trong query có match với tên không
-                    queryWords.all { queryWord ->
-                        nameWords.any { nameWord ->
-                            nameWord.contains(queryWord, ignoreCase = true)
+                    if (phoneMatches) return@filter true
+                    
+                    // Tìm kiếm từng từ trong tên (chỉ khi có tên)
+                    if (displayName.isNotEmpty()) {
+                        val wordMatches = displayName.split("\\s+".toRegex()).any { word ->
+                            word.contains(searchQuery, ignoreCase = true)
+                        }
+                        if (wordMatches) return@filter true
+                        
+                        // Tìm kiếm multi-word (chỉ khi query có khoảng trắng)
+                        if (searchQuery.contains(" ")) {
+                            val queryWords = searchQuery.split("\\s+".toRegex()).filter { it.isNotEmpty() }
+                            val nameWords = displayName.split("\\s+".toRegex())
+                            
+                            val multiWordMatches = queryWords.all { queryWord ->
+                                nameWords.any { nameWord ->
+                                    nameWord.contains(queryWord, ignoreCase = true)
+                                }
+                            }
+                            if (multiWordMatches) return@filter true
                         }
                     }
-                } else false
-                
-                val result = nameMatches || phoneMatches || originalPhoneMatches || wordMatches || multiWordMatches
-                
-                if (currentQuery.trim().isNotEmpty()) {
-                    Log.d(TAG, "Search for '$searchQuery' in CallLog(name='$displayName', phone='$phoneNumber') -> " +
-                        "nameMatches=$nameMatches, phoneMatches=$phoneMatches, originalPhoneMatches=$originalPhoneMatches, wordMatches=$wordMatches, multiWordMatches=$multiWordMatches, result=$result")
                 }
                 
-                result
+                false
             }
             
-            val finalResult = matchesFilter && matchesSearch
-            finalResult
+            matchesFilter && matchesSearch
         }
         
         Log.d(TAG, "Filtered ${allCallLogs.size} logs to ${filteredLogs.size} results")
@@ -146,7 +176,7 @@ class RecentsViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val success = recentsHelper.deleteCallLog(callLogId)
             if (success) {
-                loadCallLogs()
+                loadCallLogs(forceRefresh = true) // Force refresh sau khi xóa
             }
         }
     }
@@ -160,7 +190,7 @@ class RecentsViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
             if (successCount > 0) {
-                loadCallLogs()
+                loadCallLogs(forceRefresh = true) // Force refresh sau khi xóa
             }
         }
     }

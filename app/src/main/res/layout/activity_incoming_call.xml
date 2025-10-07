@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root_layout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="false"
+    android:background="@drawable/bg_call"
+    android:clipToPadding="false"
+    android:clipChildren="false"
+    tools:context=".ui.call.IncomingCallActivity">
+
+    <!-- Header với thông tin cuộc gọi -->
+    <LinearLayout
+        android:id="@+id/layout_call_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingTop="48dp"
+        android:paddingBottom="24dp"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:gravity="center_vertical"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <!-- Avatar -->
+        <ImageView
+            android:id="@+id/image_avatar"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/ic_person"
+            android:scaleType="centerCrop"
+            android:contentDescription="Avatar" />
+
+        <!-- Thông tin cuộc gọi -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <!-- Tên contact từ SIM hoặc hệ thống -->
+            <TextView
+                android:id="@+id/contact_name_caller"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Contact Name"
+                android:textSize="18sp"
+                android:textColor="@android:color/white"
+                android:textStyle="bold"/>
+
+            <!-- Số điện thoại người gọi -->
+            <TextView
+                android:id="@+id/phone_number_caller"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0123456789"
+                android:textSize="20sp"
+                android:textColor="@android:color/white"
+                android:textStyle="bold" />
+
+            <!-- Trạng thái cuộc gọi hoặc thời gian -->
+            <TextView
+                android:id="@+id/text_call_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Incoming call..."
+                android:textSize="14sp"
+                android:textColor="@android:color/white"
+                android:alpha="0.8" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Incoming Call UI - iPhone Style -->
+    <LinearLayout
+        android:id="@+id/layout_incoming_call"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:paddingTop="32dp"
+        android:paddingBottom="48dp"
+        android:paddingStart="32dp"
+        android:paddingEnd="32dp"
+        android:visibility="visible"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <!-- Remind Me and Message Buttons -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:layout_marginBottom="72dp">
+
+            <!-- Remind Me Button -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1"
+                android:gravity="start">
+
+                <ImageButton
+                    android:id="@+id/button_remind_me"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:src="@drawable/ic_remind_me"
+                    android:background="@drawable/button_remind_me"
+                    android:contentDescription="Remind Me"
+                    android:padding="20dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Remind Me"
+                    android:textSize="12sp"
+                    android:textColor="@android:color/white"
+                    android:layout_marginTop="8dp" />
+
+            </LinearLayout>
+
+            <!-- Message Button -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1"
+                android:gravity="end">
+
+                <ImageButton
+                    android:id="@+id/button_message"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:src="@drawable/ic_message"
+                    android:background="@drawable/button_message"
+                    android:contentDescription="Message"
+                    android:padding="20dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Message"
+                    android:textSize="12sp"
+                    android:textColor="@android:color/white"
+                    android:layout_marginTop="8dp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- Answer Slider -->
+        <FrameLayout
+            android:id="@+id/layout_answer_slider"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:background="@drawable/answer_slider_background"
+            android:padding="2dp">
+
+            <!-- Answer Button (Draggable) -->
+            <ImageButton
+                android:id="@+id/button_answer_slider"
+                android:layout_width="58dp"
+                android:layout_height="58dp"
+                android:layout_gravity="start|center_vertical"
+                android:src="@drawable/ic_phone_answer"
+                android:background="@drawable/answer_slider_button"
+                android:contentDescription="Answer"
+                android:padding="12dp"
+                android:layout_marginStart="4dp"/>
+
+            <!-- Slide to Answer Text -->
+            <TextView
+                android:id="@+id/text_answer_slider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="80dp"
+                android:layout_marginEnd="16dp"
+                android:gravity="center"
+                android:text="Slide to answer"
+                android:textSize="16sp"
+                android:textColor="@android:color/white"/>
+
+        </FrameLayout>
+
+    </LinearLayout>
+
+    <!-- Action Buttons for Incoming Calls (Old Style - Hidden) -->
+    <LinearLayout
+        android:id="@+id/layout_action_buttons"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:paddingTop="32dp"
+        android:paddingBottom="48dp"
+        android:paddingStart="32dp"
+        android:paddingEnd="32dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <!-- Decline Button -->
+        <ImageButton
+            android:id="@+id/button_decline"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:src="@drawable/ic_call_outgoing"
+            android:background="@drawable/bg_decline_button"
+            android:layout_marginEnd="64dp"
+            android:contentDescription="Decline" />
+
+        <!-- Answer Button -->
+        <ImageButton
+            android:id="@+id/button_answer"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:src="@drawable/ic_btn_call"
+            android:background="@drawable/bg_answer_button"
+            android:contentDescription="Answer" />
+
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

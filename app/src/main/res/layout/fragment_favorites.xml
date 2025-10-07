@@ -171,7 +171,8 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:padding="2dp"
             android:layout_marginEnd="6dp"
-            android:contentDescription="Voice Search" />
+            android:contentDescription="Voice Search"
+            app:tint="#898A8D" />
 
     </LinearLayout>
 
@@ -216,8 +217,8 @@
         android:gravity="center"
         android:visibility="gone"
         android:layout_marginVertical="20dp"
-        app:layout_constraintTop_toTopOf="@id/favorites_container"
-        app:layout_constraintBottom_toBottomOf="@id/favorites_container"
+        app:layout_constraintTop_toTopOf="@id/searchBar"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 

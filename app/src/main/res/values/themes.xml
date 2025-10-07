@@ -14,4 +14,16 @@
         <item name="android:windowLightStatusBar">true</item>
         <!-- Customize your theme here. -->
     </style>
+
+    <!-- Theme cho CallActivity - tối ưu cho màn hình khóa -->
+    <style name="Theme.MyCall.CallActivity" parent="Theme.MyCall">
+        <!-- Ẩn navigation bar để có trải nghiệm toàn màn hình -->
+        <item name="android:windowTranslucentNavigation">true</item>
+        <item name="android:windowTranslucentStatus">true</item>
+        <!-- Đảm bảo activity không bị giới hạn bởi keyguard -->
+        <item name="android:windowDisablePreview">true</item>
+        <!-- Tối ưu cho cuộc gọi -->
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">false</item>
+    </style>
 </resources>

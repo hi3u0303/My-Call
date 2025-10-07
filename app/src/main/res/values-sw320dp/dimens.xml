@@ -10,7 +10,7 @@
     <!-- Keypad buttons -->
     <dimen name="keypad_button_height">65dp</dimen>
     <dimen name="keypad_button_margin">6dp</dimen>
-    <dimen name="keypad_button_text_size">24sp</dimen>
+    <dimen name="keypad_button_text_size">28sp</dimen>
     <dimen name="keypad_button_letter_text_size">8sp</dimen>
     <dimen name="keypad_button_letter_margin_top">1dp</dimen>
     

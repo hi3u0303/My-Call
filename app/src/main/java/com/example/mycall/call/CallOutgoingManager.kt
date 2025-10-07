@@ -32,6 +32,10 @@ class CallOutgoingManager(private val context: Context) {
         callerDisplayName: String? = null,
         simAccount: SIMAccount? = null
     ): Boolean {
+        Log.d(TAG, "makeOutgoingCall called with:")
+        Log.d(TAG, "  phoneNumber: $phoneNumber")
+        Log.d(TAG, "  callerDisplayName: $callerDisplayName")
+        Log.d(TAG, "  simAccount: ${simAccount?.displayName}")
         return try {
             Log.d(TAG, "Making outgoing call to: $phoneNumber")
             
@@ -71,16 +75,14 @@ class CallOutgoingManager(private val context: Context) {
                     }
                 }
                 if (callerDisplayName != null) {
-                    putString(TelecomManager.EXTRA_OUTGOING_CALL_EXTRAS, callerDisplayName)
+                    putString("caller_display_name", callerDisplayName)
+                    Log.d(TAG, "Saved caller display name: $callerDisplayName")
                 }
             }
             
             
             // Thực hiện cuộc gọi
             telecomManager.placeCall(uri, extras)
-            
-            // Hiển thị thông báo cuộc gọi đi
-            showOutgoingCallNotification(phoneNumber, callerDisplayName, simAccount)
             
             // Lưu SIM đã sử dụng
             if (simAccount != null) {

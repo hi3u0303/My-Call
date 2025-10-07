@@ -28,6 +28,15 @@
     
     <!-- Notification permission for Android 13+ -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    
+    <!-- Alarm permission for reminders -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    
+    <!-- Permissions for lock screen display -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application
         android:allowBackup="true"
@@ -118,13 +127,25 @@
             </intent-filter>
         </service>
 
-        <!-- CallActivity -->
+        <!-- CallActivity - For outgoing calls -->
         <activity
             android:name=".ui.call.CallActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.MyCall" />
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.MyCall.CallActivity" />
+
+        <!-- IncomingCallActivity - For incoming calls -->
+        <activity
+            android:name=".ui.call.IncomingCallActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.MyCall.CallActivity" />
 
 
         <!-- ContactDetailActivity -->
@@ -150,5 +171,10 @@
             android:name=".ui.wallpaper.WallpaperSelectionActivity"
             android:exported="false"
             android:theme="@style/Theme.MyCall" />
+
+        <!-- ReminderReceiver -->
+        <receiver
+            android:name=".receivers.ReminderReceiver"
+            android:exported="false" />
     </application>
 </manifest>

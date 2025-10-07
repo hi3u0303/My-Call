@@ -24,11 +24,31 @@ data class Contact(
         }
         
         fun getInitials(displayName: String): String {
-            val words = displayName.trim().split("\\s+".toRegex())
+            // Lọc chỉ chữ cái thường và số, loại bỏ ký tự đặc biệt
+            val cleanName = displayName.trim().replace(Regex("[^a-zA-Z0-9\\s]"), " ")
+            val words = cleanName.split("\\s+".toRegex()).filter { it.isNotEmpty() }
+            
             return when {
                 words.isEmpty() -> "?"
-                words.size == 1 -> words[0].take(1).uppercase()
-                else -> "${words[0].take(1)}${words.last().take(1)}".uppercase()
+                words.size == 1 -> {
+                    val firstWord = words[0]
+                    if (firstWord.isNotEmpty()) {
+                        firstWord.take(1).uppercase()
+                    } else {
+                        "?"
+                    }
+                }
+                else -> {
+                    val firstWord = words[0]
+                    val lastWord = words.last()
+                    if (firstWord.isNotEmpty() && lastWord.isNotEmpty()) {
+                        "${firstWord.take(1)}${lastWord.take(1)}".uppercase()
+                    } else if (firstWord.isNotEmpty()) {
+                        firstWord.take(1).uppercase()
+                    } else {
+                        "?"
+                    }
+                }
             }
         }
     }

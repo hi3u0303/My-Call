@@ -171,7 +171,8 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:padding="2dp"
             android:layout_marginEnd="6dp"
-            android:contentDescription="Voice Search" />
+            android:contentDescription="Voice Search"
+            app:tint="#898A8D" />
 
     </LinearLayout>
 

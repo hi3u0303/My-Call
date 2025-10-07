@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.mycall.R
 import com.example.mycall.ui.call.CallActivity
+import com.example.mycall.ui.call.IncomingCallActivity
 
 /**
  * CallNotificationManager để quản lý thông báo cuộc gọi
@@ -87,8 +88,11 @@ class CallNotificationManager(private val context: Context) {
         callerNumber: String,
         simName: String
     ) {
-        val intent = Intent(context, CallActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        val intent = Intent(context, IncomingCallActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or 
+                   Intent.FLAG_ACTIVITY_CLEAR_TOP or 
+                   Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                   Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT
             putExtra("caller_name", callerName)
             putExtra("caller_number", callerNumber)
             putExtra("call_type", "incoming")
@@ -102,9 +106,15 @@ class CallNotificationManager(private val context: Context) {
         )
         
         // Intent cho nút trả lời
-        val answerIntent = Intent(context, CallActivity::class.java).apply {
+        val answerIntent = Intent(context, IncomingCallActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or 
+                   Intent.FLAG_ACTIVITY_CLEAR_TOP or 
+                   Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                   Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT
             putExtra("action", ACTION_ANSWER)
             putExtra("caller_number", callerNumber)
+            putExtra("caller_name", callerName)
+            putExtra("call_type", "incoming")
         }
         val answerPendingIntent = PendingIntent.getActivity(
             context,
@@ -114,9 +124,15 @@ class CallNotificationManager(private val context: Context) {
         )
         
         // Intent cho nút từ chối
-        val declineIntent = Intent(context, CallActivity::class.java).apply {
+        val declineIntent = Intent(context, IncomingCallActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or 
+                   Intent.FLAG_ACTIVITY_CLEAR_TOP or 
+                   Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                   Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT
             putExtra("action", ACTION_DECLINE)
             putExtra("caller_number", callerNumber)
+            putExtra("caller_name", callerName)
+            putExtra("call_type", "incoming")
         }
         val declinePendingIntent = PendingIntent.getActivity(
             context,
@@ -146,6 +162,7 @@ class CallNotificationManager(private val context: Context) {
             )
             .setAutoCancel(false)
             .setOngoing(true)
+            .setTimeoutAfter(30000) // Tự động ẩn sau 30 giây nếu không có phản hồi
             .build()
         
         if (hasNotificationPermission()) {
@@ -163,7 +180,7 @@ class CallNotificationManager(private val context: Context) {
         simName: String
     ) {
         val intent = Intent(context, CallActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("caller_name", callerName)
             putExtra("caller_number", callerNumber)
             putExtra("call_type", "outgoing")
@@ -178,8 +195,11 @@ class CallNotificationManager(private val context: Context) {
         
         // Intent cho nút kết thúc cuộc gọi
         val endCallIntent = Intent(context, CallActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("action", ACTION_END_CALL)
             putExtra("caller_number", callerNumber)
+            putExtra("caller_name", callerName)
+            putExtra("call_type", "outgoing")
         }
         val endCallPendingIntent = PendingIntent.getActivity(
             context,
@@ -203,6 +223,7 @@ class CallNotificationManager(private val context: Context) {
             )
             .setAutoCancel(false)
             .setOngoing(true)
+            .setTimeoutAfter(300000) // Tự động ẩn sau 5 phút nếu cuộc gọi không kết thúc
             .build()
         
         if (hasNotificationPermission()) {

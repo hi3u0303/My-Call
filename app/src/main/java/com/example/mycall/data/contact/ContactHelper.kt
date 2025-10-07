@@ -6,6 +6,10 @@ import android.provider.ContactsContract
 import android.util.Log
 import com.example.mycall.data.sim.SIMHelper
 import com.example.mycall.data.sim.SIMAccount
+import com.example.mycall.data.sim.SIMContactsImporter
+import com.example.mycall.data.sim.SIMContactsFilter
+import android.content.pm.PackageManager
+import android.Manifest
 
 /**
  * ContactHelper để lấy danh sách liên lạc từ SIM và hệ thống
@@ -13,84 +17,100 @@ import com.example.mycall.data.sim.SIMAccount
 class ContactHelper(private val context: Context) {
     
     private val simHelper = SIMHelper(context)
+    private val simContactsImporter = SIMContactsImporter(context)
+    private val simContactsFilter = SIMContactsFilter(context)
     
     companion object {
         private const val TAG = "ContactHelper"
     }
     
     /**
-     * Lấy tất cả liên lạc từ SIM cụ thể
-     * Note: Android không hỗ trợ lọc liên lạc theo SIM trực tiếp
-     * Sẽ lấy tất cả liên lạc và gán SIM mặc định
+     * Lấy tất cả liên lạc từ SIM cụ thể sử dụng URI và filter phù hợp
      */
     fun getContactsFromSIM(simId: Int): List<Contact> {
         val contacts = mutableListOf<Contact>()
         
-        val projection = arrayOf(
-            ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
-            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-            ContactsContract.CommonDataKinds.Phone.NUMBER,
-            ContactsContract.CommonDataKinds.Phone.PHOTO_URI,
-            ContactsContract.CommonDataKinds.Email.ADDRESS
-        )
+        // Kiểm tra quyền trước khi truy cập
+        if (!hasRequiredPermissions()) {
+            Log.e(TAG, "Missing required permissions for SIM contacts")
+            return contacts
+        }
         
-        // Lấy tất cả liên lạc (không thể lọc theo SIM)
-        val cursor: Cursor? = try {
-            context.contentResolver.query(
-                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                projection,
-                null,
-                null,
-                "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC"
+        try {
+            // Sử dụng URI khác để truy cập SIM contacts
+            val uri = ContactsContract.RawContacts.CONTENT_URI
+            val projection = arrayOf(
+                ContactsContract.RawContacts._ID,
+                ContactsContract.RawContacts.DISPLAY_NAME_PRIMARY,
+                ContactsContract.RawContacts.ACCOUNT_NAME,
+                ContactsContract.RawContacts.ACCOUNT_TYPE
             )
-        } catch (e: SecurityException) {
-            Log.e(TAG, "Permission denied for contacts", e)
-            null
-        }
-        
-        // Cache SIM info để tránh gọi getAvailableSIMCards() nhiều lần
-        val simName = simHelper.getAvailableSIMCards()
-            .find { sim -> sim.subscriptionId == simId }?.displayName ?: "SIM không xác định"
-        
-        cursor?.use {
-            val idIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
-            val nameIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
-            val numberIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
-            val photoIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.PHOTO_URI)
             
-            // Kiểm tra các index có hợp lệ không
-            if (idIndex >= 0 && nameIndex >= 0 && numberIndex >= 0 && photoIndex >= 0) {
-                while (it.moveToNext()) {
-                    try {
-                        val id = it.getLong(idIndex)
-                        val displayName = it.getString(nameIndex) ?: "Không tên"
-                        val phoneNumber = it.getString(numberIndex) ?: ""
-                        val photoUri = it.getString(photoIndex)
-                        
-                        // Chỉ thêm liên lạc nếu có số điện thoại
-                        if (phoneNumber.isNotEmpty()) {
-                            val contact = Contact(
-                                id = id,
-                                displayName = displayName,
-                                phoneNumber = phoneNumber,
-                                simId = simId,
-                                simName = simName, // Sử dụng cached value
-                                photoUri = photoUri
-                            )
-                            
-                            contacts.add(contact)
-                        }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error processing contact", e)
-                        // Tiếp tục với liên lạc tiếp theo
-                    }
-                }
-            } else {
-                Log.e(TAG, "Invalid column indices")
+            // Filter để lọc SIM contacts
+            val selection = "${ContactsContract.RawContacts.ACCOUNT_TYPE} = ? AND ${ContactsContract.RawContacts.ACCOUNT_NAME} LIKE ?"
+            val selectionArgs = arrayOf("com.android.sim", "SIM_$simId%")
+            
+            val cursor: Cursor? = try {
+                context.contentResolver.query(
+                    uri,
+                    projection,
+                    selection,
+                    selectionArgs,
+                    "${ContactsContract.RawContacts.DISPLAY_NAME_PRIMARY} ASC"
+                )
+            } catch (e: SecurityException) {
+                Log.e(TAG, "Permission denied for SIM contacts", e)
+                null
             }
+            
+            // Cache SIM info
+            val simName = simHelper.getAvailableSIMCards()
+                .find { sim -> sim.subscriptionId == simId }?.displayName ?: "SIM $simId"
+            
+            cursor?.use { c ->
+                val idIndex = c.getColumnIndex(ContactsContract.RawContacts._ID)
+                val nameIndex = c.getColumnIndex(ContactsContract.RawContacts.DISPLAY_NAME_PRIMARY)
+                val accountNameIndex = c.getColumnIndex(ContactsContract.RawContacts.ACCOUNT_NAME)
+                
+                if (idIndex >= 0 && nameIndex >= 0) {
+                    while (c.moveToNext()) {
+                        try {
+                            val rawContactId = c.getLong(idIndex)
+                            val displayName = c.getString(nameIndex) ?: "Không tên"
+                            val accountName = c.getString(accountNameIndex)
+                            
+                            // Lấy số điện thoại từ Data table
+                            val phoneNumbers = getPhoneNumbersForContact(rawContactId)
+                            
+                            for (phoneNumber in phoneNumbers) {
+                                if (phoneNumber.isNotEmpty()) {
+                                    val contact = Contact(
+                                        id = rawContactId,
+                                        displayName = displayName,
+                                        phoneNumber = phoneNumber,
+                                        simId = simId,
+                                        simName = accountName ?: simName,
+                                        isFavorite = false,
+                                        isEmergency = false,
+                                        isBlocked = false
+                                    )
+                                    contacts.add(contact)
+                                }
+                            }
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error processing SIM contact", e)
+                        }
+                    }
+                } else {
+                    Log.e(TAG, "Invalid column indices for SIM contacts")
+                }
+            }
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "Error getting SIM contacts for SIM $simId", e)
         }
         
-        return contacts.distinctBy { it.phoneNumber } // Loại bỏ trùng lặp
+        return contacts // Không loại bỏ trùng lặp để hiển thị tất cả contacts
     }
     
     /**
@@ -158,7 +178,7 @@ class ContactHelper(private val context: Context) {
             }
         }
         
-        return contacts.distinctBy { it.phoneNumber }
+        return contacts // Không loại bỏ trùng lặp để hiển thị tất cả contacts
     }
     
     /**
@@ -173,7 +193,7 @@ class ContactHelper(private val context: Context) {
             allContacts.addAll(simContacts)
         }
         
-        return allContacts.distinctBy { it.phoneNumber }
+        return allContacts // Không loại bỏ trùng lặp để hiển thị tất cả contacts
     }
     
     /**
@@ -278,6 +298,124 @@ class ContactHelper(private val context: Context) {
         } catch (e: Exception) {
             Log.e(TAG, "Error saving contact to SIM", e)
             false
+        }
+    }
+    
+    /**
+     * Lấy số điện thoại cho contact từ Data table
+     */
+    private fun getPhoneNumbersForContact(rawContactId: Long): List<String> {
+        val phoneNumbers = mutableListOf<String>()
+        
+        try {
+            val uri = ContactsContract.Data.CONTENT_URI
+            val projection = arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER)
+            val selection = "${ContactsContract.Data.RAW_CONTACT_ID} = ? AND ${ContactsContract.Data.MIMETYPE} = ?"
+            val selectionArgs = arrayOf(rawContactId.toString(), ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+            
+            val cursor = context.contentResolver.query(
+                uri,
+                projection,
+                selection,
+                selectionArgs,
+                null
+            )
+            
+            cursor?.use { c ->
+                val numberIndex = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                while (c.moveToNext()) {
+                    val phoneNumber = c.getString(numberIndex)
+                    if (!phoneNumber.isNullOrEmpty()) {
+                        phoneNumbers.add(phoneNumber)
+                    }
+                }
+            }
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "Error getting phone numbers for contact $rawContactId", e)
+        }
+        
+        return phoneNumbers
+    }
+    
+    /**
+     * Kiểm tra quyền cần thiết
+     */
+    private fun hasRequiredPermissions(): Boolean {
+        val hasReadContacts = context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+        val hasReadPhoneState = context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+        
+        return hasReadContacts && hasReadPhoneState
+    }
+    
+    /**
+     * Import danh bạ từ SIM vào hệ thống
+     */
+    fun importSIMContactsToSystem(): SIMContactsImporter.ImportResult {
+        return simContactsImporter.importAllSIMContacts()
+    }
+    
+    /**
+     * Import danh bạ từ SIM cụ thể vào hệ thống
+     */
+    fun importSIMContactsToSystem(simId: Int): SIMContactsImporter.ImportResult {
+        return simContactsImporter.importSIMContacts(simId)
+    }
+    
+    /**
+     * Lấy tất cả SIM contacts với filter phù hợp
+     */
+    fun getAllSIMContactsWithFilter(removeDuplicates: Boolean = false): List<Contact> {
+        return simContactsFilter.getAllSIMContacts(removeDuplicates)
+    }
+    
+    /**
+     * Lấy SIM contacts theo SIM ID với filter
+     */
+    fun getSIMContactsBySIMIdWithFilter(simId: Int, removeDuplicates: Boolean = false): List<Contact> {
+        return simContactsFilter.getSIMContactsBySIMId(simId, removeDuplicates)
+    }
+    
+    /**
+     * Lấy thống kê SIM contacts
+     */
+    fun getSIMContactsStatistics(): SIMContactsFilter.SIMContactsStatistics {
+        return simContactsFilter.getSIMContactsStatistics()
+    }
+    
+    /**
+     * Lấy tất cả contacts với tùy chọn loại bỏ trùng lặp
+     */
+    fun getAllContactsWithDeduplication(removeDuplicates: Boolean = false): List<Contact> {
+        val allContacts = getAllContacts()
+        return if (removeDuplicates) {
+            allContacts.distinctBy { it.phoneNumber }
+        } else {
+            allContacts
+        }
+    }
+    
+    /**
+     * Lấy SIM contacts với tùy chọn loại bỏ trùng lặp
+     */
+    fun getSIMContactsWithDeduplication(simId: Int, removeDuplicates: Boolean = false): List<Contact> {
+        val simContacts = getContactsFromSIM(simId)
+        return if (removeDuplicates) {
+            simContacts.distinctBy { it.phoneNumber }
+        } else {
+            simContacts
+        }
+    }
+    
+    /**
+     * Lấy tất cả SIM contacts với filter và tùy chọn loại bỏ trùng lặp
+     */
+    fun getAllSIMContactsWithFilterAndDeduplication(removeDuplicates: Boolean = false): List<Contact> {
+        val simContacts = getAllSIMContactsWithFilter()
+        return if (removeDuplicates) {
+            simContacts.distinctBy { it.phoneNumber }
+        } else {
+            simContacts
         }
     }
     

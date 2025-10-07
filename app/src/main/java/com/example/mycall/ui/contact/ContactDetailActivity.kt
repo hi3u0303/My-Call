@@ -39,7 +39,8 @@ import com.example.mycall.data.sim.SIMContactsHelper
 import com.example.mycall.ui.contacts.SIMSelectionDialog
 import com.example.mycall.call.CallOutgoingManager
 import com.example.mycall.call.CallScreeningHelper
-import com.example.mycall.utils.AvatarUtils
+import com.example.mycall.utils.AvatarHelper
+import com.example.mycall.utils.PhoneNumberCopyDialog
 import com.example.mycall.ui.adapter.SimplePhoneNumberAdapter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,7 @@ class ContactDetailActivity : AppCompatActivity() {
     private lateinit var simContactsHelper: SIMContactsHelper
     private lateinit var contactNoteManager: ContactNoteManager
     private lateinit var callScreeningHelper: CallScreeningHelper
+    private lateinit var avatarHelper: AvatarHelper
     private var favoriteStatusChanged = false
     private var noteChanged = false
     private var blockStatusChanged = false
@@ -100,6 +102,7 @@ class ContactDetailActivity : AppCompatActivity() {
         simContactsHelper = SIMContactsHelper(this)
         contactNoteManager = ContactNoteManager(this)
         callScreeningHelper = CallScreeningHelper(this)
+        avatarHelper = AvatarHelper(this)
         
         // Lấy dữ liệu liên hệ từ intent
         val contactName = intent.getStringExtra(EXTRA_CONTACT_NAME)
@@ -108,6 +111,10 @@ class ContactDetailActivity : AppCompatActivity() {
         val contactSimName = intent.getStringExtra(EXTRA_CONTACT_SIM_NAME) ?: ""
         val contactEmail = intent.getStringExtra(EXTRA_CONTACT_EMAIL)
         val contactFavorite = intent.getBooleanExtra(EXTRA_CONTACT_FAVORITE, false)
+        
+        // Log để debug
+        android.util.Log.d("ContactDetailActivity", "Contact name from intent: $contactName")
+        android.util.Log.d("ContactDetailActivity", "Contact phone from intent: $contactPhone")
         
         if (contactName == null || contactPhone == null) {
             Toast.makeText(this, "No contact information found", Toast.LENGTH_SHORT).show()
@@ -181,10 +188,17 @@ class ContactDetailActivity : AppCompatActivity() {
     
     private fun setupRecyclerView() {
         recyclerViewPhoneNumbers.layoutManager = LinearLayoutManager(this)
-        phoneNumberAdapter = SimplePhoneNumberAdapter(emptyList()) { phoneNumber ->
-            // Xử lý click số điện thoại - thực hiện cuộc gọi
-            makeCall(phoneNumber)
-        }
+        phoneNumberAdapter = SimplePhoneNumberAdapter(
+            emptyList(),
+            onCallClick = { phoneNumber ->
+                // Xử lý click số điện thoại - thực hiện cuộc gọi
+                makeCall(phoneNumber)
+            },
+            onLongPress = { view, phoneNumber ->
+                // Xử lý long press - hiển thị popup menu copy
+                PhoneNumberCopyDialog.show(this, view, phoneNumber)
+            }
+        )
         recyclerViewPhoneNumbers.adapter = phoneNumberAdapter
     }
     
@@ -195,8 +209,8 @@ class ContactDetailActivity : AppCompatActivity() {
         }
         
         buttonEdit.setOnClickListener {
-            // TODO: Triển khai chức năng chỉnh sửa liên hệ
-            Toast.makeText(this, "Chức năng chỉnh sửa sẽ được thêm sau", Toast.LENGTH_SHORT).show()
+            // Mở trang chỉnh sửa contact mặc định của điện thoại
+            openContactEditor()
         }
         
         // Các nút hành động
@@ -261,57 +275,34 @@ class ContactDetailActivity : AppCompatActivity() {
     }
     
     private fun setupCollapsingToolbar() {
-        // Thiết lập AppBarLayout offset listener để xử lý hiệu ứng chuyển đổi
+        // Đơn giản hóa animation với hiệu ứng mượt mà
         appBarLayout.addOnOffsetChangedListener(AppBarLayout.OnOffsetChangedListener { appBarLayout, verticalOffset ->
             val totalScrollRange = appBarLayout.totalScrollRange
             val collapsePercentage = Math.abs(verticalOffset).toFloat() / totalScrollRange.toFloat()
             
-            // Kiểm tra trạng thái collapse
-            val isCollapsed = Math.abs(verticalOffset) >= totalScrollRange
+            // Tính toán progress cho animation (0.0 -> 1.0)
+            val animationProgress = collapsePercentage.coerceIn(0f, 1f)
             
-            if (isCollapsed) {
-                // Khi toolbar đã pin hoàn toàn, giữ nguyên trạng thái
-                layoutContactInfo.alpha = 0f
-                layoutCompactContactInfo.alpha = 1f
+            // === HIỆU ỨNG CHO AVATAR CHÍNH (biến mất dần từ dưới lên) ===
+            layoutContactInfo.alpha = 1f - animationProgress
+            
+            val scale = 1f - (animationProgress * 0.3f)
+            layoutContactInfo.scaleX = scale
+            layoutContactInfo.scaleY = scale
+            
+            val slideDownDistance = animationProgress * 100f
+            layoutContactInfo.translationY = slideDownDistance
+            
+            // === HIỆU ỨNG CHO COMPACT AVATAR (xuất hiện từ dưới lên) ===
+            layoutCompactContactInfo.alpha = animationProgress
+            
+            val slideUpDistance = (1f - animationProgress) * 80f
+            layoutCompactContactInfo.translationY = slideUpDistance
+            
+            if (animationProgress > 0.1f) {
                 layoutCompactContactInfo.visibility = android.view.View.VISIBLE
-                layoutContactInfo.scaleX = 0.7f
-                layoutContactInfo.scaleY = 0.7f
-                
-                // Sử dụng translationY để di chuyển layout xuống dưới toolbar
-                val actionBarSizePx = (56 * resources.displayMetrics.density).toInt() // Chuyển đổi dp sang px
-                layoutContactInfo.translationY = actionBarSizePx.toFloat()
-                
-                // Các nút hành động sẽ nằm ngay dưới toolbar khi collapse
-                // Không cần thay đổi gì vì chúng đã có app:layout_scrollFlags="scroll|enterAlways"
             } else {
-                // Khi đang trong quá trình collapse, áp dụng hiệu ứng mượt mà
-                val mainAvatarAlpha = 1f - collapsePercentage
-                val compactAvatarAlpha = collapsePercentage
-                
-                layoutContactInfo.alpha = mainAvatarAlpha
-                layoutCompactContactInfo.alpha = compactAvatarAlpha
-                
-                // Hiển thị/ẩn compact contact info với threshold thấp hơn
-                if (collapsePercentage > 0.8f) {
-                    layoutCompactContactInfo.visibility = android.view.View.VISIBLE
-                    // Animation từ dưới lên
-                    val slideUpDistance = 50f * (1f - (collapsePercentage - 0.8f) / 0.2f) // Từ 50dp xuống 0dp
-                    layoutCompactContactInfo.translationY = slideUpDistance
-                } else {
-                    layoutCompactContactInfo.visibility = android.view.View.GONE
-                    layoutCompactContactInfo.translationY = 50f // Ẩn ở dưới
-                }
-                
-                // Scale effect cho avatar chính
-                val scale = 1f - (collapsePercentage * 0.3f) // Giảm tối đa 30% kích thước
-                layoutContactInfo.scaleX = scale
-                layoutContactInfo.scaleY = scale
-                
-                // Sử dụng translationY để di chuyển layout động
-                val actionBarSizePx = (56 * resources.displayMetrics.density).toInt() // Chuyển đổi dp sang px
-                val baseTranslation = 0f
-                val maxTranslation = actionBarSizePx.toFloat()
-                layoutContactInfo.translationY = baseTranslation + (collapsePercentage * (maxTranslation - baseTranslation))
+                layoutCompactContactInfo.visibility = android.view.View.GONE
             }
         })
     }
@@ -347,10 +338,46 @@ class ContactDetailActivity : AppCompatActivity() {
         // Lưu ý: Bạn có thể cần sửa đổi mô hình Liên hệ để lưu trữ nhiều số điện thoại
         // Hiện tại, chúng tôi sẽ chỉ hiển thị số điện thoại chính
         
-        phoneNumberAdapter = SimplePhoneNumberAdapter(phoneNumbers) { phoneNumber ->
-            makeCall(phoneNumber)
-        }
+        phoneNumberAdapter = SimplePhoneNumberAdapter(
+            phoneNumbers,
+            onCallClick = { phoneNumber ->
+                makeCall(phoneNumber)
+            },
+            onLongPress = { view, phoneNumber ->
+                // Xử lý long press - hiển thị popup menu copy
+                PhoneNumberCopyDialog.show(this, view, phoneNumber)
+            }
+        )
         recyclerViewPhoneNumbers.adapter = phoneNumberAdapter
+    }
+    
+    private fun openContactEditor() {
+        try {
+            // Tạo Intent để mở trang chỉnh sửa contact
+            val editIntent = Intent(Intent.ACTION_EDIT).apply {
+                data = Uri.withAppendedPath(
+                    android.provider.ContactsContract.Contacts.CONTENT_URI,
+                    contact.id.toString()
+                )
+            }
+            
+            // Kiểm tra xem có app nào có thể xử lý intent này không
+            if (editIntent.resolveActivity(packageManager) != null) {
+                startActivity(editIntent)
+            } else {
+                // Fallback: mở app Contacts mặc định
+                val contactsIntent = Intent(Intent.ACTION_VIEW).apply {
+                    data = Uri.withAppendedPath(
+                        android.provider.ContactsContract.Contacts.CONTENT_URI,
+                        contact.id.toString()
+                    )
+                }
+                startActivity(contactsIntent)
+            }
+        } catch (e: Exception) {
+            // Nếu có lỗi, hiển thị thông báo
+            Toast.makeText(this, "Không thể mở trang chỉnh sửa liên hệ", Toast.LENGTH_SHORT).show()
+        }
     }
     
     private fun makeCall(phoneNumber: String) {
@@ -374,15 +401,15 @@ class ContactDetailActivity : AppCompatActivity() {
     }
     
     private fun setAvatarWithInitials(name: String) {
-        AvatarUtils.setAvatarWithInitials(imageContactAvatar, name, 120)
+        avatarHelper.setupAvatar(imageContactAvatar, name, null)
     }
     
     private fun setContactPhotoAvatarWithInitials(name: String) {
-        AvatarUtils.setAvatarWithInitials(imageContactPhotoAvatar, name, 40)
+        avatarHelper.setupAvatar(imageContactPhotoAvatar, name, null)
     }
     
     private fun setCompactAvatarWithInitials(name: String) {
-        AvatarUtils.setAvatarWithInitials(imageCompactAvatar, name, 32)
+        avatarHelper.setupAvatar(imageCompactAvatar, name, null)
         textCompactName.text = name
     }
     
@@ -433,6 +460,8 @@ class ContactDetailActivity : AppCompatActivity() {
         try {
             val callType = if (isVideoCall) "video call" else "call"
             android.util.Log.d("ContactDetailActivity", "Making $callType to: $phoneNumber with SIM: ${simAccount.displayName}")
+            android.util.Log.d("ContactDetailActivity", "Contact display name: ${contact.displayName}")
+            android.util.Log.d("ContactDetailActivity", "Contact phone number: ${contact.phoneNumber}")
             
             val success = callOutgoingManager.makeOutgoingCall(
                 phoneNumber = phoneNumber,

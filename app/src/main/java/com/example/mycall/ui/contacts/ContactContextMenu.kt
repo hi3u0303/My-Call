@@ -19,10 +19,6 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.graphics.drawable.GradientDrawable
 import android.graphics.Color
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Typeface
-import android.graphics.drawable.Drawable
 import android.graphics.drawable.ColorDrawable
  
 import androidx.core.app.ActivityCompat
@@ -32,6 +28,7 @@ import com.example.mycall.data.contact.Contact
 import com.example.mycall.data.sim.SIMAccount
 import com.example.mycall.data.sim.SIMHelper
 import com.example.mycall.call.CallOutgoingManager
+import com.example.mycall.utils.AvatarHelper
 
 class ContactContextMenu(
     private val context: Context,
@@ -44,6 +41,7 @@ class ContactContextMenu(
     private lateinit var overlayPopupWindow: PopupWindow
     private lateinit var simHelper: SIMHelper
     private lateinit var callOutgoingManager: CallOutgoingManager
+    private lateinit var avatarHelper: AvatarHelper
     private var rootView: ViewGroup? = null
     private var dimView: View? = null
     private var isDismissingAll: Boolean = false
@@ -51,6 +49,7 @@ class ContactContextMenu(
     fun show(anchorView: View) {
         simHelper = SIMHelper(context)
         callOutgoingManager = CallOutgoingManager(context)
+        avatarHelper = AvatarHelper(context)
         
         // Lấy root view và áp dụng blur effect
         applyBlurEffect()
@@ -194,60 +193,10 @@ class ContactContextMenu(
         contactName.text = contact.displayName
         contactPhone.text = contact.phoneNumber
         
-        // Tạo avatar với initials
-        createAvatarWithInitials(contactAvatar, contact.displayName)
+        // Set avatar using AvatarHelper
+        avatarHelper.setupAvatar(contactAvatar, contact.displayName, contact.photoUri)
     }
     
-    private fun createAvatarWithInitials(imageView: ImageView, displayName: String) {
-        // Lấy initials từ tên
-        val initials = getInitials(displayName)
-        
-        // Tạo custom drawable với initials
-        val drawable = object : Drawable() {
-            private val paint = Paint().apply {
-                isAntiAlias = true
-                color = Color.parseColor("#757575")
-                style = Paint.Style.FILL
-            }
-            
-            private val textPaint = Paint().apply {
-                isAntiAlias = true
-                color = Color.WHITE
-                textSize = 16f * context.resources.displayMetrics.density
-                typeface = Typeface.DEFAULT_BOLD
-                textAlign = Paint.Align.CENTER
-            }
-            
-            override fun draw(canvas: Canvas) {
-                val bounds = bounds
-                val centerX = bounds.centerX().toFloat()
-                val centerY = bounds.centerY().toFloat()
-                val radius = bounds.width().coerceAtMost(bounds.height()) / 2f
-                
-                // Vẽ hình tròn
-                canvas.drawCircle(centerX, centerY, radius, paint)
-                
-                // Vẽ text
-                val textY = centerY + (textPaint.descent() - textPaint.ascent()) / 2 - textPaint.descent()
-                canvas.drawText(initials, centerX, textY, textPaint)
-            }
-            
-            override fun setAlpha(alpha: Int) {}
-            override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
-            override fun getOpacity(): Int = android.graphics.PixelFormat.OPAQUE
-        }
-        
-        imageView.setImageDrawable(drawable)
-    }
-    
-    private fun getInitials(displayName: String): String {
-        val words = displayName.trim().split("\\s+".toRegex())
-        return when {
-            words.isEmpty() -> "?"
-            words.size == 1 -> words[0].take(1).uppercase()
-            else -> "${words[0].take(1)}${words.last().take(1)}".uppercase()
-        }
-    }
     
     private fun setupMenuItems(menuView: View) {
         // Message option

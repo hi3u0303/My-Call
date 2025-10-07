@@ -8,7 +8,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mycall.R
 import com.example.mycall.data.contact.Contact
-import com.example.mycall.utils.AvatarUtils
+import com.example.mycall.utils.AvatarHelper
 
 class FavoritesAdapter(
     private var favorites: List<Contact>,
@@ -16,6 +16,8 @@ class FavoritesAdapter(
     private val onRemoveFavoriteClick: (Contact) -> Unit,
     private val onContactLongClick: (Contact, View) -> Unit
 ) : RecyclerView.Adapter<FavoritesAdapter.FavoriteViewHolder>() {
+    
+    private lateinit var avatarHelper: AvatarHelper
 
     class FavoriteViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val imageAvatar: ImageView = itemView.findViewById(R.id.image_avatar)
@@ -27,6 +29,12 @@ class FavoritesAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FavoriteViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_favorite, parent, false)
+        
+        // Khởi tạo AvatarHelper nếu chưa có
+        if (!::avatarHelper.isInitialized) {
+            avatarHelper = AvatarHelper(parent.context)
+        }
+        
         return FavoriteViewHolder(view)
     }
 
@@ -38,7 +46,7 @@ class FavoritesAdapter(
         holder.textPhoneNumber.text = contact.phoneNumber
         
         // Set avatar with initials
-        AvatarUtils.setSmallAvatarWithInitials(holder.imageAvatar, contact.displayName)
+        avatarHelper.setupAvatar(holder.imageAvatar, contact)
         
         // Set click listener for favorite icon to remove from favorites
         holder.iconFavorite.setOnClickListener {
