@@ -105,8 +105,10 @@ class CallActivity : AppCompatActivity() {
     private fun initCallManager() {
         callManager = CallManager.getInstance()
         simHelper = SIMHelper(this)
-        audioRouteManager = AudioRouteManager(this)
         notificationManager = CallNotificationManager(this)
+        
+        // Lấy AudioRouteManager từ CallManager (đã được tạo trong CallService)
+        audioRouteManager = callManager.getAudioRouteManager() ?: AudioRouteManager(this)
     }
     
     private fun handleIntent() {
@@ -161,7 +163,10 @@ class CallActivity : AppCompatActivity() {
         
         // 2. button_speaker: Chuyển đổi giữa tai nghe và loa ngoài
         buttonSpeaker.setOnClickListener {
+            Log.d(TAG, "Speaker button clicked")
             val success = audioRouteManager.toggleSpeaker()
+            Log.d(TAG, "Toggle speaker result: $success")
+            
             if (success) {
                 val currentRoute = audioRouteManager.currentAudioRoute.value
                 val isSpeakerOn = currentRoute == AudioRoute.SPEAKER
@@ -175,6 +180,8 @@ class CallActivity : AppCompatActivity() {
                 // Cập nhật trạng thái chọn nút
                 buttonSpeaker.isSelected = isSpeakerOn
                 updateButtonTint(buttonSpeaker, isSpeakerOn)
+            } else {
+                Toast.makeText(this, "Không thể thay đổi audio route", Toast.LENGTH_SHORT).show()
             }
         }
         

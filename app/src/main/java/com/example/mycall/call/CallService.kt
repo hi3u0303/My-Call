@@ -3,6 +3,7 @@ package com.example.mycall.call
 import android.content.Intent
 import android.os.Bundle
 import android.telecom.Call
+import android.telecom.CallAudioState
 import android.telecom.InCallService
 import android.util.Log
 import com.example.mycall.ui.call.CallActivity
@@ -14,11 +15,17 @@ class CallService : InCallService() {
     
     private var currentCall: Call? = null
     private lateinit var callManager: CallManager
+    private lateinit var audioRouteManager: AudioRouteManager
     
     override fun onCreate() {
         super.onCreate()
         callManager = CallManager.getInstance()
         callManager.setInCallService(this)
+        
+        // Tạo AudioRouteManager và đăng ký với CallManager
+        audioRouteManager = AudioRouteManager(this)
+        callManager.setAudioRouteManager(audioRouteManager)
+        
         Log.d(TAG, "CallService created")
     }
     
@@ -32,6 +39,13 @@ class CallService : InCallService() {
         
         // Thông báo cho CallManager
         callManager.onCallAdded(call)
+        
+        // Cập nhật AudioRouteManager với InCallService
+        audioRouteManager.setInCallService(this)
+        
+        // Khởi tạo audio state từ cuộc gọi hiện tại
+        val currentAudioState = callAudioState
+        audioRouteManager.updateAudioState(currentAudioState)
         
         // Mở CallActivity để hiển thị giao diện cuộc gọi
         openCallActivity(call)
@@ -50,6 +64,14 @@ class CallService : InCallService() {
         if (currentCall == call) {
             currentCall = null
         }
+    }
+    
+    override fun onCallAudioStateChanged(audioState: CallAudioState?) {
+        super.onCallAudioStateChanged(audioState)
+        Log.d(TAG, "Call audio state changed: ${audioState?.route}")
+        
+        // Cập nhật AudioRouteManager với audio state mới
+        audioRouteManager.updateAudioState(audioState)
     }
     
     private fun openCallActivity(call: Call) {

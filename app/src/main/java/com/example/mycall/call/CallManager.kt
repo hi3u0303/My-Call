@@ -43,6 +43,7 @@ class CallManager private constructor() {
     val isHold: LiveData<Boolean> = _isHold
     
     private var inCallService: InCallService? = null
+    private var audioRouteManager: AudioRouteManager? = null
     
     init {
         _callState.value = CallState.IDLE
@@ -57,6 +58,20 @@ class CallManager private constructor() {
      */
     fun setInCallService(service: InCallService) {
         this.inCallService = service
+    }
+    
+    /**
+     * Đăng ký AudioRouteManager
+     */
+    fun setAudioRouteManager(manager: AudioRouteManager) {
+        this.audioRouteManager = manager
+    }
+    
+    /**
+     * Lấy AudioRouteManager
+     */
+    fun getAudioRouteManager(): AudioRouteManager? {
+        return audioRouteManager
     }
     
     /**

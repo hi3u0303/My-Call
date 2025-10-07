@@ -61,9 +61,12 @@ class AudioRouteManager(private val context: Context) {
      */
     fun switchAudioRoute(route: AudioRoute): Boolean {
         return try {
-            // Note: setAudioRoute is deprecated, using CallAudioState instead
-            // inCallService?.setAudioRoute(route.route)
+            Log.d(TAG, "Attempting to switch audio route to: ${route.name} (route: ${route.route})")
+            
+            // Sử dụng InCallService để thay đổi audio route
+            inCallService?.setAudioRoute(route.route)
             _currentAudioRoute.value = route
+            
             Log.d(TAG, "Audio route switched to: ${route.name}")
             true
         } catch (e: Exception) {
@@ -82,6 +85,9 @@ class AudioRouteManager(private val context: Context) {
         } else {
             AudioRoute.SPEAKER
         }
+        
+        Log.d(TAG, "Toggle speaker: ${currentRoute.name} -> ${newRoute.name}")
+        Log.d(TAG, "InCallService available: ${inCallService != null}")
         
         return switchAudioRoute(newRoute)
     }
