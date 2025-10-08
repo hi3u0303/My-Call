@@ -309,10 +309,24 @@ class IncomingCallActivity : AppCompatActivity() {
             }
         }
         
-        // Ẩn tất cả notification khi activity bị destroy
-        notificationManager.hideAllCallNotifications()
-        Log.d(TAG, "IncomingCallActivity destroyed - All notifications hidden")
+        // KHÔNG ẩn notification khi activity bị destroy do người dùng thoát
+        // Chỉ ẩn notification khi cuộc gọi thực sự kết thúc (trạng thái DISCONNECTED)
+        // Điều này được xử lý trong observeCallState() method
+        Log.d(TAG, "IncomingCallActivity destroyed - Notifications remain visible if call is ongoing")
         super.onDestroy()
+    }
+    
+    override fun onBackPressed() {
+        // Khi người dùng nhấn nút back trong cuộc gọi đến, từ chối cuộc gọi
+        Log.d(TAG, "Back button pressed during incoming call - rejecting call")
+        callManager.rejectCall()
+        finish()
+    }
+    
+    override fun onPause() {
+        super.onPause()
+        // Khi activity bị pause, cuộc gọi đến vẫn tiếp tục
+        Log.d(TAG, "IncomingCallActivity paused - Incoming call continues")
     }
     
     /**

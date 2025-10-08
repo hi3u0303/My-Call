@@ -186,13 +186,21 @@ class CallActivity : AppCompatActivity() {
                 finish()
                 return
             }
+            "open_from_notification" -> {
+                // Mở CallActivity từ notification - cuộc gọi đang diễn ra
+                Log.d(TAG, "Opening CallActivity from notification - call is ongoing")
+                // Không cần làm gì đặc biệt, chỉ cần hiển thị UI bình thường
+            }
         }
         
         // Hiển thị thông tin cuộc gọi (bao gồm cả avatar)
         updateCallerInfo()
         
         // Khởi động CallBackgroundService để hiển thị thông báo cuộc gọi
-        startCallBackgroundService()
+        // Chỉ khởi động nếu chưa có service đang chạy
+        if (!isCallBackgroundServiceRunning()) {
+            startCallBackgroundService()
+        }
         
         // Ẩn/hiện các nút phù hợp
         updateUIForCallState(callState)
@@ -621,6 +629,19 @@ class CallActivity : AppCompatActivity() {
         super.onDestroy()
     }
     
+    override fun onBackPressed() {
+        // Khi người dùng nhấn nút back, không kết thúc cuộc gọi
+        // Chỉ ẩn activity, cuộc gọi vẫn tiếp tục với notification
+        Log.d(TAG, "Back button pressed - Activity will be hidden, call continues with notification")
+        moveTaskToBack(true)
+    }
+    
+    override fun onPause() {
+        super.onPause()
+        // Khi activity bị pause (người dùng chuyển sang app khác), cuộc gọi vẫn tiếp tục
+        Log.d(TAG, "CallActivity paused - Call continues with notification")
+    }
+    
     /**
      * Cập nhật tint color và icon cho button dựa trên trạng thái selection
      * Selected: nền #EBEDF0, icon đen
@@ -772,6 +793,24 @@ class CallActivity : AppCompatActivity() {
             Log.d(TAG, "Android version < N, assuming notifications enabled")
             true
         }
+    }
+    
+    /**
+     * Kiểm tra xem CallBackgroundService có đang chạy không
+     */
+    private fun isCallBackgroundServiceRunning(): Boolean {
+        val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val runningServices = activityManager.getRunningServices(Integer.MAX_VALUE)
+        
+        for (serviceInfo in runningServices) {
+            if (CallBackgroundService::class.java.name == serviceInfo.service.className) {
+                Log.d(TAG, "CallBackgroundService is already running")
+                return true
+            }
+        }
+        
+        Log.d(TAG, "CallBackgroundService is not running")
+        return false
     }
     
     /**

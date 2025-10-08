@@ -1,11 +1,13 @@
 package com.example.mycall.call
 
 import android.content.Context
+import android.os.Build
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
 import android.telecom.VideoProfile
 import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.LiveData
 
@@ -77,6 +79,7 @@ class CallManager private constructor() {
     /**
      * Thêm cuộc gọi mới
      */
+    @RequiresApi(Build.VERSION_CODES.S)
     fun onCallAdded(call: Call) {
         _currentCall.value = call
         updateCallState(call.details.state)

@@ -162,11 +162,13 @@ class CallBackgroundService : Service() {
         Log.d(TAG, "Creating call notification...")
         Log.d(TAG, "Caller name: $callerName")
         Log.d(TAG, "Caller number: $callerNumber")
-        // Intent để mở CallActivity
+        
+        // Intent để mở CallActivity khi nhấn vào notification
         val openCallIntent = Intent(this, CallActivity::class.java).apply {
             putExtra(EXTRA_CALLER_NAME, callerName)
             putExtra(EXTRA_CALLER_NUMBER, callerNumber)
             putExtra(EXTRA_CALL_STATE, Call.STATE_ACTIVE)
+            putExtra("action", "open_from_notification")
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         
@@ -249,24 +251,21 @@ class CallBackgroundService : Service() {
                     // Cập nhật notification khi cuộc gọi active
                     if (isServiceRunning) {
                         Log.d(TAG, "Call active - Updating notification")
-                        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                        notificationManager.notify(NOTIFICATION_ID, createCallNotification())
+                        updateNotification()
                     }
                 }
                 CallState.CONNECTING -> {
                     // Cập nhật notification khi cuộc gọi đang kết nối
                     if (isServiceRunning) {
                         Log.d(TAG, "Call connecting - Updating notification")
-                        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                        notificationManager.notify(NOTIFICATION_ID, createCallNotification())
+                        updateNotification()
                     }
                 }
                 CallState.HOLDING -> {
                     // Cập nhật notification khi cuộc gọi bị tạm dừng
                     if (isServiceRunning) {
                         Log.d(TAG, "Call holding - Updating notification")
-                        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                        notificationManager.notify(NOTIFICATION_ID, createCallNotification())
+                        updateNotification()
                     }
                 }
                 else -> {
@@ -274,6 +273,20 @@ class CallBackgroundService : Service() {
                     Log.d(TAG, "Call in state: $state - Notification remains visible")
                 }
             }
+        }
+    }
+    
+    /**
+     * Cập nhật notification hiện tại
+     */
+    private fun updateNotification() {
+        try {
+            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val updatedNotification = createCallNotification()
+            notificationManager.notify(NOTIFICATION_ID, updatedNotification)
+            Log.d(TAG, "Notification updated successfully")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to update notification", e)
         }
     }
     
