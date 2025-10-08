@@ -10,7 +10,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.Toast
+import android.view.View
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -450,9 +452,9 @@ class CallActivity : AppCompatActivity() {
      */
     private fun showKeypadDialog() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_keypad, null)
-        val displayText = dialogView.findViewById<TextView>(R.id.text_keypad_display)
-        val clearButton = dialogView.findViewById<Button>(R.id.btn_keypad_clear)
-        val closeButton = dialogView.findViewById<Button>(R.id.btn_keypad_close)
+        val hideButton = dialogView.findViewById<Button>(R.id.btn_keypad_hide)
+        val callButton = dialogView.findViewById<View>(R.id.btn_keypad_call)
+        val deleteButton = dialogView.findViewById<ImageView>(R.id.btn_keypad_delete)
         
         var currentInput = ""
         
@@ -494,37 +496,93 @@ class CallActivity : AppCompatActivity() {
                     else -> ""
                 }
                 currentInput += digit
-                displayText.text = currentInput
                 
                 // Send DTMF tone to the other party
                 val success = callManager.sendDtmf(digit)
                 if (success) {
-                    Log.d(TAG, "DTMF tone sent: $digit")
+                    Log.d(TAG, "DTMF tone sent successfully: $digit")
+                    // Phát âm thanh phản hồi cho người dùng
+                    soundManager.playKeyClickSound()
+                    // Rung nhẹ để phản hồi xúc giác
+                    vibrationManager.vibrateButtonClick()
                 } else {
                     Log.w(TAG, "Failed to send DTMF tone: $digit")
+                    // Vẫn phát âm thanh phản hồi cho người dùng
+                    soundManager.playKeyClickSound()
+                    vibrationManager.vibrateButtonClick()
                 }
             }
         }
         
-        clearButton.setOnClickListener {
-            // Phát âm thanh click và rung cho nút clear
-            soundManager.playDeleteSound()
+        hideButton.setOnClickListener {
+            // Phát âm thanh click và rung cho nút hide
+            soundManager.playKeyClickSound()
             vibrationManager.vibrateButtonClick()
-            currentInput = ""
-            displayText.text = ""
+            
+            // Add fade out animation before dismissing
+            keypadDialog?.window?.decorView?.animate()
+                ?.alpha(0f)
+                ?.setDuration(200)
+                ?.withEndAction {
+                    // Show call controls container and dismiss dialog
+                    layoutCallControlsContainer.visibility = View.VISIBLE
+                    keypadDialog?.dismiss()
+                }
+                ?.start()
         }
         
-        closeButton.setOnClickListener {
-            keypadDialog?.dismiss()
+        callButton.setOnClickListener {
+            // Phát âm thanh click và rung cho nút call
+            soundManager.playKeyClickSound()
+            vibrationManager.vibrateButtonClick()
+            // Có thể thêm logic gọi số hiện tại nếu cần
+            Log.d(TAG, "Call button clicked with input: $currentInput")
+        }
+        
+        deleteButton.setOnClickListener {
+            // Phát âm thanh click và rung cho nút delete
+            soundManager.playDeleteSound()
+            vibrationManager.vibrateButtonClick()
+            if (currentInput.isNotEmpty()) {
+                currentInput = currentInput.dropLast(1)
+            }
         }
         
         keypadDialog = AlertDialog.Builder(this)
             .setView(dialogView)
-            .setTitle("Bàn phím")
             .setCancelable(true)
             .create()
         
+        // Set transparent background for the dialog
+        keypadDialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        
+        // Hide call controls container when showing keypad
+        layoutCallControlsContainer.visibility = View.GONE
+        
+        // Set up dialog dismiss listener to show call controls again
+        keypadDialog?.setOnDismissListener {
+            layoutCallControlsContainer.visibility = View.VISIBLE
+        }
+        
+        // Override cancel behavior to add fade out animation
+        keypadDialog?.setOnCancelListener {
+            keypadDialog?.window?.decorView?.animate()
+                ?.alpha(0f)
+                ?.setDuration(200)
+                ?.withEndAction {
+                    layoutCallControlsContainer.visibility = View.VISIBLE
+                }
+                ?.start()
+        }
+        
         keypadDialog?.show()
+        
+        // Add fade in animation for dialog
+        keypadDialog?.window?.decorView?.alpha = 0f
+        keypadDialog?.window?.decorView?.animate()
+            ?.alpha(1f)
+            ?.setDuration(300)
+            ?.start()
     }
     
     override fun onDestroy() {

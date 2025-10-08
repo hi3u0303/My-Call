@@ -149,12 +149,30 @@ class CallManager private constructor() {
     }
     
     /**
-     * Gửi DTMF tone
+     * Gửi DTMF tone thật sự qua InCallService
      */
     fun sendDtmf(digit: String): Boolean {
         return try {
-            _currentCall.value?.playDtmfTone(digit.first())
-            true
+            val call = _currentCall.value
+            if (call != null) {
+                // Gửi DTMF thật sự qua InCallService
+                call.playDtmfTone(digit.first())
+                
+                // Dừng DTMF tone sau 200ms để đảm bảo tone được gửi đủ dài
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    try {
+                        call.stopDtmfTone()
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error stopping DTMF tone", e)
+                    }
+                }, 200)
+                
+                Log.d(TAG, "DTMF tone sent successfully: $digit")
+                true
+            } else {
+                Log.w(TAG, "No active call to send DTMF")
+                false
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Error sending DTMF tone", e)
             false
