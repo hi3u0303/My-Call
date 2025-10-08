@@ -13,11 +13,13 @@ import androidx.lifecycle.ViewModelProvider
 import com.example.mycall.databinding.FragmentSettingBinding
 import com.example.mycall.ui.blocking.BlockedNumbersActivity
 import com.example.mycall.ui.wallpaper.WallpaperSelectionActivity
+import com.example.mycall.utils.SoundManager
 
 class SettingFragment : Fragment() {
 
     private var _binding: FragmentSettingBinding? = null
     private lateinit var sharedPreferences: SharedPreferences
+    private lateinit var soundManager: SoundManager
 
     // Thuộc tính này chỉ hợp lệ giữa onCreateView và
     // onDestroyView.
@@ -39,8 +41,9 @@ class SettingFragment : Fragment() {
             textView.text = it
         }
         
-        // Khởi tạo SharedPreferences
+        // Khởi tạo SharedPreferences và SoundManager
         sharedPreferences = requireContext().getSharedPreferences("app_settings", 0)
+        soundManager = SoundManager.getInstance(requireContext())
         
         setupClickListeners()
         loadSettings()
@@ -64,15 +67,7 @@ class SettingFragment : Fragment() {
             showThemeOptions()
         }
         
-        // Keyboard Sound switch
-        binding.switchKeyboardSound.setOnCheckedChangeListener { _, isChecked ->
-            saveKeyboardSoundSetting(isChecked)
-        }
-        
-        // Keyboard Vibrate switch
-        binding.switchKeyboardVibrate.setOnCheckedChangeListener { _, isChecked ->
-            saveKeyboardVibrateSetting(isChecked)
-        }
+        // Keyboard Sound và Vibrate switches được setup trong loadSettings()
         
         // Language card
         binding.cardLanguage.setOnClickListener {
@@ -88,11 +83,23 @@ class SettingFragment : Fragment() {
     private fun loadSettings() {
         // Load keyboard sound setting
         val keyboardSoundEnabled = sharedPreferences.getBoolean("keyboard_sound", true)
+        binding.switchKeyboardSound.setOnCheckedChangeListener(null) // Tạm thời disable listener
         binding.switchKeyboardSound.isChecked = keyboardSoundEnabled
+        binding.switchKeyboardSound.setOnCheckedChangeListener { _, isChecked ->
+            // Phát âm thanh click khi bật/tắt switch
+            soundManager.playKeyClickSound()
+            saveKeyboardSoundSetting(isChecked)
+        }
         
         // Load keyboard vibrate setting
         val keyboardVibrateEnabled = sharedPreferences.getBoolean("keyboard_vibrate", true)
+        binding.switchKeyboardVibrate.setOnCheckedChangeListener(null) // Tạm thời disable listener
         binding.switchKeyboardVibrate.isChecked = keyboardVibrateEnabled
+        binding.switchKeyboardVibrate.setOnCheckedChangeListener { _, isChecked ->
+            // Phát âm thanh click khi bật/tắt switch
+            soundManager.playKeyClickSound()
+            saveKeyboardVibrateSetting(isChecked)
+        }
     }
     
     private fun openBlockedNumbersActivity() {
@@ -112,6 +119,7 @@ class SettingFragment : Fragment() {
     
     private fun saveKeyboardSoundSetting(enabled: Boolean) {
         sharedPreferences.edit().putBoolean("keyboard_sound", enabled).apply()
+        android.util.Log.d("SettingFragment", "Keyboard sound setting saved: $enabled")
         Toast.makeText(requireContext(), 
             if (enabled) "Keyboard sound enabled" else "Keyboard sound disabled", 
             Toast.LENGTH_SHORT).show()

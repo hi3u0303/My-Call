@@ -29,6 +29,8 @@ import com.example.mycall.call.CallOutgoingManager
 import android.graphics.Canvas
 import kotlin.math.abs
 import com.example.mycall.ui.dialogs.DeletingDialog
+import com.example.mycall.utils.SoundManager
+import com.example.mycall.utils.VibrationManager
 
 class RecentsFragment : BaseFragment() {
 
@@ -39,6 +41,8 @@ class RecentsFragment : BaseFragment() {
     private lateinit var callLogAdapter: CallLogAdapter
     private lateinit var simHelper: SIMHelper
     private lateinit var callOutgoingManager: CallOutgoingManager
+    private lateinit var soundManager: SoundManager
+    private lateinit var vibrationManager: VibrationManager
     private var customSwipeCallback: ItemTouchHelper.SimpleCallback? = null
     private var deletingDialog: DeletingDialog? = null
     
@@ -53,6 +57,8 @@ class RecentsFragment : BaseFragment() {
         viewModel = ViewModelProvider(this)[RecentsViewModel::class.java]
         simHelper = SIMHelper(requireContext())
         callOutgoingManager = CallOutgoingManager(requireContext())
+        soundManager = SoundManager.getInstance(requireContext())
+        vibrationManager = VibrationManager.getInstance(requireContext())
         _binding = FragmentRecentsBinding.inflate(inflater, container, false)
         val root: View = binding.root
 
@@ -319,26 +325,36 @@ class RecentsFragment : BaseFragment() {
     private fun setupClickListeners() {
         // Edit button
         binding.btnEdit.setOnClickListener {
+            // Rung khi nhấn nút edit
+            vibrationManager.vibrateButtonClick()
             enterEditMode()
         }
         
         // Done button
         binding.btnDone.setOnClickListener {
+            // Rung khi nhấn nút done
+            vibrationManager.vibrateButtonClick()
             exitEditMode()
         }
         
         // Clear button
         binding.btnClear.setOnClickListener {
+            // Rung khi nhấn nút clear
+            vibrationManager.vibrateImportantButton()
             showClearAllConfirmationDialog()
         }
         
         // Segmented control listeners
         binding.tabAll.setOnClickListener {
+            // Rung khi nhấn tab all
+            vibrationManager.vibrateButtonClick()
             setFilterType(RecentsViewModel.FilterType.ALL)
             updateSegmentedControlUI(RecentsViewModel.FilterType.ALL)
         }
         
         binding.tabMissed.setOnClickListener {
+            // Rung khi nhấn tab missed
+            vibrationManager.vibrateButtonClick()
             setFilterType(RecentsViewModel.FilterType.MISSED)
             updateSegmentedControlUI(RecentsViewModel.FilterType.MISSED)
         }
@@ -350,6 +366,11 @@ class RecentsFragment : BaseFragment() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                // Phát âm thanh click khi người dùng gõ
+                if (count > 0) {
+                    soundManager.playKeyClickSound()
+                }
+                
                 // Real-time search as user types - không trim để giữ khoảng trống
                 val query = s?.toString() ?: ""
                 viewModel.setSearchQuery(query)
@@ -376,12 +397,16 @@ class RecentsFragment : BaseFragment() {
         
         // Handle search bar container click to focus EditText
         binding.searchBar.setOnClickListener {
+            // Rung khi nhấn search bar
+            vibrationManager.vibrateButtonClick()
             binding.editTextSearch.requestFocus()
             showKeyboard()
         }
         
         // Clear search button
         binding.buttonClearSearch.setOnClickListener {
+            // Rung khi nhấn nút clear search
+            vibrationManager.vibrateButtonClick()
             binding.editTextSearch.setText("")
             viewModel.clearSearch()
             binding.buttonClearSearch.visibility = View.GONE
@@ -390,6 +415,8 @@ class RecentsFragment : BaseFragment() {
         
         // Voice search button (placeholder for future implementation)
         binding.buttonVoiceSearch.setOnClickListener {
+            // Rung khi nhấn nút voice search
+            vibrationManager.vibrateButtonClick()
             // TODO: Implement voice search functionality
             android.widget.Toast.makeText(context, "Voice search not implemented yet", android.widget.Toast.LENGTH_SHORT).show()
         }

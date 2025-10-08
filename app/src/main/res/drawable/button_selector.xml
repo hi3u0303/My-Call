@@ -22,11 +22,11 @@
     <item>
         <layer-list>
             <!-- Shadow layer -->
-            <item android:top="2dp" android:left="2dp">
-                <shape android:shape="oval">
-                    <solid android:color="#40000000" />
-                </shape>
-            </item>
+<!--            <item android:top="2dp" android:left="2dp">-->
+<!--                <shape android:shape="oval">-->
+<!--                    <solid android:color="#40000000" />-->
+<!--                </shape>-->
+<!--            </item>-->
             <!-- Main button with embossed effect -->
             <item android:bottom="2dp" android:right="2dp">
                 <shape android:shape="oval">

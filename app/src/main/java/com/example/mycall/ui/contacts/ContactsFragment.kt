@@ -37,6 +37,8 @@ import com.example.mycall.call.CallOutgoingManager
 import com.example.mycall.ui.adapter.ContactAdapter
 import com.example.mycall.ui.contact.ContactDetailActivity
 import com.example.mycall.ui.contacts.ContactContextMenu
+import com.example.mycall.utils.SoundManager
+import com.example.mycall.utils.VibrationManager
 import com.example.mycall.ui.contacts.AlphabetScrollHelper
 
 class ContactsFragment : BaseFragment() {
@@ -49,6 +51,8 @@ class ContactsFragment : BaseFragment() {
     private lateinit var callOutgoingManager: CallOutgoingManager
     private lateinit var simContactsHelper: SIMContactsHelper
     private lateinit var alphabetScrollHelper: AlphabetScrollHelper
+    private lateinit var soundManager: SoundManager
+    private lateinit var vibrationManager: VibrationManager
     private var contactList = mutableListOf<Contact>()
     private var allContacts = mutableListOf<Contact>() // Lưu tất cả contacts để search
     
@@ -73,6 +77,8 @@ class ContactsFragment : BaseFragment() {
         contactCache = ContactCache(requireContext())
         callOutgoingManager = CallOutgoingManager(requireContext())
         simContactsHelper = SIMContactsHelper(requireContext())
+        soundManager = SoundManager.getInstance(requireContext())
+        vibrationManager = VibrationManager.getInstance(requireContext())
         
         val root = inflater.inflate(R.layout.fragment_contacts, container, false)
         
@@ -136,6 +142,8 @@ class ContactsFragment : BaseFragment() {
     
     private fun setupClickListeners() {
         buttonAddContact.setOnClickListener {
+            // Rung khi nhấn nút add contact
+            vibrationManager.vibrateButtonClick()
             // Chuyển tới ứng dụng thêm liên lạc mặc định của điện thoại
             val intent = Intent(Intent.ACTION_INSERT)
             intent.type = "vnd.android.cursor.dir/contact"
@@ -143,6 +151,8 @@ class ContactsFragment : BaseFragment() {
         }
         
         buttonVoiceSearch.setOnClickListener {
+            // Rung khi nhấn nút voice search
+            vibrationManager.vibrateButtonClick()
             val currentText = editTextSearch.text.toString()
             if (currentText.isNotEmpty()) {
                 // Xóa văn bản và ẩn bàn phím
@@ -155,17 +165,26 @@ class ContactsFragment : BaseFragment() {
         
         // Các nút chế độ chỉnh sửa
         btnDone.setOnClickListener {
+            // Rung khi nhấn nút done
+            vibrationManager.vibrateButtonClick()
             exitEditMode()
         }
         
         btnClear.setOnClickListener {
+            // Rung khi nhấn nút clear
+            vibrationManager.vibrateImportantButton()
             clearAllFavorites()
         }
         
         // Tìm kiếm thời gian thực khi người dùng gõ
         editTextSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                // Phát âm thanh click khi người dùng gõ
+                if (count > 0) {
+                    soundManager.playKeyClickSound()
+                }
+            }
             override fun afterTextChanged(s: android.text.Editable?) {
                 searchContacts()
                 updateVoiceSearchButton()

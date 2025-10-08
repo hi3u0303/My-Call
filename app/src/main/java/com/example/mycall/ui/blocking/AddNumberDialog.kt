@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import com.example.mycall.databinding.DialogAddNumberBinding
+import com.example.mycall.utils.SoundManager
 
 /**
  * Dialog thêm số vào danh sách chặn
@@ -18,9 +19,11 @@ class AddNumberDialog(
     
     private var _binding: DialogAddNumberBinding? = null
     private val binding get() = _binding!!
+    private lateinit var soundManager: SoundManager
     
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         _binding = DialogAddNumberBinding.inflate(layoutInflater)
+        soundManager = SoundManager.getInstance(requireContext())
         
         setupViews()
         
@@ -42,7 +45,12 @@ class AddNumberDialog(
     private fun setupViews() {
         binding.etPhoneNumber.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                // Phát âm thanh click khi người dùng gõ
+                if (count > 0) {
+                    soundManager.playKeyClickSound()
+                }
+            }
             override fun afterTextChanged(s: Editable?) {
                 validatePhoneNumber(s.toString())
             }

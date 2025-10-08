@@ -38,6 +38,8 @@ import com.example.mycall.databinding.FragmentKeypadBinding
 import com.example.mycall.ui.search.ContactSearchResultsActivity
 import com.example.mycall.ui.permission.PermissionHelper
 import com.example.mycall.utils.AvatarHelper
+import com.example.mycall.utils.SoundManager
+import com.example.mycall.utils.VibrationManager
 import com.example.mycall.MainActivity
 
 class KeypadFragment : Fragment() {
@@ -50,6 +52,8 @@ class KeypadFragment : Fragment() {
     private lateinit var callOutgoingManager: CallOutgoingManager
     private lateinit var contactSearchHelper: ContactSearchHelper
     private lateinit var avatarHelper: AvatarHelper
+    private lateinit var soundManager: SoundManager
+    private lateinit var vibrationManager: VibrationManager
     private var phoneNumber = ""
     private var availableSIMs = listOf<SIMAccount>()
     private var searchResults = listOf<ContactSearchResult>()
@@ -81,6 +85,8 @@ class KeypadFragment : Fragment() {
         callOutgoingManager = CallOutgoingManager(requireContext())
         contactSearchHelper = ContactSearchHelper(requireContext())
         avatarHelper = AvatarHelper(requireContext())
+        soundManager = SoundManager.getInstance(requireContext())
+        vibrationManager = VibrationManager.getInstance(requireContext())
         
         // Khôi phục số điện thoại từ ViewModel nếu có
         restorePhoneNumberFromViewModel(keypadViewModel)
@@ -220,6 +226,10 @@ class KeypadFragment : Fragment() {
 
         keypadButtons.forEach { (frameLayout, digit) ->
             frameLayout.setOnClickListener {
+                // Phát âm thanh click và rung trước khi thêm số
+                android.util.Log.d("KeypadFragment", "Keypad button clicked: $digit")
+                soundManager.playKeyClickSound()
+                vibrationManager.vibrateButtonClick()
                 addDigit(digit)
             }
         }
@@ -228,6 +238,9 @@ class KeypadFragment : Fragment() {
     private fun setupActionButtons() {
         binding.btnCall.setOnClickListener {
             if (phoneNumber.isNotEmpty()) {
+                // Phát âm thanh click và rung cho nút gọi
+                soundManager.playCallSound()
+                vibrationManager.vibrateImportantButton()
                 // Luôn hiển thị dialog chọn SIM trước khi gọi
                 showSIMSelectionDialog()
             }
@@ -235,11 +248,16 @@ class KeypadFragment : Fragment() {
 
         // Cải thiện nút xóa với chức năng giữ để xóa nhanh
         binding.btnDelete.setOnClickListener {
+            // Phát âm thanh click và rung cho nút xóa
+            soundManager.playDeleteSound()
+            vibrationManager.vibrateButtonClick()
             deleteLastDigit()
         }
         
         // Xử lý giữ nút xóa để xóa liên tục
         binding.btnDelete.setOnLongClickListener {
+            // Rung khi giữ nút xóa
+            vibrationManager.vibrateLongPress()
             startContinuousDelete()
             true
         }

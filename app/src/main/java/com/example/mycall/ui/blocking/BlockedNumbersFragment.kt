@@ -10,6 +10,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.mycall.call.CallScreeningHelper
 import com.example.mycall.databinding.FragmentBlockedNumbersBinding
+import com.example.mycall.utils.SoundManager
 import kotlinx.coroutines.launch
 
 /**
@@ -22,6 +23,7 @@ class BlockedNumbersFragment : Fragment() {
     
     private lateinit var callScreeningHelper: CallScreeningHelper
     private lateinit var blockedNumbersAdapter: BlockedNumbersAdapter
+    private lateinit var soundManager: SoundManager
     
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -36,6 +38,7 @@ class BlockedNumbersFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         
         callScreeningHelper = CallScreeningHelper(requireContext())
+        soundManager = SoundManager.getInstance(requireContext())
         setupRecyclerView()
         setupClickListeners()
         loadBlockedNumbers()
@@ -70,6 +73,10 @@ class BlockedNumbersFragment : Fragment() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                // Phát âm thanh click khi người dùng gõ
+                if (count > 0) {
+                    soundManager.playKeyClickSound()
+                }
                 filterBlockedNumbers(s?.toString() ?: "")
             }
             

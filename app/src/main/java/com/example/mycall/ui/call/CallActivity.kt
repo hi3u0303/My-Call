@@ -28,6 +28,8 @@ import com.example.mycall.call.CallManager
 import com.example.mycall.call.CallState
 import com.example.mycall.call.AudioRouteManager
 import com.example.mycall.call.AudioRoute
+import com.example.mycall.utils.SoundManager
+import com.example.mycall.utils.VibrationManager
 import com.example.mycall.data.sim.SIMHelper
 import com.example.mycall.ui.wallpaper.WallpaperManager
 import com.example.mycall.call.CallNotificationManager
@@ -56,6 +58,8 @@ class CallActivity : AppCompatActivity() {
     private lateinit var notificationManager: CallNotificationManager
     private lateinit var avatarHelper: AvatarHelper
     private lateinit var contactLookupHelper: ContactLookupHelper
+    private lateinit var soundManager: SoundManager
+    private lateinit var vibrationManager: VibrationManager
     
     // Lock screen related
     private var wakeLock: PowerManager.WakeLock? = null
@@ -138,6 +142,8 @@ class CallActivity : AppCompatActivity() {
     private fun initAvatarHelper() {
         avatarHelper = AvatarHelper(this)
         contactLookupHelper = ContactLookupHelper(this)
+        soundManager = SoundManager.getInstance(this)
+        vibrationManager = VibrationManager.getInstance(this)
     }
     
     private fun handleIntent() {
@@ -186,6 +192,8 @@ class CallActivity : AppCompatActivity() {
         
         // 1. button_mute: Bật/tắt microphone
         buttonMute.setOnClickListener {
+            // Rung khi nhấn nút mute
+            vibrationManager.vibrateButtonClick()
             val success = audioRouteManager.toggleMute()
             if (success) {
                 val isMuted = audioRouteManager.isMuted.value ?: false
@@ -200,6 +208,8 @@ class CallActivity : AppCompatActivity() {
         
         // 2. button_speaker: Chuyển đổi giữa tai nghe và loa ngoài
         buttonSpeaker.setOnClickListener {
+            // Rung khi nhấn nút speaker
+            vibrationManager.vibrateButtonClick()
             Log.d(TAG, "Speaker button clicked")
             val success = audioRouteManager.toggleSpeaker()
             Log.d(TAG, "Toggle speaker result: $success")
@@ -224,6 +234,8 @@ class CallActivity : AppCompatActivity() {
         
         // 3. button_hold: Pause/resume call for the other party
         buttonHold.setOnClickListener {
+            // Rung khi nhấn nút hold
+            vibrationManager.vibrateButtonClick()
             val isCurrentlyHold = callManager.isHold.value ?: false
             if (isCurrentlyHold) {
                 callManager.unholdCall()
@@ -242,10 +254,14 @@ class CallActivity : AppCompatActivity() {
         
         // 4. button_add: Add new call while current call is active
         buttonAdd.setOnClickListener {
+            // Rung khi nhấn nút add
+            vibrationManager.vibrateButtonClick()
             showAddCallDialog()
         }
         
         buttonEndCall.setOnClickListener {
+            // Rung khi nhấn nút end call
+            vibrationManager.vibrateImportantButton()
             callManager.endCall()
             // Ẩn notification cuộc gọi đi ngay lập tức
             notificationManager.hideOutgoingCallNotification()
@@ -255,6 +271,8 @@ class CallActivity : AppCompatActivity() {
         
         // 5. button_keypad: Show DTMF keypad for tone input
         buttonKeypad.setOnClickListener {
+            // Rung khi nhấn nút keypad
+            vibrationManager.vibrateButtonClick()
             showKeypadDialog()
         }
         
@@ -456,6 +474,10 @@ class CallActivity : AppCompatActivity() {
         
         numberButtons.forEachIndexed { index, button ->
             button.setOnClickListener {
+                // Phát âm thanh click và rung cho nút keypad
+                soundManager.playKeyClickSound()
+                vibrationManager.vibrateButtonClick()
+                
                 val digit = when (index) {
                     0 -> "0"
                     1 -> "1"
@@ -485,6 +507,9 @@ class CallActivity : AppCompatActivity() {
         }
         
         clearButton.setOnClickListener {
+            // Phát âm thanh click và rung cho nút clear
+            soundManager.playDeleteSound()
+            vibrationManager.vibrateButtonClick()
             currentInput = ""
             displayText.text = ""
         }
