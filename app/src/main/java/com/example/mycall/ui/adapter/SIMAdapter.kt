@@ -16,7 +16,6 @@ class SIMAdapter(
 ) : RecyclerView.Adapter<SIMAdapter.SIMViewHolder>() {
 
     class SIMViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val imageSimIcon: ImageView = itemView.findViewById(R.id.image_sim_icon)
         val textSimName: TextView = itemView.findViewById(R.id.text_sim_name)
         val textCarrierName: TextView = itemView.findViewById(R.id.text_carrier_name)
         val textPhoneNumber: TextView = itemView.findViewById(R.id.text_phone_number)
@@ -40,10 +39,7 @@ class SIMAdapter(
             holder.textCarrierName.visibility = View.GONE
             holder.textSimStatus.visibility = View.GONE
             
-            // Set SIM icon tint color based on SIM type or use default primary color
-            holder.imageSimIcon.setColorFilter(
-                holder.itemView.context.getColor(R.color.primary_color)
-            )
+
         } else {
             // Chế độ card - hiển thị đầy đủ thông tin
             holder.textCarrierName.visibility = View.VISIBLE

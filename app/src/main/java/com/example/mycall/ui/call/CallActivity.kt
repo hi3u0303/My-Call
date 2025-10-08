@@ -176,8 +176,9 @@ class CallActivity : AppCompatActivity() {
             "action_end_call" -> {
                 // Kết thúc cuộc gọi từ notification
                 callManager.endCall()
-                notificationManager.hideOutgoingCallNotification()
-                Log.d(TAG, "End call action from notification")
+                // KHÔNG ẩn notification ngay lập tức
+                // Notification sẽ được ẩn khi cuộc gọi chuyển sang trạng thái DISCONNECTED
+                Log.d(TAG, "End call action from notification - Call will end, notification will hide when disconnected")
                 finish()
                 return
             }
@@ -265,9 +266,9 @@ class CallActivity : AppCompatActivity() {
             // Rung khi nhấn nút end call
             vibrationManager.vibrateImportantButton()
             callManager.endCall()
-            // Ẩn notification cuộc gọi đi ngay lập tức
-            notificationManager.hideOutgoingCallNotification()
-            Log.d(TAG, "End call button pressed - Outgoing notification hidden")
+            // KHÔNG ẩn notification ngay lập tức
+            // Notification sẽ được ẩn khi cuộc gọi chuyển sang trạng thái DISCONNECTED
+            Log.d(TAG, "End call button pressed - Call will end, notification will hide when disconnected")
             finish()
         }
         
@@ -332,7 +333,7 @@ class CallActivity : AppCompatActivity() {
             updateButtonTint(buttonHold, isHold)
         })
         
-        // Ẩn notification khi cuộc gọi kết thúc
+        // Ẩn notification CHỈ khi cuộc gọi thực sự kết thúc
         callManager.callState.observe(this, Observer { state ->
             when (state) {
                 CallState.DISCONNECTED -> {
@@ -342,7 +343,8 @@ class CallActivity : AppCompatActivity() {
                 }
                 else -> {
                     // Xử lý các trạng thái khác (IDLE, UNKNOWN, NEW, CONNECTING, HOLDING)
-                    Log.d(TAG, "Call state: $state")
+                    // KHÔNG ẩn notification trong các trạng thái này
+                    Log.d(TAG, "Call state: $state - Notifications remain visible")
                 }
             }
         })
@@ -453,8 +455,7 @@ class CallActivity : AppCompatActivity() {
     private fun showKeypadDialog() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_keypad, null)
         val hideButton = dialogView.findViewById<Button>(R.id.btn_keypad_hide)
-        val callButton = dialogView.findViewById<View>(R.id.btn_keypad_call)
-        val deleteButton = dialogView.findViewById<ImageView>(R.id.btn_keypad_delete)
+        val endCallButton = dialogView.findViewById<ImageButton>(R.id.button_end_call)
         
         var currentInput = ""
         
@@ -531,21 +532,18 @@ class CallActivity : AppCompatActivity() {
                 ?.start()
         }
         
-        callButton.setOnClickListener {
-            // Phát âm thanh click và rung cho nút call
-            soundManager.playKeyClickSound()
-            vibrationManager.vibrateButtonClick()
-            // Có thể thêm logic gọi số hiện tại nếu cần
-            Log.d(TAG, "Call button clicked with input: $currentInput")
-        }
         
-        deleteButton.setOnClickListener {
-            // Phát âm thanh click và rung cho nút delete
-            soundManager.playDeleteSound()
-            vibrationManager.vibrateButtonClick()
-            if (currentInput.isNotEmpty()) {
-                currentInput = currentInput.dropLast(1)
-            }
+        // Xử lý nút end call trong dialog keypad
+        endCallButton.setOnClickListener {
+            // Rung khi nhấn nút end call
+            vibrationManager.vibrateImportantButton()
+            callManager.endCall()
+            // KHÔNG ẩn notification ngay lập tức
+            // Notification sẽ được ẩn khi cuộc gọi chuyển sang trạng thái DISCONNECTED
+            Log.d(TAG, "End call button pressed from keypad dialog - Call will end, notification will hide when disconnected")
+            // Đóng dialog trước khi finish activity
+            keypadDialog?.dismiss()
+            finish()
         }
         
         keypadDialog = AlertDialog.Builder(this)
@@ -597,9 +595,10 @@ class CallActivity : AppCompatActivity() {
             }
         }
         
-        // Ẩn tất cả notification khi activity bị destroy
-        notificationManager.hideAllCallNotifications()
-        Log.d(TAG, "CallActivity destroyed - All notifications hidden")
+        // KHÔNG ẩn notification khi activity bị destroy do người dùng thoát
+        // Chỉ ẩn notification khi cuộc gọi thực sự kết thúc (trạng thái DISCONNECTED)
+        // Điều này được xử lý trong observeCallState() method
+        Log.d(TAG, "CallActivity destroyed - Notifications will remain until call ends")
         super.onDestroy()
     }
     
