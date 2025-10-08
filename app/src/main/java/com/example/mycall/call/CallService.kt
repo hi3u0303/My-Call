@@ -50,10 +50,6 @@ class CallService : InCallService() {
         val currentAudioState = callAudioState
         audioRouteManager.updateAudioState(currentAudioState)
         
-        // Hiển thị thông báo cuộc gọi đi nếu là cuộc gọi đi
-        if (call.details.state != Call.STATE_RINGING) {
-            showOutgoingCallNotification(call)
-        }
         
         // Mở activity phù hợp dựa trên loại cuộc gọi
         openCallActivity(call)
@@ -134,42 +130,6 @@ class CallService : InCallService() {
         startActivity(intent)
     }
     
-    /**
-     * Hiển thị thông báo cuộc gọi đi
-     */
-    private fun showOutgoingCallNotification(call: Call) {
-        // Xử lý số điện thoại - loại bỏ "tel:" prefix nếu có
-        val rawHandle = call.details.handle?.toString() ?: ""
-        val phoneNumber = if (rawHandle.startsWith("tel:")) {
-            rawHandle.substring(4) // Loại bỏ "tel:" prefix
-        } else {
-            rawHandle
-        }
-        
-        // Lấy tên contact từ extras trước (nếu có)
-        val extrasCallerName = call.details.extras?.getString("caller_display_name")
-        
-        // Tìm tên contact từ danh bạ nếu không có trong extras
-        val contactName = if (extrasCallerName != null) {
-            extrasCallerName
-        } else {
-            findContactName(phoneNumber)
-        }
-        
-        val displayName = contactName ?: call.details.callerDisplayName ?: phoneNumber
-        
-        val notificationManager = CallNotificationManager(this)
-        val simHelper = com.example.mycall.data.sim.SIMHelper(this)
-        val currentSIM = simHelper.getDefaultSIMForCall()
-        
-        notificationManager.showOutgoingCallNotification(
-            callerName = displayName,
-            callerNumber = phoneNumber,
-            simName = currentSIM.displayName
-        )
-        
-        Log.d(TAG, "Outgoing call notification shown for: $phoneNumber with name: $displayName")
-    }
     
     private val callCallback = object : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) {
@@ -188,10 +148,6 @@ class CallService : InCallService() {
                 }
                 Call.STATE_DISCONNECTED -> {
                     Log.d(TAG, "Call disconnected")
-                    // Ẩn thông báo cuộc gọi đi khi kết thúc
-                    val notificationManager = CallNotificationManager(this@CallService)
-                    notificationManager.hideOutgoingCallNotification()
-                    Log.d(TAG, "Outgoing call notification hidden")
                 }
             }
         }

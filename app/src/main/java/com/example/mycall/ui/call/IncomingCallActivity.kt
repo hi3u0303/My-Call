@@ -27,7 +27,6 @@ import com.example.mycall.call.CallManager
 import com.example.mycall.call.CallState
 import com.example.mycall.data.sim.SIMHelper
 import com.example.mycall.ui.wallpaper.WallpaperManager
-import com.example.mycall.call.CallNotificationManager
 import com.example.mycall.utils.AvatarHelper
 import com.example.mycall.utils.ContactLookupHelper
 import com.example.mycall.receivers.ReminderReceiver
@@ -50,7 +49,6 @@ class IncomingCallActivity : AppCompatActivity() {
     
     private lateinit var callManager: CallManager
     private lateinit var simHelper: SIMHelper
-    private lateinit var notificationManager: CallNotificationManager
     private lateinit var avatarHelper: AvatarHelper
     private lateinit var contactLookupHelper: ContactLookupHelper
     
@@ -103,6 +101,9 @@ class IncomingCallActivity : AppCompatActivity() {
         
         // Hiển thị iPhone Style UI cho cuộc gọi đến
         showIncomingCallUI()
+        
+        // Khởi động CallBackgroundService để hiển thị thông báo cuộc gọi đến
+        startCallBackgroundService()
     }
     
     private fun initViews() {
@@ -127,7 +128,6 @@ class IncomingCallActivity : AppCompatActivity() {
     private fun initCallManager() {
         callManager = CallManager.getInstance()
         simHelper = SIMHelper(this)
-        notificationManager = CallNotificationManager(this)
     }
     
     private fun initAvatarHelper() {
@@ -161,16 +161,19 @@ class IncomingCallActivity : AppCompatActivity() {
             "action_answer" -> {
                 // Trả lời cuộc gọi từ notification
                 callManager.answerCall()
-                notificationManager.hideIncomingCallNotification()
                 Log.d(TAG, "Answer action from notification")
             }
             "action_decline" -> {
                 // Từ chối cuộc gọi từ notification
                 callManager.rejectCall()
-                notificationManager.hideIncomingCallNotification()
                 Log.d(TAG, "Decline action from notification")
                 finish()
                 return
+            }
+            "open_from_notification" -> {
+                // Mở IncomingCallActivity từ notification - cuộc gọi đến đang đổ chuông
+                Log.d(TAG, "Opening IncomingCallActivity from notification - incoming call is ringing")
+                // Không cần làm gì đặc biệt, chỉ cần hiển thị UI bình thường
             }
         }
         
@@ -188,9 +191,7 @@ class IncomingCallActivity : AppCompatActivity() {
         
         buttonDecline.setOnClickListener {
             callManager.rejectCall()
-            // Ẩn notification cuộc gọi đến ngay lập tức
-            notificationManager.hideIncomingCallNotification()
-            Log.d(TAG, "Decline button pressed - Incoming notification hidden")
+            Log.d(TAG, "Decline button pressed")
             // Navigate to ContactsFragment after declining call
             navigateToContactsFragment()
             finish()
@@ -225,14 +226,10 @@ class IncomingCallActivity : AppCompatActivity() {
         callManager.callState.observe(this, Observer { state ->
             when (state) {
                 CallState.DISCONNECTED -> {
-                    // Ẩn tất cả notification cuộc gọi khi kết thúc
-                    notificationManager.hideAllCallNotifications()
-                    Log.d(TAG, "Call ended - All notifications hidden")
+                    Log.d(TAG, "Call ended")
                 }
                 CallState.ACTIVE -> {
-                    // Ẩn notification cuộc gọi đến khi đã trả lời
-                    notificationManager.hideIncomingCallNotification()
-                    Log.d(TAG, "Incoming call answered - Incoming notification hidden")
+                    Log.d(TAG, "Incoming call answered")
                 }
                 CallState.RINGING -> {
                     // Đảm bảo thông báo cuộc gọi đến được hiển thị
@@ -327,6 +324,28 @@ class IncomingCallActivity : AppCompatActivity() {
         super.onPause()
         // Khi activity bị pause, cuộc gọi đến vẫn tiếp tục
         Log.d(TAG, "IncomingCallActivity paused - Incoming call continues")
+    }
+    
+    /**
+     * Khởi động CallBackgroundService cho cuộc gọi đến
+     */
+    private fun startCallBackgroundService() {
+        Log.d(TAG, "Starting CallBackgroundService for incoming call...")
+        
+        val serviceIntent = Intent(this, com.example.mycall.service.CallBackgroundService::class.java).apply {
+            putExtra(com.example.mycall.service.CallBackgroundService.EXTRA_CALLER_NAME, callerName)
+            putExtra(com.example.mycall.service.CallBackgroundService.EXTRA_CALLER_NUMBER, callerNumber)
+            putExtra(com.example.mycall.service.CallBackgroundService.EXTRA_CALL_STATE, Call.STATE_RINGING)
+            putExtra(com.example.mycall.service.CallBackgroundService.EXTRA_CALL_TYPE, "incoming")
+        }
+        
+        try {
+            val result = startService(serviceIntent)
+            Log.d(TAG, "CallBackgroundService start result: $result")
+            Log.d(TAG, "CallBackgroundService started for incoming call notification")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start CallBackgroundService", e)
+        }
     }
     
     /**
@@ -557,7 +576,6 @@ class IncomingCallActivity : AppCompatActivity() {
             
             // Decline call after setting reminder
             callManager.rejectCall()
-            notificationManager.hideIncomingCallNotification()
             // Navigate to ContactsFragment after declining call
             navigateToContactsFragment()
             finish()
@@ -614,7 +632,6 @@ class IncomingCallActivity : AppCompatActivity() {
             
             // Trước tiên từ chối cuộc gọi và navigate đến ContactsFragment
             callManager.rejectCall()
-            notificationManager.hideIncomingCallNotification()
             navigateToContactsFragment()
             finish()
             

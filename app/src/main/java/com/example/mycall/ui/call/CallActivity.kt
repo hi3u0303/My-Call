@@ -36,7 +36,6 @@ import com.example.mycall.utils.SoundManager
 import com.example.mycall.utils.VibrationManager
 import com.example.mycall.data.sim.SIMHelper
 import com.example.mycall.ui.wallpaper.WallpaperManager
-import com.example.mycall.call.CallNotificationManager
 import com.example.mycall.utils.AvatarHelper
 import com.example.mycall.utils.ContactLookupHelper
 import com.example.mycall.receivers.ReminderReceiver
@@ -60,7 +59,6 @@ class CallActivity : AppCompatActivity() {
     private lateinit var callManager: CallManager
     private lateinit var simHelper: SIMHelper
     private lateinit var audioRouteManager: AudioRouteManager
-    private lateinit var notificationManager: CallNotificationManager
     private lateinit var avatarHelper: AvatarHelper
     private lateinit var contactLookupHelper: ContactLookupHelper
     private lateinit var soundManager: SoundManager
@@ -138,7 +136,6 @@ class CallActivity : AppCompatActivity() {
     private fun initCallManager() {
         callManager = CallManager.getInstance()
         simHelper = SIMHelper(this)
-        notificationManager = CallNotificationManager(this)
         
         // Lấy AudioRouteManager từ CallManager (đã được tạo trong CallService)
         audioRouteManager = callManager.getAudioRouteManager() ?: AudioRouteManager(this)
@@ -353,9 +350,7 @@ class CallActivity : AppCompatActivity() {
         callManager.callState.observe(this, Observer { state ->
             when (state) {
                 CallState.DISCONNECTED -> {
-                    // Ẩn tất cả notification cuộc gọi khi kết thúc
-                    notificationManager.hideAllCallNotifications()
-                    Log.d(TAG, "Call ended - All notifications hidden")
+                    Log.d(TAG, "Call ended")
                     
                     // Dừng CallBackgroundService nếu đang chạy
                     try {
@@ -631,9 +626,14 @@ class CallActivity : AppCompatActivity() {
     
     override fun onBackPressed() {
         // Khi người dùng nhấn nút back, không kết thúc cuộc gọi
-        // Chỉ ẩn activity, cuộc gọi vẫn tiếp tục với notification
+        // Chỉ ẩn activity và quay lại fragment trước đó, cuộc gọi vẫn tiếp tục với notification
         Log.d(TAG, "Back button pressed - Activity will be hidden, call continues with notification")
-        moveTaskToBack(true)
+        
+        // Ẩn activity và quay lại fragment trước đó
+        finish()
+        
+        // Cuộc gọi vẫn tiếp tục với notification
+        // CallBackgroundService sẽ duy trì cuộc gọi
     }
     
     override fun onPause() {
@@ -769,6 +769,7 @@ class CallActivity : AppCompatActivity() {
             putExtra(CallBackgroundService.EXTRA_CALLER_NAME, callerName)
             putExtra(CallBackgroundService.EXTRA_CALLER_NUMBER, callerNumber)
             putExtra(CallBackgroundService.EXTRA_CALL_STATE, Call.STATE_ACTIVE)
+            putExtra(CallBackgroundService.EXTRA_CALL_TYPE, "outgoing")
         }
         
         try {

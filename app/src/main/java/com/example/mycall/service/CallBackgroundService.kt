@@ -40,12 +40,14 @@ class CallBackgroundService : Service() {
         const val EXTRA_CALLER_NAME = "caller_name"
         const val EXTRA_CALLER_NUMBER = "caller_number"
         const val EXTRA_CALL_STATE = "call_state"
+        const val EXTRA_CALL_TYPE = "call_type" // "incoming" hoặc "outgoing"
     }
     
     private lateinit var callManager: CallManager
     private lateinit var contactLookupHelper: ContactLookupHelper
     private var callerName: String? = null
     private var callerNumber: String? = null
+    private var callType: String? = null // "incoming" hoặc "outgoing"
     private var callStartTime: Long = 0
     private var isServiceRunning = false
     
@@ -75,6 +77,7 @@ class CallBackgroundService : Service() {
         // Lấy thông tin cuộc gọi từ intent
         callerName = intent?.getStringExtra(EXTRA_CALLER_NAME)
         callerNumber = intent?.getStringExtra(EXTRA_CALLER_NUMBER)
+        callType = intent?.getStringExtra(EXTRA_CALL_TYPE)
         callStartTime = System.currentTimeMillis()
         
         Log.d(TAG, "Caller name: $callerName")
@@ -129,6 +132,23 @@ class CallBackgroundService : Service() {
         isServiceRunning = false
     }
     
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        Log.d(TAG, "App task removed - Service continues running in background")
+        // Service sẽ tiếp tục chạy với notification
+        // Không cần làm gì đặc biệt vì service đã chạy foreground
+        
+        // Đảm bảo notification vẫn hiển thị khi activity bị ẩn
+        try {
+            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val notification = createCallNotification()
+            notificationManager.notify(NOTIFICATION_ID, notification)
+            Log.d(TAG, "Notification updated after activity hidden")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to update notification after activity hidden", e)
+        }
+    }
+    
     /**
      * Tạo notification channel cho Android 8.0+
      */
@@ -163,14 +183,8 @@ class CallBackgroundService : Service() {
         Log.d(TAG, "Caller name: $callerName")
         Log.d(TAG, "Caller number: $callerNumber")
         
-        // Intent để mở CallActivity khi nhấn vào notification
-        val openCallIntent = Intent(this, CallActivity::class.java).apply {
-            putExtra(EXTRA_CALLER_NAME, callerName)
-            putExtra(EXTRA_CALLER_NUMBER, callerNumber)
-            putExtra(EXTRA_CALL_STATE, Call.STATE_ACTIVE)
-            putExtra("action", "open_from_notification")
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
+        // Intent để mở activity phù hợp khi nhấn vào notification
+        val openCallIntent = createOpenCallIntent()
         
         val openCallPendingIntent = PendingIntent.getActivity(
             this, 0, openCallIntent,
@@ -213,6 +227,11 @@ class CallBackgroundService : Service() {
                 R.drawable.ic_call_outgoing,
                 "Kết thúc",
                 endCallPendingIntent
+            )
+            .addAction(
+                R.drawable.ic_phone,
+                "Mở cuộc gọi",
+                openCallPendingIntent
             )
             .setOngoing(true)
             .setAutoCancel(false)
@@ -287,6 +306,55 @@ class CallBackgroundService : Service() {
             Log.d(TAG, "Notification updated successfully")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to update notification", e)
+        }
+    }
+    
+    /**
+     * Tạo intent để mở activity phù hợp dựa trên loại cuộc gọi
+     */
+    private fun createOpenCallIntent(): Intent {
+        val callState = callManager.callState.value ?: CallState.ACTIVE
+        
+        Log.d(TAG, "Creating open call intent - Call type: $callType, Call state: $callState")
+        
+        return when (callType) {
+            "incoming" -> {
+                // Nếu là cuộc gọi đến và đang trong trạng thái RINGING, mở IncomingCallActivity
+                if (callState == CallState.RINGING) {
+                    Log.d(TAG, "Opening IncomingCallActivity for ringing call")
+                    Intent(this, com.example.mycall.ui.call.IncomingCallActivity::class.java).apply {
+                        putExtra(EXTRA_CALLER_NAME, callerName)
+                        putExtra(EXTRA_CALLER_NUMBER, callerNumber)
+                        putExtra(EXTRA_CALL_STATE, Call.STATE_RINGING)
+                        putExtra("action", "open_from_notification")
+                        putExtra("call_type", "incoming")
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    }
+                } else {
+                    // Nếu cuộc gọi đến đã được trả lời, mở CallActivity
+                    Log.d(TAG, "Opening CallActivity for answered incoming call")
+                    Intent(this, com.example.mycall.ui.call.CallActivity::class.java).apply {
+                        putExtra(EXTRA_CALLER_NAME, callerName)
+                        putExtra(EXTRA_CALLER_NUMBER, callerNumber)
+                        putExtra(EXTRA_CALL_STATE, Call.STATE_ACTIVE)
+                        putExtra("action", "open_from_notification")
+                        putExtra("call_type", "incoming")
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    }
+                }
+            }
+            else -> {
+                // Cuộc gọi đi hoặc không xác định, mở CallActivity
+                Log.d(TAG, "Opening CallActivity for outgoing call")
+                Intent(this, com.example.mycall.ui.call.CallActivity::class.java).apply {
+                    putExtra(EXTRA_CALLER_NAME, callerName)
+                    putExtra(EXTRA_CALLER_NUMBER, callerNumber)
+                    putExtra(EXTRA_CALL_STATE, Call.STATE_ACTIVE)
+                    putExtra("action", "open_from_notification")
+                    putExtra("call_type", "outgoing")
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                }
+            }
         }
     }
     

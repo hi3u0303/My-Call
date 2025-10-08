@@ -21,7 +21,6 @@ class CallOutgoingManager(private val context: Context) {
     
     private val telecomManager = context.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
     private val simHelper = SIMHelper(context)
-    private val callNotificationManager = CallNotificationManager(context)
     private val callScreeningHelper = CallScreeningHelper(context)
     
     /**
@@ -135,24 +134,6 @@ class CallOutgoingManager(private val context: Context) {
         return telecomManager.defaultDialerPackage == context.packageName
     }
     
-    /**
-     * Hiển thị thông báo cuộc gọi đi
-     */
-    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
-    private fun showOutgoingCallNotification(
-        phoneNumber: String,
-        callerDisplayName: String?,
-        simAccount: SIMAccount?
-    ) {
-        val displayName = callerDisplayName ?: phoneNumber
-        val simName = simAccount?.displayName ?: simHelper.getDefaultSIMForCall().displayName
-        
-        callNotificationManager.showOutgoingCallNotification(
-            callerName = displayName,
-            callerNumber = phoneNumber,
-            simName = simName
-        )
-    }
     
     /**
      * Lấy SIM phù hợp cho cuộc gọi
@@ -219,13 +200,7 @@ class CallOutgoingManager(private val context: Context) {
             else -> "Số $displayName đã bị chặn"
         }
         
-        callNotificationManager.showBlockedCallNotification(
-            title = "Cuộc gọi bị chặn",
-            message = message,
-            phoneNumber = phoneNumber
-        )
-        
-        Log.d(TAG, "Blocked call notification shown for: $phoneNumber")
+        Log.d(TAG, "Blocked call: $phoneNumber - $message")
     }
     
     /**
@@ -401,13 +376,7 @@ class CallOutgoingManager(private val context: Context) {
             else -> "Số $displayName đã bị chặn (SIM: $simName)"
         }
         
-        callNotificationManager.showBlockedCallNotification(
-            title = "Cuộc gọi bị chặn",
-            message = message,
-            phoneNumber = phoneNumber
-        )
-        
-        Log.d(TAG, "Blocked call notification shown for: $phoneNumber with SIM: $simName")
+        Log.d(TAG, "Blocked call: $phoneNumber with SIM: $simName - $message")
     }
     
     companion object {

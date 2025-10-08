@@ -164,31 +164,10 @@ class CallScreeningService : CallScreeningService() {
             
         respondToCall(callDetails, response)
         
-        // Hiển thị thông báo cuộc gọi đến
-        showIncomingCallNotification(phoneNumber, callerDisplayName)
         
         Log.d(TAG, "✅ CALL ALLOWED: $phoneNumber")
     }
     
-    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
-    private fun showIncomingCallNotification(phoneNumber: String, callerDisplayName: String) {
-        Log.d(TAG, "📱 SHOWING INCOMING CALL NOTIFICATION")
-        Log.d(TAG, "Phone: $phoneNumber")
-        Log.d(TAG, "Display Name: $callerDisplayName")
-        
-        val notificationManager = CallNotificationManager(this)
-        val currentSIM = simHelper.getDefaultSIMForCall()
-        
-        Log.d(TAG, "SIM: ${currentSIM.displayName}")
-        
-        notificationManager.showIncomingCallNotification(
-            callerName = callerDisplayName.ifEmpty { phoneNumber },
-            callerNumber = phoneNumber,
-            simName = currentSIM.displayName
-        )
-        
-        Log.d(TAG, "✅ INCOMING CALL NOTIFICATION SHOWN")
-    }
     
     companion object {
         private const val TAG = "CallScreeningService"
