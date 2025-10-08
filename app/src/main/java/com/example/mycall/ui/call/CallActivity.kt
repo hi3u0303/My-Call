@@ -284,7 +284,7 @@ class CallActivity : AppCompatActivity() {
         })
         
         callManager.isMuted.observe(this, Observer { isMuted ->
-            buttonMute.alpha = if (isMuted) 0.5f else 1.0f
+            buttonMute.alpha = 1.0f // Không có alpha khi mute
             buttonMute.isSelected = isMuted
             updateButtonTint(buttonMute, isMuted)
         })
@@ -321,11 +321,11 @@ class CallActivity : AppCompatActivity() {
         
         // Observe mute state from AudioRouteManager
         audioRouteManager.isMuted.observe(this, Observer { isMuted ->
-            buttonMute.alpha = if (isMuted) 0.5f else 1.0f
+            buttonMute.alpha = 1.0f // Không có alpha khi mute
         })
         
         callManager.isHold.observe(this, Observer { isHold ->
-            buttonHold.alpha = if (isHold) 0.5f else 1.0f
+            buttonHold.alpha = 1.0f // Không có alpha khi hold
             buttonHold.isSelected = isHold
             updateButtonTint(buttonHold, isHold)
         })
