@@ -1,7 +1,9 @@
 package com.example.mycall.ui.call
 
+import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.telecom.Call
 import android.util.Log
@@ -39,6 +41,7 @@ import com.example.mycall.utils.AvatarHelper
 import com.example.mycall.utils.ContactLookupHelper
 import com.example.mycall.receivers.ReminderReceiver
 import com.example.mycall.data.ContactInfo
+import com.example.mycall.service.CallBackgroundService
 import android.provider.ContactsContract
 import android.content.ContentResolver
 import android.graphics.Bitmap
@@ -178,7 +181,8 @@ class CallActivity : AppCompatActivity() {
                 callManager.endCall()
                 // KHÔNG ẩn notification ngay lập tức
                 // Notification sẽ được ẩn khi cuộc gọi chuyển sang trạng thái DISCONNECTED
-                Log.d(TAG, "End call action from notification - Call will end, notification will hide when disconnected")
+                // CallBackgroundService sẽ tự động dừng và ẩn thông báo
+                Log.d(TAG, "End call action from notification - Call will end, CallBackgroundService will hide notification when disconnected")
                 finish()
                 return
             }
@@ -186,6 +190,9 @@ class CallActivity : AppCompatActivity() {
         
         // Hiển thị thông tin cuộc gọi (bao gồm cả avatar)
         updateCallerInfo()
+        
+        // Khởi động CallBackgroundService để hiển thị thông báo cuộc gọi
+        startCallBackgroundService()
         
         // Ẩn/hiện các nút phù hợp
         updateUIForCallState(callState)
@@ -268,7 +275,8 @@ class CallActivity : AppCompatActivity() {
             callManager.endCall()
             // KHÔNG ẩn notification ngay lập tức
             // Notification sẽ được ẩn khi cuộc gọi chuyển sang trạng thái DISCONNECTED
-            Log.d(TAG, "End call button pressed - Call will end, notification will hide when disconnected")
+            // CallBackgroundService sẽ tự động dừng và ẩn thông báo
+            Log.d(TAG, "End call button pressed - Call will end, CallBackgroundService will hide notification when disconnected")
             finish()
         }
         
@@ -340,6 +348,15 @@ class CallActivity : AppCompatActivity() {
                     // Ẩn tất cả notification cuộc gọi khi kết thúc
                     notificationManager.hideAllCallNotifications()
                     Log.d(TAG, "Call ended - All notifications hidden")
+                    
+                    // Dừng CallBackgroundService nếu đang chạy
+                    try {
+                        val serviceIntent = Intent(this, CallBackgroundService::class.java)
+                        stopService(serviceIntent)
+                        Log.d(TAG, "CallBackgroundService stopped")
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to stop CallBackgroundService", e)
+                    }
                 }
                 else -> {
                     // Xử lý các trạng thái khác (IDLE, UNKNOWN, NEW, CONNECTING, HOLDING)
@@ -540,7 +557,8 @@ class CallActivity : AppCompatActivity() {
             callManager.endCall()
             // KHÔNG ẩn notification ngay lập tức
             // Notification sẽ được ẩn khi cuộc gọi chuyển sang trạng thái DISCONNECTED
-            Log.d(TAG, "End call button pressed from keypad dialog - Call will end, notification will hide when disconnected")
+            // CallBackgroundService sẽ tự động dừng và ẩn thông báo
+            Log.d(TAG, "End call button pressed from keypad dialog - Call will end, CallBackgroundService will hide notification when disconnected")
             // Đóng dialog trước khi finish activity
             keypadDialog?.dismiss()
             finish()
@@ -598,7 +616,8 @@ class CallActivity : AppCompatActivity() {
         // KHÔNG ẩn notification khi activity bị destroy do người dùng thoát
         // Chỉ ẩn notification khi cuộc gọi thực sự kết thúc (trạng thái DISCONNECTED)
         // Điều này được xử lý trong observeCallState() method
-        Log.d(TAG, "CallActivity destroyed - Notifications will remain until call ends")
+        // CallBackgroundService sẽ tiếp tục chạy và hiển thị thông báo
+        Log.d(TAG, "CallActivity destroyed - CallBackgroundService continues running with notification")
         super.onDestroy()
     }
     
@@ -708,6 +727,50 @@ class CallActivity : AppCompatActivity() {
             // Không thêm padding để ảnh nền có thể bao phủ toàn bộ màn hình
             // Chỉ xử lý insets cho các view con nếu cần
             windowInsets
+        }
+    }
+    
+    /**
+     * Khởi động CallBackgroundService để hiển thị thông báo cuộc gọi
+     */
+    private fun startCallBackgroundService() {
+        Log.d(TAG, "Starting CallBackgroundService...")
+        Log.d(TAG, "Caller name: $callerName")
+        Log.d(TAG, "Caller number: $callerNumber")
+        
+        // Kiểm tra quyền notification
+        if (!checkNotificationPermission()) {
+            Log.w(TAG, "Notification permission not granted")
+            Toast.makeText(this, "Vui lòng bật quyền thông báo cho ứng dụng", Toast.LENGTH_LONG).show()
+        }
+        
+        val serviceIntent = Intent(this, CallBackgroundService::class.java).apply {
+            putExtra(CallBackgroundService.EXTRA_CALLER_NAME, callerName)
+            putExtra(CallBackgroundService.EXTRA_CALLER_NUMBER, callerNumber)
+            putExtra(CallBackgroundService.EXTRA_CALL_STATE, Call.STATE_ACTIVE)
+        }
+        
+        try {
+            val result = startService(serviceIntent)
+            Log.d(TAG, "CallBackgroundService start result: $result")
+            Log.d(TAG, "CallBackgroundService started for call notification")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start CallBackgroundService", e)
+        }
+    }
+    
+    /**
+     * Kiểm tra quyền hiển thị notification
+     */
+    private fun checkNotificationPermission(): Boolean {
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            val enabled = notificationManager.areNotificationsEnabled()
+            Log.d(TAG, "Notification permission enabled: $enabled")
+            enabled
+        } else {
+            Log.d(TAG, "Android version < N, assuming notifications enabled")
+            true
         }
     }
     

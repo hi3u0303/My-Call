@@ -29,6 +29,10 @@
     <!-- Notification permission for Android 13+ -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     
+    <!-- Foreground service permission for Android 14+ -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    
     <!-- Alarm permission for reminders -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -171,6 +175,12 @@
             android:name=".ui.wallpaper.WallpaperSelectionActivity"
             android:exported="false"
             android:theme="@style/Theme.MyCall" />
+
+        <!-- CallBackgroundService - Service để hiển thị thông báo cuộc gọi -->
+        <service
+            android:name=".service.CallBackgroundService"
+            android:exported="false"
+            android:foregroundServiceType="phoneCall" />
 
         <!-- ReminderReceiver -->
         <receiver
