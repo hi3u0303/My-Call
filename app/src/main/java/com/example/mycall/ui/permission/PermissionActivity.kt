@@ -25,6 +25,8 @@ import com.example.mycall.debug.DefaultDialerDebugger
 import com.example.mycall.debug.DefaultDialerComprehensiveDebugger
 import com.example.mycall.debug.DefaultDialerStatusChecker
 import com.example.mycall.ui.permission.PermissionHelper
+import com.example.mycall.utils.NotificationHelper
+import androidx.appcompat.app.AlertDialog
 
 class PermissionActivity : AppCompatActivity() {
 
@@ -95,6 +97,10 @@ class PermissionActivity : AppCompatActivity() {
         
         // Detailed status check
         DefaultDialerStatusChecker.logDetailedStatus(this)
+        
+        // Check notification settings và battery optimization
+        checkNotificationSettings()
+        checkAndRequestBatteryOptimization()
     }
 
     private fun setupClickListeners() {
@@ -315,6 +321,83 @@ class PermissionActivity : AppCompatActivity() {
             view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
             windowInsets
         }
+    }
+    
+    /**
+     * Kiểm tra và yêu cầu tắt battery optimization
+     */
+    private fun checkAndRequestBatteryOptimization() {
+        if (NotificationHelper.isBatteryOptimizationEnabled(this)) {
+            Log.w("PermissionActivity", "Battery optimization is enabled - may kill service")
+            
+            // Show dialog to explain why we need this
+            AlertDialog.Builder(this)
+                .setTitle("Tối ưu hóa pin")
+                .setMessage("Để đảm bảo nhận được thông báo cuộc gọi, vui lòng tắt tối ưu hóa pin cho ứng dụng này.\n\nNếu không tắt, hệ thống có thể kill service nền và bạn sẽ không nhận được thông báo.")
+                .setPositiveButton("Cài đặt") { _, _ ->
+                    NotificationHelper.requestDisableBatteryOptimization(this)
+                }
+                .setNegativeButton("Bỏ qua", null)
+                .show()
+        } else {
+            Log.d("PermissionActivity", "✅ Battery optimization is disabled (good)")
+        }
+    }
+    
+    /**
+     * Kiểm tra notification settings
+     */
+    private fun checkNotificationSettings() {
+        // Check if notifications are enabled
+        if (!NotificationHelper.areNotificationsEnabled(this)) {
+            Log.w("PermissionActivity", "Notifications are disabled")
+            
+            AlertDialog.Builder(this)
+                .setTitle("Thông báo bị tắt")
+                .setMessage("Thông báo đã bị tắt cho ứng dụng này. Vui lòng bật để nhận thông báo cuộc gọi.")
+                .setPositiveButton("Cài đặt") { _, _ ->
+                    NotificationHelper.openNotificationSettings(this)
+                }
+                .setNegativeButton("Bỏ qua", null)
+                .show()
+            return
+        }
+        
+        // Check notification channel (Android 8.0+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (!NotificationHelper.isNotificationChannelEnabled(this, "call_background_channel")) {
+                Log.w("PermissionActivity", "Notification channel is disabled")
+                
+                AlertDialog.Builder(this)
+                    .setTitle("Kênh thông báo bị tắt")
+                    .setMessage("Kênh thông báo cuộc gọi đã bị tắt. Vui lòng bật lại.")
+                    .setPositiveButton("Cài đặt") { _, _ ->
+                        NotificationHelper.openNotificationChannelSettings(this, "call_background_channel")
+                    }
+                    .setNegativeButton("Bỏ qua", null)
+                    .show()
+                return
+            }
+        }
+        
+        // Check full screen intent (Android 14+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            if (!NotificationHelper.canUseFullScreenIntent(this)) {
+                Log.w("PermissionActivity", "Cannot use full screen intent")
+                
+                AlertDialog.Builder(this)
+                    .setTitle("Quyền hiển thị toàn màn hình")
+                    .setMessage("Để hiển thị cuộc gọi đến trên màn hình khóa, vui lòng cấp quyền hiển thị toàn màn hình.")
+                    .setPositiveButton("Cài đặt") { _, _ ->
+                        NotificationHelper.requestFullScreenIntentPermission(this)
+                    }
+                    .setNegativeButton("Bỏ qua", null)
+                    .show()
+                return
+            }
+        }
+        
+        Log.d("PermissionActivity", "✅ All notification settings are good")
     }
 
     companion object {

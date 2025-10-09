@@ -2,6 +2,7 @@ package com.example.mycall.ui.call
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.telecom.Call
 import android.util.Log
@@ -103,7 +104,12 @@ class IncomingCallActivity : AppCompatActivity() {
         initAvatarHelper()
         handleIntent()
         setupClickListeners()
-        observeCallState()
+        
+        // Chỉ observe call state nếu KHÔNG phải fake call
+        if (!isFakeCall) {
+            observeCallState()
+        }
+        
         loadWallpaperBackground()
         
         // Hiển thị iPhone Style UI cho cuộc gọi đến
@@ -156,7 +162,12 @@ class IncomingCallActivity : AppCompatActivity() {
         // Check if this is a fake call
         isFakeCall = intent.getBooleanExtra(FakeCallManager.EXTRA_FAKE_CALL, false)
         if (isFakeCall) {
-            fakeCallContact = intent.getSerializableExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT) as? Contact
+            fakeCallContact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT, Contact::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT)
+            }
             Log.d(TAG, "Fake incoming call detected: ${fakeCallContact?.displayName}")
         }
         
@@ -172,23 +183,26 @@ class IncomingCallActivity : AppCompatActivity() {
         Log.d(TAG, "Caller name: $callerName")
         
         // Xử lý action từ notification
-        when (action) {
-            "action_answer" -> {
-                // Trả lời cuộc gọi từ notification
-                callManager.answerCall()
-                Log.d(TAG, "Answer action from notification")
-            }
-            "action_decline" -> {
-                // Từ chối cuộc gọi từ notification
-                callManager.rejectCall()
-                Log.d(TAG, "Decline action from notification")
-                finish()
-                return
-            }
-            "open_from_notification" -> {
-                // Mở IncomingCallActivity từ notification - cuộc gọi đến đang đổ chuông
-                Log.d(TAG, "Opening IncomingCallActivity from notification - incoming call is ringing")
-                // Không cần làm gì đặc biệt, chỉ cần hiển thị UI bình thường
+        // Skip nếu là fake call - không gọi callManager
+        if (!isFakeCall) {
+            when (action) {
+                "action_answer" -> {
+                    // Trả lời cuộc gọi từ notification
+                    callManager.answerCall()
+                    Log.d(TAG, "Answer action from notification")
+                }
+                "action_decline" -> {
+                    // Từ chối cuộc gọi từ notification
+                    callManager.rejectCall()
+                    Log.d(TAG, "Decline action from notification")
+                    finish()
+                    return
+                }
+                "open_from_notification" -> {
+                    // Mở IncomingCallActivity từ notification - cuộc gọi đến đang đổ chuông
+                    Log.d(TAG, "Opening IncomingCallActivity from notification - incoming call is ringing")
+                    // Không cần làm gì đặc biệt, chỉ cần hiển thị UI bình thường
+                }
             }
         }
         
@@ -268,24 +282,23 @@ class IncomingCallActivity : AppCompatActivity() {
     
     private fun observeCallState() {
         callManager.callState.observe(this, Observer { state ->
+            Log.d(TAG, "Call state changed to: $state")
             updateUIForCallState(state)
-        })
-        
-        // Ẩn notification khi cuộc gọi kết thúc
-        callManager.callState.observe(this, Observer { state ->
+            
+            // Xử lý các trạng thái đặc biệt
             when (state) {
                 CallState.DISCONNECTED -> {
-                    Log.d(TAG, "Call ended")
+                    Log.d(TAG, "Call disconnected - Caller hung up before answer")
+                    // Đảm bảo activity được đóng khi cuộc gọi bị ngắt
+                    finish()
                 }
                 CallState.ACTIVE -> {
-                    Log.d(TAG, "Incoming call answered")
+                    Log.d(TAG, "Incoming call answered - Will transition to CallActivity")
                 }
                 CallState.RINGING -> {
-                    // Đảm bảo thông báo cuộc gọi đến được hiển thị
                     Log.d(TAG, "Incoming call ringing - Notification should be visible")
                 }
                 else -> {
-                    // Xử lý các trạng thái khác (IDLE, UNKNOWN, NEW, CONNECTING, HOLDING)
                     Log.d(TAG, "Call state: $state")
                 }
             }
@@ -369,8 +382,14 @@ class IncomingCallActivity : AppCompatActivity() {
     override fun onBackPressed() {
         // Khi người dùng nhấn nút back trong cuộc gọi đến, từ chối cuộc gọi
         Log.d(TAG, "Back button pressed during incoming call - rejecting call")
-        callManager.rejectCall()
-        finish()
+        
+        if (!isFakeCall) {
+            callManager.rejectCall()
+        } else {
+            fakeCallManager.endFakeCall()
+        }
+        
+        super.onBackPressed() // Call super để tránh lint warning
     }
     
     override fun onPause() {
@@ -481,16 +500,29 @@ class IncomingCallActivity : AppCompatActivity() {
         Log.d(TAG, "🔍 UPDATING CALLER INFO")
         Log.d(TAG, "Caller name from intent: $callerName")
         Log.d(TAG, "Caller number: $callerNumber")
+        Log.d(TAG, "Is fake call: $isFakeCall")
         
-        // Debug: Hiển thị tất cả contacts để kiểm tra
-        contactLookupHelper.debugAllContacts()
-        
-        // Debug: Kiểm tra trực tiếp với số điện thoại
-        Log.d(TAG, "🔍 DEBUG: Testing direct contact lookup for: $callerNumber")
-        testDirectContactLookup(callerNumber)
-        
-        // Sử dụng ContactLookupHelper để tìm kiếm contact từ SIM và hệ thống
-        val contactInfo = contactLookupHelper.findContactInfo(callerNumber)
+        // Nếu là fake call, dùng thông tin từ fakeCallContact
+        val contactInfo = if (isFakeCall && fakeCallContact != null) {
+            Log.d(TAG, "📱 Using fake call contact info")
+            Log.d(TAG, "  - Name: ${fakeCallContact?.displayName}")
+            Log.d(TAG, "  - Photo URI: ${fakeCallContact?.photoUri}")
+            ContactInfo(
+                name = fakeCallContact?.displayName,
+                photoUri = fakeCallContact?.photoUri,
+                photoBitmap = null
+            )
+        } else {
+            // Real call - Debug: Hiển thị tất cả contacts để kiểm tra
+            contactLookupHelper.debugAllContacts()
+            
+            // Debug: Kiểm tra trực tiếp với số điện thoại
+            Log.d(TAG, "🔍 DEBUG: Testing direct contact lookup for: $callerNumber")
+            testDirectContactLookup(callerNumber)
+            
+            // Tìm kiếm contact từ SIM và hệ thống
+            contactLookupHelper.findContactInfo(callerNumber)
+        }
         
         Log.d(TAG, "🔍 CONTACT LOOKUP RESULT:")
         Log.d(TAG, "  - Contact name: ${contactInfo.name}")
@@ -768,7 +800,22 @@ class IncomingCallActivity : AppCompatActivity() {
                         
                         if (deltaX > threshold) {
                             // Answer call when dragged more than 50%
-                            callManager.answerCall()
+                            if (isFakeCall) {
+                                // Fake call - chuyển sang CallActivity
+                                val intent = Intent(this@IncomingCallActivity, CallActivity::class.java).apply {
+                                    putExtra(EXTRA_CALL_DISPLAY_NAME, callerName)
+                                    putExtra(EXTRA_CALL_HANDLE, callerNumber)
+                                    putExtra(EXTRA_CALL_STATE, Call.STATE_ACTIVE)
+                                    putExtra("call_type", "incoming")
+                                    putExtra(FakeCallManager.EXTRA_FAKE_CALL, true)
+                                    putExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT, fakeCallContact)
+                                }
+                                startActivity(intent)
+                                finish()
+                            } else {
+                                // Real call - gọi callManager
+                                callManager.answerCall()
+                            }
                         } else {
                             // Animation cho button trở về vị trí ban đầu
                             buttonAnswerSlider.animate()

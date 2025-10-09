@@ -92,7 +92,12 @@ class CallManager private constructor() {
     fun onCallRemoved(call: Call) {
         if (_currentCall.value == call) {
             _currentCall.value = null
-            _callState.value = CallState.IDLE
+            // Chỉ set sang IDLE nếu state hiện tại KHÔNG phải DISCONNECTED
+            // Vì DISCONNECTED đã được xử lý bởi onStateChanged() trước đó
+            // và Activities/Services đang dựa vào DISCONNECTED để cleanup
+            if (_callState.value != CallState.DISCONNECTED) {
+                _callState.value = CallState.DISCONNECTED
+            }
         }
     }
     

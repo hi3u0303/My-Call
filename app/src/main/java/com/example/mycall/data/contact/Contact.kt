@@ -1,10 +1,12 @@
 package com.example.mycall.data.contact
 
-import java.io.Serializable
+import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
 
 /**
  * Model để lưu thông tin liên lạc
  */
+@Parcelize
 data class Contact(
     val id: Long,
     val displayName: String,
@@ -17,7 +19,7 @@ data class Contact(
     val note: String? = null,
     val isEmergency: Boolean = false,
     val isBlocked: Boolean = false
-) : Serializable {
+) : Parcelable {
     companion object {
         fun getDisplayPhoneNumber(phoneNumber: String): String {
             return phoneNumber.replace(Regex("[^0-9+]"), "")

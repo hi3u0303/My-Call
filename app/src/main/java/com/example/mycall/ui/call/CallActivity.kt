@@ -75,6 +75,11 @@ class CallActivity : AppCompatActivity() {
     private var isFakeCall = false
     private var fakeCallContact: Contact? = null
     
+    // Fake call local states (không kết nối service)
+    private var fakeMuted = false
+    private var fakeSpeakerOn = false
+    private var fakeHold = false
+    
     // Các thành phần giao diện người dùng
     private lateinit var contactNameCaller: TextView
     private lateinit var phoneNumberCaller: TextView
@@ -118,7 +123,15 @@ class CallActivity : AppCompatActivity() {
         initAvatarHelper()
         handleIntent()
         setupClickListeners()
-        observeCallState()
+        
+        // Chỉ observe call state nếu KHÔNG phải fake call
+        if (!isFakeCall) {
+            observeCallState()
+        } else {
+            // Fake call - setup initial UI
+            updateUIForFakeCall()
+        }
+        
         loadWallpaperBackground()
     }
     
@@ -169,7 +182,12 @@ class CallActivity : AppCompatActivity() {
         // Check if this is a fake call
         isFakeCall = intent.getBooleanExtra(FakeCallManager.EXTRA_FAKE_CALL, false)
         if (isFakeCall) {
-            fakeCallContact = intent.getSerializableExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT) as? Contact
+            fakeCallContact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT, Contact::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT)
+            }
             Log.d(TAG, "Fake call detected: ${fakeCallContact?.displayName}")
         }
         
@@ -224,15 +242,26 @@ class CallActivity : AppCompatActivity() {
         buttonMute.setOnClickListener {
             // Rung khi nhấn nút mute
             vibrationManager.vibrateButtonClick()
-            val success = audioRouteManager.toggleMute()
-            if (success) {
-                val isMuted = audioRouteManager.isMuted.value ?: false
-                val message = if (isMuted) "Micro đã tắt" else "Micro đã bật"
-                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            
+            if (isFakeCall) {
+                // Fake call - chỉ toggle local state
+                fakeMuted = !fakeMuted
+                buttonMute.isSelected = fakeMuted
+                updateButtonTint(buttonMute, fakeMuted)
                 
-                // Cập nhật trạng thái chọn nút - màu nền sẽ thay đổi từ #5F6062 sang #EBEDF0
-                buttonMute.isSelected = isMuted
-                updateButtonTint(buttonMute, isMuted)
+                val message = if (fakeMuted) "Micro đã tắt" else "Micro đã bật"
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            } else {
+                // Real call - gọi audioRouteManager
+                val success = audioRouteManager.toggleMute()
+                if (success) {
+                    val isMuted = audioRouteManager.isMuted.value ?: false
+                    val message = if (isMuted) "Micro đã tắt" else "Micro đã bật"
+                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                    
+                    buttonMute.isSelected = isMuted
+                    updateButtonTint(buttonMute, isMuted)
+                }
             }
         }
         
@@ -240,25 +269,36 @@ class CallActivity : AppCompatActivity() {
         buttonSpeaker.setOnClickListener {
             // Rung khi nhấn nút speaker
             vibrationManager.vibrateButtonClick()
-            Log.d(TAG, "Speaker button clicked")
-            val success = audioRouteManager.toggleSpeaker()
-            Log.d(TAG, "Toggle speaker result: $success")
             
-            if (success) {
-                val currentRoute = audioRouteManager.currentAudioRoute.value
-                val isSpeakerOn = currentRoute == AudioRoute.SPEAKER
-                val message = when (currentRoute) {
-                    AudioRoute.SPEAKER -> "Đã chuyển sang loa ngoài"
-                    AudioRoute.EARPIECE -> "Đã chuyển sang loa thoại"
-                    else -> "Đã chuyển audio route"
-                }
-                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            if (isFakeCall) {
+                // Fake call - chỉ toggle local state
+                fakeSpeakerOn = !fakeSpeakerOn
+                buttonSpeaker.isSelected = fakeSpeakerOn
+                updateButtonTint(buttonSpeaker, fakeSpeakerOn)
                 
-                // Cập nhật trạng thái chọn nút
-                buttonSpeaker.isSelected = isSpeakerOn
-                updateButtonTint(buttonSpeaker, isSpeakerOn)
+                val message = if (fakeSpeakerOn) "Đã chuyển sang loa ngoài" else "Đã chuyển sang loa thoại"
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(this, "Không thể thay đổi audio route", Toast.LENGTH_SHORT).show()
+                // Real call - gọi audioRouteManager
+                Log.d(TAG, "Speaker button clicked")
+                val success = audioRouteManager.toggleSpeaker()
+                Log.d(TAG, "Toggle speaker result: $success")
+                
+                if (success) {
+                    val currentRoute = audioRouteManager.currentAudioRoute.value
+                    val isSpeakerOn = currentRoute == AudioRoute.SPEAKER
+                    val message = when (currentRoute) {
+                        AudioRoute.SPEAKER -> "Đã chuyển sang loa ngoài"
+                        AudioRoute.EARPIECE -> "Đã chuyển sang loa thoại"
+                        else -> "Đã chuyển audio route"
+                    }
+                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                    
+                    buttonSpeaker.isSelected = isSpeakerOn
+                    updateButtonTint(buttonSpeaker, isSpeakerOn)
+                } else {
+                    Toast.makeText(this, "Không thể thay đổi audio route", Toast.LENGTH_SHORT).show()
+                }
             }
         }
         
@@ -266,19 +306,29 @@ class CallActivity : AppCompatActivity() {
         buttonHold.setOnClickListener {
             // Rung khi nhấn nút hold
             vibrationManager.vibrateButtonClick()
-            val isCurrentlyHold = callManager.isHold.value ?: false
-            if (isCurrentlyHold) {
-                callManager.unholdCall()
-                Toast.makeText(this, "Đã tiếp tục cuộc gọi", Toast.LENGTH_SHORT).show()
-                // Màu nền sẽ thay đổi từ #EBEDF0 sang #5F6062 (unselected)
-                buttonHold.isSelected = false
-                updateButtonTint(buttonHold, false)
+            
+            if (isFakeCall) {
+                // Fake call - chỉ toggle local state
+                fakeHold = !fakeHold
+                buttonHold.isSelected = fakeHold
+                updateButtonTint(buttonHold, fakeHold)
+                
+                val message = if (fakeHold) "Đã tạm dừng cuộc gọi" else "Đã tiếp tục cuộc gọi"
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             } else {
-                callManager.holdCall()
-                Toast.makeText(this, "Đã tạm dừng cuộc gọi", Toast.LENGTH_SHORT).show()
-                // Màu nền sẽ thay đổi từ #5F6062 sang #EBEDF0 (selected)
-                buttonHold.isSelected = true
-                updateButtonTint(buttonHold, true)
+                // Real call - gọi callManager
+                val isCurrentlyHold = callManager.isHold.value ?: false
+                if (isCurrentlyHold) {
+                    callManager.unholdCall()
+                    Toast.makeText(this, "Đã tiếp tục cuộc gọi", Toast.LENGTH_SHORT).show()
+                    buttonHold.isSelected = false
+                    updateButtonTint(buttonHold, false)
+                } else {
+                    callManager.holdCall()
+                    Toast.makeText(this, "Đã tạm dừng cuộc gọi", Toast.LENGTH_SHORT).show()
+                    buttonHold.isSelected = true
+                    updateButtonTint(buttonHold, true)
+                }
             }
         }
         
@@ -434,6 +484,31 @@ class CallActivity : AppCompatActivity() {
             else -> CallState.CONNECTING // Mặc định hiển thị "Connecting..." thay vì UNKNOWN
         }
         updateUIForCallState(callState)
+    }
+    
+    /**
+     * Setup UI cho fake call (không kết nối service)
+     */
+    private fun updateUIForFakeCall() {
+        // Hiển thị trạng thái fake call
+        textCallStatus.text = "Fake call active"
+        
+        // Show call controls
+        layoutCallControlsContainer.visibility = android.view.View.VISIBLE
+        
+        // Bắt đầu call timer
+        startCallTimer()
+        
+        // Setup initial button states
+        buttonMute.isSelected = false
+        buttonSpeaker.isSelected = false
+        buttonHold.isSelected = false
+        
+        updateButtonTint(buttonMute, false)
+        updateButtonTint(buttonSpeaker, false)
+        updateButtonTint(buttonHold, false)
+        
+        Log.d(TAG, "Fake call UI initialized - all controls working without service connection")
     }
     
     /**
@@ -651,11 +726,10 @@ class CallActivity : AppCompatActivity() {
         // Chỉ ẩn activity và quay lại fragment trước đó, cuộc gọi vẫn tiếp tục với notification
         Log.d(TAG, "Back button pressed - Activity will be hidden, call continues with notification")
         
-        // Ẩn activity và quay lại fragment trước đó
-        finish()
-        
         // Cuộc gọi vẫn tiếp tục với notification
         // CallBackgroundService sẽ duy trì cuộc gọi
+        
+        super.onBackPressed() // Call super để xử lý back navigation và tránh lint warning
     }
     
     override fun onPause() {
@@ -843,9 +917,22 @@ class CallActivity : AppCompatActivity() {
         Log.d(TAG, "🔍 UPDATING CALLER INFO")
         Log.d(TAG, "Caller name from intent: $callerName")
         Log.d(TAG, "Caller number: $callerNumber")
+        Log.d(TAG, "Is fake call: $isFakeCall")
         
-        // Sử dụng ContactLookupHelper để tìm kiếm contact từ SIM và hệ thống
-        val contactInfo = contactLookupHelper.findContactInfo(callerNumber)
+        // Nếu là fake call, dùng thông tin từ fakeCallContact
+        val contactInfo = if (isFakeCall && fakeCallContact != null) {
+            Log.d(TAG, "📱 Using fake call contact info")
+            Log.d(TAG, "  - Name: ${fakeCallContact?.displayName}")
+            Log.d(TAG, "  - Photo URI: ${fakeCallContact?.photoUri}")
+            ContactInfo(
+                name = fakeCallContact?.displayName,
+                photoUri = fakeCallContact?.photoUri,
+                photoBitmap = null
+            )
+        } else {
+            // Real call - tìm kiếm contact từ SIM và hệ thống
+            contactLookupHelper.findContactInfo(callerNumber)
+        }
         
         // Hiển thị tên contact nếu tìm thấy
         if (contactInfo.name != null) {
@@ -871,7 +958,7 @@ class CallActivity : AppCompatActivity() {
             callerName = contactInfo.name
         }
         
-        // Cập nhật avatar với thông tin contact từ SIM/hệ thống
+        // Cập nhật avatar với thông tin contact từ SIM/hệ thống hoặc fake contact
         setupAvatarWithContactInfo(contactInfo)
         
         Log.d(TAG, "✅ CONTACT NAME: ${contactInfo.name}")

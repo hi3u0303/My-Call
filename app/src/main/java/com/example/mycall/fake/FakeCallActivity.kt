@@ -3,11 +3,13 @@ package com.example.mycall.fake
 import android.Manifest
 import android.app.Activity
 import android.app.Dialog
+import android.app.ProgressDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
+import android.os.CountDownTimer
 import android.provider.MediaStore
 import android.util.Log
 import android.view.View
@@ -24,12 +26,18 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.example.mycall.R
 import com.example.mycall.data.contact.Contact
 import com.example.mycall.data.contact.ContactHelper
+import com.example.mycall.ui.call.CallActivity
+import com.example.mycall.ui.call.IncomingCallActivity
 import com.example.mycall.utils.AvatarHelper
 import com.example.mycall.utils.SoundManager
 import com.example.mycall.utils.VibrationManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
@@ -49,6 +57,8 @@ class FakeCallActivity : AppCompatActivity() {
     private var selectedAvatarUri: Uri? = null
     private var selectedAvatarBitmap: Bitmap? = null
     private var currentAvatarPreview: ImageView? = null
+    private var contactsLoaded = false
+    private var loadingDialog: ProgressDialog? = null
     
     // UI Components
     private lateinit var cardContactSelection: CardView
@@ -64,7 +74,18 @@ class FakeCallActivity : AppCompatActivity() {
     private lateinit var textSelectedContactName: TextView
     private lateinit var textSelectedPhoneNumber: TextView
     
+    // Countdown Progress Card
+    private lateinit var cardCountdownProgress: CardView
+    private lateinit var textCountdownTimer: TextView
+    private lateinit var textCountdownContact: TextView
+    private lateinit var progressCountdown: android.widget.ProgressBar
+    private lateinit var buttonCancelCountdown: Button
+    
+    // Settings Cards
+    private lateinit var cardCountdownSettings: CardView
+    
     private var contactList = mutableListOf<Contact>()
+    private var localCountDownTimer: CountDownTimer? = null
     
     // Activity result launcher for image picker
     private val imagePickerLauncher = registerForActivityResult(
@@ -89,7 +110,7 @@ class FakeCallActivity : AppCompatActivity() {
         initViews()
         initManagers()
         setupClickListeners()
-        loadContacts()
+        // Don't load contacts in onCreate - lazy load when needed
         setupSpinners()
     }
     
@@ -106,6 +127,16 @@ class FakeCallActivity : AppCompatActivity() {
         imageSelectedContactAvatar = findViewById(R.id.image_selected_contact_avatar)
         textSelectedContactName = findViewById(R.id.text_selected_contact_name)
         textSelectedPhoneNumber = findViewById(R.id.text_selected_phone_number)
+        
+        // Countdown Progress Card
+        cardCountdownProgress = findViewById(R.id.card_countdown_progress)
+        textCountdownTimer = findViewById(R.id.text_countdown_timer)
+        textCountdownContact = findViewById(R.id.text_countdown_contact)
+        progressCountdown = findViewById(R.id.progress_countdown)
+        buttonCancelCountdown = findViewById(R.id.button_cancel_countdown)
+        
+        // Settings Cards
+        cardCountdownSettings = findViewById(R.id.card_countdown_settings)
     }
     
     private fun initManagers() {
@@ -139,16 +170,58 @@ class FakeCallActivity : AppCompatActivity() {
             vibrationManager.vibrateButtonClick()
             finish()
         }
+        
+        buttonCancelCountdown.setOnClickListener {
+            soundManager.playKeyClickSound()
+            vibrationManager.vibrateButtonClick()
+            cancelCountdown()
+        }
     }
     
-    private fun loadContacts() {
-        try {
-            contactList.clear()
-            contactList.addAll(contactHelper.getAllContacts())
-            Log.d(TAG, "Loaded ${contactList.size} contacts")
-        } catch (e: Exception) {
-            Log.e(TAG, "Error loading contacts", e)
-            Toast.makeText(this, "Error loading contacts", Toast.LENGTH_SHORT).show()
+    /**
+     * Load contacts trong background thread
+     */
+    private fun loadContactsAsync(onComplete: () -> Unit = {}) {
+        if (contactsLoaded) {
+            onComplete()
+            return
+        }
+        
+        // Show loading dialog
+        loadingDialog = ProgressDialog(this).apply {
+            setMessage("Loading contacts...")
+            setCancelable(false)
+            show()
+        }
+        
+        lifecycleScope.launch {
+            try {
+                // Load contacts in background thread
+                val contacts = withContext(Dispatchers.IO) {
+                    contactHelper.getAllContacts()
+                }
+                
+                // Update UI on main thread
+                withContext(Dispatchers.Main) {
+                    contactList.clear()
+                    contactList.addAll(contacts)
+                    contactsLoaded = true
+                    Log.d(TAG, "Loaded ${contactList.size} contacts")
+                    
+                    loadingDialog?.dismiss()
+                    loadingDialog = null
+                    
+                    onComplete()
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Log.e(TAG, "Error loading contacts", e)
+                    Toast.makeText(this@FakeCallActivity, "Error loading contacts", Toast.LENGTH_SHORT).show()
+                    
+                    loadingDialog?.dismiss()
+                    loadingDialog = null
+                }
+            }
         }
     }
     
@@ -215,6 +288,26 @@ class FakeCallActivity : AppCompatActivity() {
     }
     
     /**
+     * Validate phone number
+     */
+    private fun isValidPhoneNumber(phoneNumber: String): Boolean {
+        if (phoneNumber.isBlank()) return false
+        
+        // Remove all spaces and dashes
+        val cleanNumber = phoneNumber.replace(Regex("[\\s-]"), "")
+        
+        // Phone number must:
+        // - Contain at least 3 digits
+        // - Only contain digits, +, (, ), spaces, and dashes
+        val phoneRegex = Regex("^\\+?[0-9()\\s-]{3,}$")
+        if (!phoneRegex.matches(phoneNumber)) return false
+        
+        // Count digits (must have at least 3 digits)
+        val digitCount = cleanNumber.count { it.isDigit() }
+        return digitCount >= 3
+    }
+    
+    /**
      * Hiển thị dialog nhập thông tin thủ công
      */
     private fun showManualInputDialog() {
@@ -277,6 +370,12 @@ class FakeCallActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             
+            // Validate phone number
+            if (!isValidPhoneNumber(phone)) {
+                Toast.makeText(this, "Invalid phone number format. Please enter a valid phone number (min 3 digits)", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            
             // Tạo contact giả với thông tin đã nhập
             selectedContact = Contact(
                     id = -1L,
@@ -299,6 +398,16 @@ class FakeCallActivity : AppCompatActivity() {
      * Hiển thị dialog chọn contact từ danh bạ
      */
     private fun showContactPickerDialog() {
+        // Load contacts first if not loaded
+        loadContactsAsync {
+            showContactPickerDialogInternal()
+        }
+    }
+    
+    /**
+     * Internal method to show contact picker after contacts are loaded
+     */
+    private fun showContactPickerDialogInternal() {
         val dialog = Dialog(this)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(R.layout.dialog_contact_picker)
@@ -481,21 +590,143 @@ class FakeCallActivity : AppCompatActivity() {
         soundManager.playKeyClickSound()
         vibrationManager.vibrateButtonClick()
         
-        // Start fake call
-        fakeCallManager.startFakeCall(selectedContact!!, countdown, selectedCallType)
+        // Hide setup UI and show countdown progress
+        showCountdownProgress(countdown)
+    }
+    
+    /**
+     * Hiển thị countdown progress UI và bắt đầu countdown
+     */
+    private fun showCountdownProgress(seconds: Int) {
+        // Hide setup cards
+        cardContactSelection.visibility = View.GONE
+        cardPhoneNumberDisplay.visibility = View.GONE
+        findViewById<CardView>(R.id.card_call_type).visibility = View.GONE
+        cardCountdownSettings.visibility = View.GONE
+        buttonStart.visibility = View.GONE
+        buttonBack.visibility = View.GONE
         
-        // Show confirmation
-        val callTypeText = if (selectedCallType == FakeCallType.INCOMING) "incoming" else "outgoing"
-        Toast.makeText(this, 
-            "Fake $callTypeText call will start in $countdown seconds", 
-            Toast.LENGTH_LONG).show()
+        // Show countdown progress card
+        cardCountdownProgress.visibility = View.VISIBLE
         
-        // Finish activity
-        finish()
+        // Setup countdown UI
+        val callTypeText = if (selectedCallType == FakeCallType.INCOMING) "Incoming" else "Outgoing"
+        textCountdownContact.text = "$callTypeText call from ${selectedContact?.displayName}"
+        textCountdownTimer.text = seconds.toString()
+        progressCountdown.max = seconds
+        progressCountdown.progress = 0
+        
+        // Start countdown timer
+        startLocalCountdown(seconds)
+    }
+    
+    /**
+     * Bắt đầu countdown timer local trong Activity
+     */
+    private fun startLocalCountdown(seconds: Int) {
+        localCountDownTimer = object : CountDownTimer((seconds * 1000).toLong(), 1000) {
+            override fun onTick(millisUntilFinished: Long) {
+                val remainingSeconds = (millisUntilFinished / 1000).toInt()
+                
+                // Update UI
+                textCountdownTimer.text = remainingSeconds.toString()
+                progressCountdown.progress = seconds - remainingSeconds
+                
+                Log.d(TAG, "Countdown: $remainingSeconds seconds remaining")
+            }
+            
+            override fun onFinish() {
+                Log.d(TAG, "Countdown finished, starting fake call activity")
+                
+                // Start fake call activity
+                startFakeCallActivity()
+            }
+        }
+        
+        localCountDownTimer?.start()
+    }
+    
+    /**
+     * Cancel countdown
+     */
+    private fun cancelCountdown() {
+        localCountDownTimer?.cancel()
+        localCountDownTimer = null
+        
+        Toast.makeText(this, "Fake call cancelled", Toast.LENGTH_SHORT).show()
+        
+        // Return to setup UI
+        showSetupUI()
+    }
+    
+    /**
+     * Hiển thị lại setup UI
+     */
+    private fun showSetupUI() {
+        // Show setup cards
+        cardContactSelection.visibility = View.VISIBLE
+        if (selectedContact != null) {
+            cardPhoneNumberDisplay.visibility = View.VISIBLE
+        }
+        findViewById<CardView>(R.id.card_call_type).visibility = View.VISIBLE
+        cardCountdownSettings.visibility = View.VISIBLE
+        buttonStart.visibility = View.VISIBLE
+        buttonBack.visibility = View.VISIBLE
+        
+        // Hide countdown progress
+        cardCountdownProgress.visibility = View.GONE
+    }
+    
+    /**
+     * Khởi động activity cuộc gọi giả định
+     */
+    private fun startFakeCallActivity() {
+        val contact = selectedContact ?: return
+        
+        val activityClass = when (selectedCallType) {
+            FakeCallType.INCOMING -> IncomingCallActivity::class.java
+            FakeCallType.OUTGOING -> CallActivity::class.java
+        }
+        
+        val intent = Intent(this, activityClass).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or 
+                   Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                   Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(FakeCallManager.EXTRA_FAKE_CALL, true)
+            putExtra(FakeCallManager.EXTRA_FAKE_CALL_TYPE, selectedCallType.name)
+            putExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT, contact)
+            putExtra(CallActivity.EXTRA_CALL_DISPLAY_NAME, contact.displayName)
+            putExtra(CallActivity.EXTRA_CALL_HANDLE, contact.phoneNumber)
+            putExtra(CallActivity.EXTRA_CALL_STATE, 
+                if (selectedCallType == FakeCallType.INCOMING) 2 else 1)
+            putExtra("call_type", if (selectedCallType == FakeCallType.INCOMING) "incoming" else "outgoing")
+        }
+        
+        try {
+            startActivity(intent)
+            Log.d(TAG, "Fake call activity started: ${activityClass.simpleName}")
+            finish()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start fake call activity", e)
+            Toast.makeText(this, "Failed to start fake call: ${e.message}", Toast.LENGTH_LONG).show()
+            
+            // Return to setup UI
+            showSetupUI()
+        }
     }
     
     override fun onDestroy() {
         super.onDestroy()
+        
+        // Cancel local countdown timer
+        localCountDownTimer?.cancel()
+        localCountDownTimer = null
+        
+        // Dismiss loading dialog if showing
+        loadingDialog?.dismiss()
+        loadingDialog = null
+        
+        // Cleanup fake call manager
         fakeCallManager.cleanup()
     }
 }
