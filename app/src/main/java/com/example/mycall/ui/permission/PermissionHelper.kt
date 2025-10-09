@@ -83,7 +83,7 @@ object PermissionHelper {
     }
     
     /**
-     * Request permissions cần thiết
+     * Yêu cầu quyền cần thiết
      */
     fun requestRequiredPermissions(activity: Activity, requestCode: Int) {
         val missingPermissions = getMissingPermissions(activity)
@@ -93,7 +93,7 @@ object PermissionHelper {
     }
     
     /**
-     * Request notification permissions
+     * Yêu cầu quyền thông báo
      */
     fun requestNotificationPermissions(activity: Activity, requestCode: Int) {
         val missingPermissions = getMissingNotificationPermissions(activity)

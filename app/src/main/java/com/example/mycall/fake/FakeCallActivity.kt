@@ -60,8 +60,14 @@ class FakeCallActivity : AppCompatActivity() {
     private var contactsLoaded = false
     private var loadingDialog: ProgressDialog? = null
     
+    // Background selection
+    private var selectedBackgroundUri: Uri? = null
+    private var selectedBackgroundRes: Int? = null
+    
     // UI Components
     private lateinit var cardContactSelection: CardView
+    private lateinit var cardBackgroundSelection: CardView
+    private lateinit var imageBackgroundPreview: ImageView
     private lateinit var spinnerCallType: Spinner
     private lateinit var editTextCountdown: EditText
     private lateinit var buttonStart: Button
@@ -87,7 +93,7 @@ class FakeCallActivity : AppCompatActivity() {
     private var contactList = mutableListOf<Contact>()
     private var localCountDownTimer: CountDownTimer? = null
     
-    // Activity result launcher for image picker
+    // Activity result launcher for avatar image picker
     private val imagePickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -98,9 +104,35 @@ class FakeCallActivity : AppCompatActivity() {
         }
     }
     
+    // Activity result launcher for background image picker
+    private val backgroundPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.data?.let { uri ->
+                handleSelectedBackground(uri)
+            }
+        }
+    }
+    
     companion object {
         private const val TAG = "FakeCallActivity"
         private const val REQUEST_PERMISSION_READ_MEDIA_IMAGES = 1001
+        private const val REQUEST_PERMISSION_READ_MEDIA_IMAGES_BG = 1002
+        
+        // Keys for SharedPreferences
+        private const val PREF_SELECTED_BACKGROUND = "selected_background"
+        private const val PREF_BACKGROUND_TYPE = "background_type"
+        private const val PREF_BACKGROUND_URI = "background_uri"
+        private const val PREF_BACKGROUND_RES = "background_res"
+        
+        const val TYPE_URI = "uri"
+        const val TYPE_RESOURCE = "resource"
+        
+        // Extra keys for passing background to call activities
+        const val EXTRA_BACKGROUND_TYPE = "background_type"
+        const val EXTRA_BACKGROUND_URI = "background_uri"
+        const val EXTRA_BACKGROUND_RES = "background_res"
     }
     
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,6 +148,8 @@ class FakeCallActivity : AppCompatActivity() {
     
     private fun initViews() {
         cardContactSelection = findViewById(R.id.card_contact_selection)
+        cardBackgroundSelection = findViewById(R.id.card_background_selection)
+        imageBackgroundPreview = findViewById(R.id.image_background_preview)
         spinnerCallType = findViewById(R.id.spinner_call_type)
         editTextCountdown = findViewById(R.id.edit_text_countdown)
         buttonStart = findViewById(R.id.button_start_fake_call)
@@ -155,7 +189,16 @@ class FakeCallActivity : AppCompatActivity() {
             showContactMethodDialog()
         }
         
+        // Click vào card để chọn background
+        cardBackgroundSelection.setOnClickListener {
+            soundManager.playKeyClickSound()
+            vibrationManager.vibrateButtonClick()
+            showBackgroundMethodDialog()
+        }
+        
         buttonStart.setOnClickListener {
+            soundManager.playKeyClickSound()
+            vibrationManager.vibrateButtonClick()
             startFakeCall()
         }
         
@@ -543,6 +586,240 @@ class FakeCallActivity : AppCompatActivity() {
                     Toast.makeText(this, "Permission denied to read images", Toast.LENGTH_SHORT).show()
                 }
             }
+            REQUEST_PERMISSION_READ_MEDIA_IMAGES_BG -> {
+                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    openBackgroundPicker()
+                } else {
+                    Toast.makeText(this, "Permission denied to read images", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+    
+    /**
+     * Hiển thị dialog chọn phương thức chọn background
+     */
+    private fun showBackgroundMethodDialog() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(R.layout.dialog_background_method_selection)
+        
+        // Set dialog width và background
+        dialog.window?.apply {
+            setLayout(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            setBackgroundDrawableResource(android.R.color.transparent)
+            // Add margin to the dialog
+            val layoutParams = attributes
+            layoutParams.width = (resources.displayMetrics.widthPixels * 0.9).toInt()
+            attributes = layoutParams
+        }
+        
+        val cardChooseFromGallery = dialog.findViewById<CardView>(R.id.card_choose_from_gallery)
+        val cardChoosePredefined = dialog.findViewById<CardView>(R.id.card_choose_predefined)
+        
+        cardChooseFromGallery.setOnClickListener {
+            soundManager.playKeyClickSound()
+            vibrationManager.vibrateButtonClick()
+            dialog.dismiss()
+            checkPermissionAndPickBackground()
+        }
+        
+        cardChoosePredefined.setOnClickListener {
+            soundManager.playKeyClickSound()
+            vibrationManager.vibrateButtonClick()
+            dialog.dismiss()
+            showPredefinedBackgroundsDialog()
+        }
+        
+        dialog.show()
+    }
+    
+    /**
+     * Kiểm tra quyền và mở background picker
+     */
+    private fun checkPermissionAndPickBackground() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            // Android 13+ sử dụng READ_MEDIA_IMAGES
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES)
+                == PackageManager.PERMISSION_GRANTED) {
+                openBackgroundPicker()
+            } else {
+                requestPermissions(
+                    arrayOf(Manifest.permission.READ_MEDIA_IMAGES),
+                    REQUEST_PERMISSION_READ_MEDIA_IMAGES_BG
+                )
+            }
+        } else {
+            // Android 12 và thấp hơn sử dụng READ_EXTERNAL_STORAGE
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
+                == PackageManager.PERMISSION_GRANTED) {
+                openBackgroundPicker()
+            } else {
+                requestPermissions(
+                    arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE),
+                    REQUEST_PERMISSION_READ_MEDIA_IMAGES_BG
+                )
+            }
+        }
+    }
+    
+    /**
+     * Mở background image picker
+     */
+    private fun openBackgroundPicker() {
+        val intent = Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
+        backgroundPickerLauncher.launch(intent)
+    }
+    
+    /**
+     * Xử lý background được chọn từ gallery
+     */
+    private fun handleSelectedBackground(uri: Uri) {
+        try {
+            selectedBackgroundUri = uri
+            selectedBackgroundRes = null
+            
+            // Save to SharedPreferences
+            saveBackgroundPreference(TYPE_URI, uri.toString(), null)
+            
+            Toast.makeText(this, "Background selected successfully", Toast.LENGTH_SHORT).show()
+            
+            // Update UI preview if needed
+            updateBackgroundPreview()
+        } catch (e: IOException) {
+            Log.e(TAG, "Error loading background image", e)
+            Toast.makeText(this, "Error loading background image", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    /**
+     * Hiển thị dialog chọn background có sẵn
+     */
+    private fun showPredefinedBackgroundsDialog() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(R.layout.dialog_predefined_backgrounds)
+        
+        // Set dialog width và background
+        dialog.window?.apply {
+            setLayout(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            setBackgroundDrawableResource(android.R.color.transparent)
+            // Add margin to the dialog
+            val layoutParams = attributes
+            layoutParams.width = (resources.displayMetrics.widthPixels * 0.9).toInt()
+            attributes = layoutParams
+        }
+        
+        val recyclerBackgrounds = dialog.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.recycler_backgrounds)
+        val buttonCancel = dialog.findViewById<Button>(R.id.button_cancel_background)
+        val buttonConfirm = dialog.findViewById<Button>(R.id.button_confirm_background)
+        
+        // Setup RecyclerView with GridLayoutManager
+        val backgroundsList = listOf(
+            R.drawable.bg_call1,
+            R.drawable.bg_call2,
+            R.drawable.bg_call3,
+            R.drawable.bg_call4,
+            R.drawable.bg_call5,
+            R.drawable.bg_call6,
+            R.drawable.bg_call7,
+            R.drawable.bg_call8,
+            R.drawable.bg_call9,
+            R.drawable.bg_call10,
+            R.drawable.bg_call11,
+            R.drawable.bg_call12,
+            R.drawable.bg_call13
+        )
+        
+        var tempSelectedBackground: Int? = null
+        
+        val adapter = BackgroundAdapter(backgroundsList) { selectedBg ->
+            tempSelectedBackground = selectedBg
+        }
+        
+        recyclerBackgrounds.layoutManager = androidx.recyclerview.widget.GridLayoutManager(this, 2)
+        recyclerBackgrounds.adapter = adapter
+        
+        buttonCancel.setOnClickListener {
+            soundManager.playKeyClickSound()
+            vibrationManager.vibrateButtonClick()
+            dialog.dismiss()
+        }
+        
+        buttonConfirm.setOnClickListener {
+            soundManager.playKeyClickSound()
+            vibrationManager.vibrateButtonClick()
+            
+            if (tempSelectedBackground == null) {
+                Toast.makeText(this, "Please select a background", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            
+            selectedBackgroundRes = tempSelectedBackground
+            selectedBackgroundUri = null
+            
+            // Save to SharedPreferences
+            saveBackgroundPreference(TYPE_RESOURCE, null, tempSelectedBackground)
+            
+            Toast.makeText(this, "Background selected successfully", Toast.LENGTH_SHORT).show()
+            
+            // Update UI preview if needed
+            updateBackgroundPreview()
+            
+            dialog.dismiss()
+        }
+        
+        dialog.show()
+    }
+    
+    /**
+     * Lưu background preference
+     */
+    private fun saveBackgroundPreference(type: String, uri: String?, resId: Int?) {
+        val prefs = getSharedPreferences(PREF_SELECTED_BACKGROUND, MODE_PRIVATE)
+        prefs.edit().apply {
+            putString(PREF_BACKGROUND_TYPE, type)
+            if (type == TYPE_URI) {
+                putString(PREF_BACKGROUND_URI, uri)
+                remove(PREF_BACKGROUND_RES)
+            } else {
+                putInt(PREF_BACKGROUND_RES, resId ?: 0)
+                remove(PREF_BACKGROUND_URI)
+            }
+            apply()
+        }
+    }
+    
+    /**
+     * Cập nhật preview background trong UI
+     */
+    private fun updateBackgroundPreview() {
+        when {
+            selectedBackgroundUri != null -> {
+                try {
+                    imageBackgroundPreview.setImageURI(selectedBackgroundUri)
+                    imageBackgroundPreview.imageTintList = null
+                    imageBackgroundPreview.scaleType = ImageView.ScaleType.CENTER_CROP
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error loading background preview", e)
+                }
+            }
+            selectedBackgroundRes != null -> {
+                imageBackgroundPreview.setImageResource(selectedBackgroundRes!!)
+                imageBackgroundPreview.imageTintList = null
+                imageBackgroundPreview.scaleType = ImageView.ScaleType.CENTER_CROP
+            }
+            else -> {
+                imageBackgroundPreview.setImageResource(R.drawable.ic_image)
+                imageBackgroundPreview.imageTintList = ContextCompat.getColorStateList(this, R.color.text_secondary)
+                imageBackgroundPreview.scaleType = ImageView.ScaleType.CENTER
+            }
         }
     }
     
@@ -700,6 +977,15 @@ class FakeCallActivity : AppCompatActivity() {
             putExtra(CallActivity.EXTRA_CALL_STATE, 
                 if (selectedCallType == FakeCallType.INCOMING) 2 else 1)
             putExtra("call_type", if (selectedCallType == FakeCallType.INCOMING) "incoming" else "outgoing")
+            
+            // Pass background information
+            if (selectedBackgroundUri != null) {
+                putExtra(EXTRA_BACKGROUND_TYPE, TYPE_URI)
+                putExtra(EXTRA_BACKGROUND_URI, selectedBackgroundUri.toString())
+            } else if (selectedBackgroundRes != null) {
+                putExtra(EXTRA_BACKGROUND_TYPE, TYPE_RESOURCE)
+                putExtra(EXTRA_BACKGROUND_RES, selectedBackgroundRes!!)
+            }
         }
         
         try {

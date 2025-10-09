@@ -43,6 +43,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
+            android:textSize="12sp"
             android:text="Danh bạ" />
 
         <com.google.android.material.button.MaterialButton
@@ -51,6 +52,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:textSize="12sp"
             android:text="Lịch sử cuộc gọi" />
 
     </LinearLayout>

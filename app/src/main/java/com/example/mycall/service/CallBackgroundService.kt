@@ -65,7 +65,7 @@ class CallBackgroundService : Service() {
         // Tạo notification channel
         createNotificationChannel()
         
-        // Kiểm tra notification settings và battery optimization
+        // Kiểm tra notification settings
         checkNotificationSettings()
     }
     
@@ -600,10 +600,6 @@ class CallBackgroundService : Service() {
                     if (!NotificationHelper.isNotificationChannelEnabled(this, CHANNEL_ID)) {
                         Log.w(TAG, "  - Enable notification channel: $CHANNEL_NAME")
                     }
-                }
-                if (NotificationHelper.isBatteryOptimizationEnabled(this)) {
-                    Log.w(TAG, "  - Disable battery optimization for this app")
-                    Log.w(TAG, "  - This will prevent the service from being killed")
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     if (!NotificationHelper.canUseFullScreenIntent(this)) {

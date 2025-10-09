@@ -109,63 +109,63 @@ object NotificationHelper {
     /**
      * Kiểm tra xem app có bị battery optimization không
      */
-    fun isBatteryOptimizationEnabled(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-            val packageName = context.packageName
-            
-            return try {
-                val isIgnoring = powerManager.isIgnoringBatteryOptimizations(packageName)
-                if (isIgnoring) {
-                    Log.d(TAG, "Battery optimization is DISABLED (good for background service)")
-                } else {
-                    Log.w(TAG, "Battery optimization is ENABLED (may kill background service)")
-                }
-                !isIgnoring // Return true nếu optimization đang bật (bad)
-            } catch (e: Exception) {
-                Log.e(TAG, "Error checking battery optimization: ${e.message}")
-                false
-            }
-        }
-        return false // Android < 6.0 không có battery optimization
-    }
+//    fun isBatteryOptimizationEnabled(context: Context): Boolean {
+//        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+//            val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+//            val packageName = context.packageName
+//
+//            return try {
+//                val isIgnoring = powerManager.isIgnoringBatteryOptimizations(packageName)
+//                if (isIgnoring) {
+//                    Log.d(TAG, "Battery optimization is DISABLED (good for background service)")
+//                } else {
+//                    Log.w(TAG, "Battery optimization is ENABLED (may kill background service)")
+//                }
+//                !isIgnoring // Return true nếu optimization đang bật (bad)
+//            } catch (e: Exception) {
+//                Log.e(TAG, "Error checking battery optimization: ${e.message}")
+//                false
+//            }
+//        }
+//        return false // Android < 6.0 không có battery optimization
+//    }
     
     /**
-     * Request disable battery optimization
+     * Yêu cầu tắt tối ưu hóa pin
      */
-    fun requestDisableBatteryOptimization(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            try {
-                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                    data = Uri.parse("package:${context.packageName}")
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-                context.startActivity(intent)
-                Log.d(TAG, "Requesting to disable battery optimization")
-            } catch (e: Exception) {
-                Log.e(TAG, "Error requesting disable battery optimization: ${e.message}")
-                // Fallback: mở battery optimization settings
-                openBatteryOptimizationSettings(context)
-            }
-        }
-    }
+//    fun requestDisableBatteryOptimization(context: Context) {
+//        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+//            try {
+//                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+//                    data = Uri.parse("package:${context.packageName}")
+//                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+//                }
+//                context.startActivity(intent)
+//                Log.d(TAG, "Requesting to disable battery optimization")
+//            } catch (e: Exception) {
+//                Log.e(TAG, "Error requesting disable battery optimization: ${e.message}")
+//                // Fallback: mở battery optimization settings
+//                openBatteryOptimizationSettings(context)
+//            }
+//        }
+//    }
     
     /**
      * Mở battery optimization settings
      */
-    fun openBatteryOptimizationSettings(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            try {
-                val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-                context.startActivity(intent)
-                Log.d(TAG, "Opening battery optimization settings")
-            } catch (e: Exception) {
-                Log.e(TAG, "Error opening battery optimization settings: ${e.message}")
-            }
-        }
-    }
+//    fun openBatteryOptimizationSettings(context: Context) {
+//        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+//            try {
+//                val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+//                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+//                }
+//                context.startActivity(intent)
+//                Log.d(TAG, "Opening battery optimization settings")
+//            } catch (e: Exception) {
+//                Log.e(TAG, "Error opening battery optimization settings: ${e.message}")
+//            }
+//        }
+//    }
     
     /**
      * Kiểm tra full screen intent permission (Android 14+)
@@ -217,11 +217,7 @@ object NotificationHelper {
             Log.d(TAG, "Channel '$channelId' enabled: $channelEnabled")
         }
         
-        // 3. Battery optimization
-        val batteryOptimizationEnabled = isBatteryOptimizationEnabled(context)
-        Log.d(TAG, "Battery optimization enabled (bad): $batteryOptimizationEnabled")
-        
-        // 4. Full screen intent (Android 14+)
+        // 3. Full screen intent (Android 14+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val canUseFullScreen = canUseFullScreenIntent(context)
             Log.d(TAG, "Can use full screen intent: $canUseFullScreen")
@@ -238,25 +234,20 @@ object NotificationHelper {
         
         // Check notifications enabled
         if (!areNotificationsEnabled(context)) {
-            issues.add("Thông báo đã bị tắt cho ứng dụng này")
+            issues.add("Notifications have been turned off for this app")
         }
         
         // Check notification channel (Android 8.0+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             if (!isNotificationChannelEnabled(context, channelId)) {
-                issues.add("Kênh thông báo cuộc gọi đã bị tắt")
+                issues.add("The call notification channel has been disabled.")
             }
-        }
-        
-        // Check battery optimization
-        if (isBatteryOptimizationEnabled(context)) {
-            issues.add("Tối ưu pin có thể kill service nền")
         }
         
         // Check full screen intent (Android 14+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             if (!canUseFullScreenIntent(context)) {
-                issues.add("Không có quyền hiển thị full screen khi màn hình khóa")
+                issues.add("No permission to display full screen when the screen is locked")
             }
         }
         

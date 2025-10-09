@@ -11,11 +11,13 @@ import com.example.mycall.R
 import com.example.mycall.databinding.ActivityWallpaperSelectionBinding
 import com.example.mycall.ui.wallpaper.adapter.WallpaperAdapter
 import com.example.mycall.ui.wallpaper.model.WallpaperItem
+import com.example.mycall.utils.SoundManager
 
 class WallpaperSelectionActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityWallpaperSelectionBinding
     private lateinit var wallpaperAdapter: WallpaperAdapter
+    private val soundManager: SoundManager by lazy { SoundManager.getInstance(this) }
     private var selectedWallpaper: WallpaperItem? = null
 
 
@@ -44,6 +46,7 @@ class WallpaperSelectionActivity : AppCompatActivity() {
 
     private fun setupClickListeners() {
         binding.btnBack.setOnClickListener {
+            soundManager.playKeyClickSound()
             finish()
         }
 
@@ -100,13 +103,16 @@ class WallpaperSelectionActivity : AppCompatActivity() {
             .setTitle("Đặt nền mặc định")
             .setMessage("Bạn có muốn đặt \"${wallpaper.name}\" làm nền mặc định cho cuộc gọi đến và gọi đi không?")
             .setPositiveButton("Có") { _, _ ->
+                soundManager.playKeyClickSound()
                 saveSelectedWallpaper(wallpaper)
                 Toast.makeText(this, "Đã đặt \"${wallpaper.name}\" làm nền mặc định", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Không") { _, _ ->
+                soundManager.playKeyClickSound()
                 // Không làm gì, chỉ đóng dialog
             }
             .setNeutralButton("Xem trước") { _, _ ->
+                soundManager.playKeyClickSound()
                 // TODO: Implement preview functionality
                 Toast.makeText(this, "Tính năng xem trước sẽ được thêm sau", Toast.LENGTH_SHORT).show()
             }

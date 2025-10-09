@@ -224,6 +224,15 @@ class IncomingCallActivity : AppCompatActivity() {
                     putExtra("call_type", "incoming")
                     putExtra(FakeCallManager.EXTRA_FAKE_CALL, true)
                     putExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT, fakeCallContact)
+                    
+                    // Pass background information from incoming intent
+                    getIntent().getStringExtra("background_type")?.let { bgType ->
+                        putExtra("background_type", bgType)
+                        when (bgType) {
+                            "uri" -> getIntent().getStringExtra("background_uri")?.let { putExtra("background_uri", it) }
+                            "resource" -> putExtra("background_res", getIntent().getIntExtra("background_res", 0))
+                        }
+                    }
                 }
                 startActivity(intent)
                 finish()
@@ -266,6 +275,15 @@ class IncomingCallActivity : AppCompatActivity() {
                     putExtra("call_type", "incoming")
                     putExtra(FakeCallManager.EXTRA_FAKE_CALL, true)
                     putExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT, fakeCallContact)
+                    
+                    // Pass background information from incoming intent
+                    getIntent().getStringExtra("background_type")?.let { bgType ->
+                        putExtra("background_type", bgType)
+                        when (bgType) {
+                            "uri" -> getIntent().getStringExtra("background_uri")?.let { putExtra("background_uri", it) }
+                            "resource" -> putExtra("background_res", getIntent().getIntExtra("background_res", 0))
+                        }
+                    }
                 }
                 startActivity(intent)
                 finish()
@@ -328,6 +346,15 @@ class IncomingCallActivity : AppCompatActivity() {
                     if (isFakeCall) {
                         putExtra(FakeCallManager.EXTRA_FAKE_CALL, true)
                         putExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT, fakeCallContact)
+                        
+                        // Pass background information from incoming intent
+                        getIntent().getStringExtra("background_type")?.let { bgType ->
+                            putExtra("background_type", bgType)
+                            when (bgType) {
+                                "uri" -> getIntent().getStringExtra("background_uri")?.let { putExtra("background_uri", it) }
+                                "resource" -> putExtra("background_res", getIntent().getIntExtra("background_res", 0))
+                            }
+                        }
                     }
                 }
                 startActivity(intent)
@@ -809,6 +836,15 @@ class IncomingCallActivity : AppCompatActivity() {
                                     putExtra("call_type", "incoming")
                                     putExtra(FakeCallManager.EXTRA_FAKE_CALL, true)
                                     putExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT, fakeCallContact)
+                                    
+                                    // Pass background information from incoming intent
+                                    getIntent().getStringExtra("background_type")?.let { bgType ->
+                                        putExtra("background_type", bgType)
+                                        when (bgType) {
+                                            "uri" -> getIntent().getStringExtra("background_uri")?.let { putExtra("background_uri", it) }
+                                            "resource" -> putExtra("background_res", getIntent().getIntExtra("background_res", 0))
+                                        }
+                                    }
                                 }
                                 startActivity(intent)
                                 finish()
@@ -837,8 +873,57 @@ class IncomingCallActivity : AppCompatActivity() {
      * Load wallpaper background từ URL đã lưu
      */
     private fun loadWallpaperBackground() {
-        val selectedWallpaper = WallpaperManager.getSelectedWallpaper(this)
         val rootView = findViewById<androidx.constraintlayout.widget.ConstraintLayout>(R.id.root_layout)
+        
+        // Check if this is a fake call with custom background
+        if (isFakeCall) {
+            val backgroundType = intent.getStringExtra("background_type")
+            
+            when (backgroundType) {
+                "uri" -> {
+                    // Load background from URI
+                    val backgroundUri = intent.getStringExtra("background_uri")
+                    if (backgroundUri != null) {
+                        try {
+                            Glide.with(this)
+                                .load(Uri.parse(backgroundUri))
+                                .apply(RequestOptions()
+                                    .centerCrop()
+                                    .error(R.drawable.bg_call))
+                                .into(object : com.bumptech.glide.request.target.CustomTarget<android.graphics.drawable.Drawable>() {
+                                    override fun onResourceReady(resource: android.graphics.drawable.Drawable, transition: com.bumptech.glide.request.transition.Transition<in android.graphics.drawable.Drawable>?) {
+                                        rootView.background = resource
+                                        Log.d(TAG, "Fake call background loaded from URI")
+                                    }
+                                    
+                                    override fun onLoadCleared(placeholder: android.graphics.drawable.Drawable?) {
+                                        // Không cần xử lý gì khi clear
+                                    }
+                                })
+                            return
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error loading background from URI", e)
+                        }
+                    }
+                }
+                "resource" -> {
+                    // Load background from resource
+                    val backgroundRes = intent.getIntExtra("background_res", 0)
+                    if (backgroundRes != 0) {
+                        try {
+                            rootView.setBackgroundResource(backgroundRes)
+                            Log.d(TAG, "Fake call background loaded from resource")
+                            return
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error loading background from resource", e)
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Load regular wallpaper for non-fake calls or if fake call background loading failed
+        val selectedWallpaper = WallpaperManager.getSelectedWallpaper(this)
         
         if (selectedWallpaper != null) {
             // Sử dụng Glide để load ảnh từ URL và set làm background

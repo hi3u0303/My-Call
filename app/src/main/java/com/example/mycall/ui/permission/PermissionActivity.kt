@@ -44,7 +44,7 @@ class PermissionActivity : AppCompatActivity() {
         
         if (result.resultCode == RESULT_OK) {
             Log.d("PermissionActivity", "Successfully set as default dialer")
-            Toast.makeText(this, "Ứng dụng đã được đặt làm dialer mặc định!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "The app has been set as the default dialer!", Toast.LENGTH_SHORT).show()
             // Lưu trạng thái đã hoàn thành và chuyển đến MainActivity
             savePermissionCompleted()
             navigateToMain()
@@ -56,16 +56,16 @@ class PermissionActivity : AppCompatActivity() {
                 val roleManager = getSystemService(RoleManager::class.java)
                 if (roleManager.isRoleHeld(RoleManager.ROLE_DIALER)) {
                     // Thực ra đã được set thành công
-                    Toast.makeText(this, "Ứng dụng đã là dialer mặc định!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "The app is already the default dialer!", Toast.LENGTH_SHORT).show()
                     savePermissionCompleted()
                     navigateToMain()
                 } else {
                     val errorInfo = DefaultDialerDebugger.getDetailedErrorInfo(this)
-                    Toast.makeText(this, "Không thể đặt làm dialer mặc định.\n$errorInfo", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Cannot set as default dialer.\n$errorInfo", Toast.LENGTH_LONG).show()
                 }
             } else {
                 val errorInfo = DefaultDialerDebugger.getDetailedErrorInfo(this)
-                Toast.makeText(this, "Không thể đặt làm dialer mặc định.\n$errorInfo", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Cannot be set as default dialer.\n$errorInfo", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -98,9 +98,8 @@ class PermissionActivity : AppCompatActivity() {
         // Detailed status check
         DefaultDialerStatusChecker.logDetailedStatus(this)
         
-        // Check notification settings và battery optimization
+        // Check notification settings
         checkNotificationSettings()
-        checkAndRequestBatteryOptimization()
     }
 
     private fun setupClickListeners() {
@@ -121,7 +120,7 @@ class PermissionActivity : AppCompatActivity() {
         // Kiểm tra permissions trước
         if (!PermissionHelper.hasAllRequiredPermissions(this)) {
             Log.d("PermissionActivity", "Missing required permissions")
-            Toast.makeText(this, "Cần cấp quyền để sử dụng ứng dụng", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Permission is required to use the application", Toast.LENGTH_SHORT).show()
             PermissionHelper.requestRequiredPermissions(this, REQUEST_PERMISSIONS_CODE)
             return
         }
@@ -170,7 +169,7 @@ class PermissionActivity : AppCompatActivity() {
         // Kiểm tra permissions trước
         if (!PermissionHelper.hasAllRequiredPermissions(this)) {
             val missingPermissions = PermissionHelper.getMissingPermissions(this)
-            val errorMsg = "Thiếu quyền cần thiết:\n${missingPermissions.joinToString("\n")}"
+            val errorMsg = "Lack of necessary rights:\n${missingPermissions.joinToString("\n")}"
             Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show()
             PermissionHelper.requestRequiredPermissions(this, REQUEST_PERMISSIONS_CODE)
             return
@@ -178,7 +177,7 @@ class PermissionActivity : AppCompatActivity() {
         
         // Kiểm tra notification permission
         if (!PermissionHelper.hasNotificationPermission(this)) {
-            Toast.makeText(this, "Cần cấp quyền thông báo để hoạt động như dialer mặc định", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Notification permission required to act as default dialer", Toast.LENGTH_LONG).show()
             PermissionHelper.requestNotificationPermissions(this, REQUEST_NOTIFICATION_PERMISSIONS_CODE)
             return
         }
@@ -186,7 +185,7 @@ class PermissionActivity : AppCompatActivity() {
         // Kiểm tra chi tiết xem có thể set làm default dialer không
         if (!DefaultDialerStatusChecker.canBeSetAsDefaultDialer(this)) {
             val blockingIssues = DefaultDialerStatusChecker.getBlockingIssues(this)
-            val errorMsg = "Không thể đặt làm dialer mặc định:\n${blockingIssues.joinToString("\n")}"
+            val errorMsg = "Cannot set as default dialer:\n${blockingIssues.joinToString("\n")}"
             Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show()
             return
         }
@@ -201,13 +200,13 @@ class PermissionActivity : AppCompatActivity() {
                     requestRoleLauncher.launch(intent)
                 } else {
                     Log.d("PermissionActivity", "Already holds ROLE_DIALER")
-                    Toast.makeText(this, "Ứng dụng đã là dialer mặc định!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "The app is already the default dialer!", Toast.LENGTH_SHORT).show()
                     savePermissionCompleted()
                     navigateToMain()
                 }
             } else {
                 Log.e("PermissionActivity", "ROLE_DIALER not available")
-                Toast.makeText(this, "ROLE_DIALER không khả dụng trên thiết bị này", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "ROLE_DIALER is not available on this device", Toast.LENGTH_LONG).show()
             }
         } else {
             // Cho Android cũ hơn, kiểm tra và hướng dẫn người dùng
@@ -225,7 +224,7 @@ class PermissionActivity : AppCompatActivity() {
                 val isCurrentlyDefault = currentDefault == packageName
                 
                 if (isCurrentlyDefault) {
-                    Toast.makeText(this, "Ứng dụng đã là dialer mặc định!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "The app is already the default dialer!", Toast.LENGTH_SHORT).show()
                     savePermissionCompleted()
                     navigateToMain()
                 } else {
@@ -244,16 +243,16 @@ class PermissionActivity : AppCompatActivity() {
     
     private fun showLegacyAndroidInstructions(currentDefault: String?) {
         val message = if (currentDefault != null) {
-            "Ứng dụng hiện tại là dialer mặc định: $currentDefault\n\n" +
-            "Để đặt ứng dụng này làm dialer mặc định:\n" +
-            "1. Vào Settings > Apps > Default apps\n" +
-            "2. Chọn Phone app\n" +
-            "3. Chọn ${getString(R.string.app_name)}"
+            "The current application is the default dialer: $currentDefault\n\n" +
+            "To set this app as your default dialer:\n" +
+            "1. Enter Settings > Apps > Default apps\n" +
+            "2. Select Phone app\n" +
+            "3. Select ${getString(R.string.app_name)}"
         } else {
-            "Để đặt ứng dụng này làm dialer mặc định:\n" +
-            "1. Vào Settings > Apps > Default apps\n" +
-            "2. Chọn Phone app\n" +
-            "3. Chọn ${getString(R.string.app_name)}"
+            "To set this app as your default dialer:\n" +
+            "1. Enter Settings > Apps > Default apps\n" +
+            "2. Select Phone app\n" +
+            "3. Select ${getString(R.string.app_name)}"
         }
         
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
@@ -295,19 +294,19 @@ class PermissionActivity : AppCompatActivity() {
         when (requestCode) {
             REQUEST_PERMISSIONS_CODE -> {
                 if (PermissionHelper.isPermissionGranted(grantResults)) {
-                    Toast.makeText(this, "Đã cấp quyền thành công!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Authorization successful!", Toast.LENGTH_SHORT).show()
                     // Tiếp tục kiểm tra default dialer
                     checkPermissionsAndDefaultDialer()
                 } else {
                     val errorInfo = PermissionHelper.getPermissionErrorInfo(this)
-                    Toast.makeText(this, "Cần cấp quyền để sử dụng ứng dụng:\n$errorInfo", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Permissions required to use the app:\n$errorInfo", Toast.LENGTH_LONG).show()
                 }
             }
             REQUEST_NOTIFICATION_PERMISSIONS_CODE -> {
                 if (PermissionHelper.isPermissionGranted(grantResults)) {
-                    Toast.makeText(this, "Đã cấp quyền thông báo!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Notification permission granted!", Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this, "Không có quyền thông báo, một số tính năng có thể không hoạt động", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Without notification permission, some features may not work", Toast.LENGTH_LONG).show()
                 }
                 // Tiếp tục kiểm tra default dialer
                 checkPermissionsAndDefaultDialer()
@@ -324,61 +323,41 @@ class PermissionActivity : AppCompatActivity() {
     }
     
     /**
-     * Kiểm tra và yêu cầu tắt battery optimization
-     */
-    private fun checkAndRequestBatteryOptimization() {
-        if (NotificationHelper.isBatteryOptimizationEnabled(this)) {
-            Log.w("PermissionActivity", "Battery optimization is enabled - may kill service")
-            
-            // Show dialog to explain why we need this
-            AlertDialog.Builder(this)
-                .setTitle("Tối ưu hóa pin")
-                .setMessage("Để đảm bảo nhận được thông báo cuộc gọi, vui lòng tắt tối ưu hóa pin cho ứng dụng này.\n\nNếu không tắt, hệ thống có thể kill service nền và bạn sẽ không nhận được thông báo.")
-                .setPositiveButton("Cài đặt") { _, _ ->
-                    NotificationHelper.requestDisableBatteryOptimization(this)
-                }
-                .setNegativeButton("Bỏ qua", null)
-                .show()
-        } else {
-            Log.d("PermissionActivity", "✅ Battery optimization is disabled (good)")
-        }
-    }
-    
-    /**
      * Kiểm tra notification settings
      */
     private fun checkNotificationSettings() {
-        // Check if notifications are enabled
-        if (!NotificationHelper.areNotificationsEnabled(this)) {
-            Log.w("PermissionActivity", "Notifications are disabled")
-            
-            AlertDialog.Builder(this)
-                .setTitle("Thông báo bị tắt")
-                .setMessage("Thông báo đã bị tắt cho ứng dụng này. Vui lòng bật để nhận thông báo cuộc gọi.")
-                .setPositiveButton("Cài đặt") { _, _ ->
-                    NotificationHelper.openNotificationSettings(this)
-                }
-                .setNegativeButton("Bỏ qua", null)
-                .show()
-            return
-        }
+//        // Check if notifications are enabled
+//        if (!NotificationHelper.areNotificationsEnabled(this)) {
+//            Log.w("PermissionActivity", "Notifications are disabled")
+//
+//            AlertDialog.Builder(this)
+//                .setTitle("Thông báo bị tắt")
+//                .setTitle("Thông báo bị tắt")
+//                .setMessage("Thông báo đã bị tắt cho ứng dụng này. Vui lòng bật để nhận thông báo cuộc gọi.")
+//                .setPositiveButton("Cài đặt") { _, _ ->
+//                    NotificationHelper.openNotificationSettings(this)
+//                }
+//                .setNegativeButton("Bỏ qua", null)
+//                .show()
+//            return
+//        }
         
-        // Check notification channel (Android 8.0+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (!NotificationHelper.isNotificationChannelEnabled(this, "call_background_channel")) {
-                Log.w("PermissionActivity", "Notification channel is disabled")
-                
-                AlertDialog.Builder(this)
-                    .setTitle("Kênh thông báo bị tắt")
-                    .setMessage("Kênh thông báo cuộc gọi đã bị tắt. Vui lòng bật lại.")
-                    .setPositiveButton("Cài đặt") { _, _ ->
-                        NotificationHelper.openNotificationChannelSettings(this, "call_background_channel")
-                    }
-                    .setNegativeButton("Bỏ qua", null)
-                    .show()
-                return
-            }
-        }
+//        // Check notification channel (Android 8.0+)
+//        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+//            if (!NotificationHelper.isNotificationChannelEnabled(this, "call_background_channel")) {
+//                Log.w("PermissionActivity", "Notification channel is disabled")
+//
+//                AlertDialog.Builder(this)
+//                    .setTitle("Kênh thông báo bị tắt")
+//                    .setMessage("Kênh thông báo cuộc gọi đã bị tắt. Vui lòng bật lại.")
+//                    .setPositiveButton("Cài đặt") { _, _ ->
+//                        NotificationHelper.openNotificationChannelSettings(this, "call_background_channel")
+//                    }
+//                    .setNegativeButton("Bỏ qua", null)
+//                    .show()
+//                return
+//            }
+//        }
         
         // Check full screen intent (Android 14+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -386,12 +365,12 @@ class PermissionActivity : AppCompatActivity() {
                 Log.w("PermissionActivity", "Cannot use full screen intent")
                 
                 AlertDialog.Builder(this)
-                    .setTitle("Quyền hiển thị toàn màn hình")
-                    .setMessage("Để hiển thị cuộc gọi đến trên màn hình khóa, vui lòng cấp quyền hiển thị toàn màn hình.")
-                    .setPositiveButton("Cài đặt") { _, _ ->
+                    .setTitle("Full screen display permission")
+                    .setMessage("To display incoming calls on the lock screen, please grant full screen display permission.")
+                    .setPositiveButton("Setting") { _, _ ->
                         NotificationHelper.requestFullScreenIntentPermission(this)
                     }
-                    .setNegativeButton("Bỏ qua", null)
+                    .setNegativeButton("Skip", null)
                     .show()
                 return
             }
