@@ -170,6 +170,12 @@
             android:exported="false"
             android:theme="@style/Theme.MyCall" />
 
+        <!-- FakeCallActivity -->
+        <activity
+            android:name=".fake.FakeCallActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MyCall" />
+
         <!-- WallpaperSelectionActivity -->
         <activity
             android:name=".ui.wallpaper.WallpaperSelectionActivity"

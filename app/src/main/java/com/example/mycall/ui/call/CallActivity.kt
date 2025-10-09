@@ -52,6 +52,8 @@ import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import java.io.InputStream
+import com.example.mycall.fake.FakeCallManager
+import com.example.mycall.data.contact.Contact
 
 
 class CallActivity : AppCompatActivity() {
@@ -63,10 +65,15 @@ class CallActivity : AppCompatActivity() {
     private lateinit var contactLookupHelper: ContactLookupHelper
     private lateinit var soundManager: SoundManager
     private lateinit var vibrationManager: VibrationManager
+    private lateinit var fakeCallManager: FakeCallManager
     
     // Lock screen related
     private var wakeLock: PowerManager.WakeLock? = null
     private var keyguardManager: KeyguardManager? = null
+    
+    // Fake call related
+    private var isFakeCall = false
+    private var fakeCallContact: Contact? = null
     
     // Các thành phần giao diện người dùng
     private lateinit var contactNameCaller: TextView
@@ -146,6 +153,7 @@ class CallActivity : AppCompatActivity() {
         contactLookupHelper = ContactLookupHelper(this)
         soundManager = SoundManager.getInstance(this)
         vibrationManager = VibrationManager.getInstance(this)
+        fakeCallManager = FakeCallManager(this)
     }
     
     private fun handleIntent() {
@@ -157,6 +165,13 @@ class CallActivity : AppCompatActivity() {
         val callState = intent.getIntExtra(EXTRA_CALL_STATE, Call.STATE_NEW)
         val callType = intent.getStringExtra("call_type")
         val action = intent.getStringExtra("action")
+        
+        // Check if this is a fake call
+        isFakeCall = intent.getBooleanExtra(FakeCallManager.EXTRA_FAKE_CALL, false)
+        if (isFakeCall) {
+            fakeCallContact = intent.getSerializableExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT) as? Contact
+            Log.d(TAG, "Fake call detected: ${fakeCallContact?.displayName}")
+        }
         
         // Xử lý số điện thoại - loại bỏ "tel:" prefix nếu có
         callerNumber = if (rawCallerNumber?.startsWith("tel:") == true) {
@@ -194,8 +209,8 @@ class CallActivity : AppCompatActivity() {
         updateCallerInfo()
         
         // Khởi động CallBackgroundService để hiển thị thông báo cuộc gọi
-        // Chỉ khởi động nếu chưa có service đang chạy
-        if (!isCallBackgroundServiceRunning()) {
+        // Chỉ khởi động nếu chưa có service đang chạy và không phải fake call
+        if (!isFakeCall && !isCallBackgroundServiceRunning()) {
             startCallBackgroundService()
         }
         
@@ -277,11 +292,18 @@ class CallActivity : AppCompatActivity() {
         buttonEndCall.setOnClickListener {
             // Rung khi nhấn nút end call
             vibrationManager.vibrateImportantButton()
-            callManager.endCall()
-            // KHÔNG ẩn notification ngay lập tức
-            // Notification sẽ được ẩn khi cuộc gọi chuyển sang trạng thái DISCONNECTED
-            // CallBackgroundService sẽ tự động dừng và ẩn thông báo
-            Log.d(TAG, "End call button pressed - Call will end, CallBackgroundService will hide notification when disconnected")
+            
+            if (isFakeCall) {
+                // Kết thúc fake call
+                fakeCallManager.endFakeCall()
+                Log.d(TAG, "Fake call ended")
+            } else {
+                callManager.endCall()
+                // KHÔNG ẩn notification ngay lập tức
+                // Notification sẽ được ẩn khi cuộc gọi chuyển sang trạng thái DISCONNECTED
+                // CallBackgroundService sẽ tự động dừng và ẩn thông báo
+                Log.d(TAG, "End call button pressed - Call will end, CallBackgroundService will hide notification when disconnected")
+            }
             finish()
         }
         
@@ -373,7 +395,7 @@ class CallActivity : AppCompatActivity() {
     private fun updateUIForCallState(state: CallState) {
         when (state) {
             CallState.CONNECTING -> {
-                textCallStatus.text = "Connecting..."
+                textCallStatus.text = if (isFakeCall) "Fake call connecting..." else "Connecting..."
                 layoutCallControlsContainer.visibility = android.view.View.VISIBLE
             }
             CallState.ACTIVE -> {
@@ -382,21 +404,21 @@ class CallActivity : AppCompatActivity() {
                 layoutCallControlsContainer.visibility = android.view.View.VISIBLE
             }
             CallState.HOLDING -> {
-                textCallStatus.text = "Pause"
+                textCallStatus.text = if (isFakeCall) "Fake call paused" else "Pause"
                 stopCallTimer()
                 layoutCallControlsContainer.visibility = android.view.View.VISIBLE
             }
             CallState.DISCONNECTED -> {
-                textCallStatus.text = "Call ended"
+                textCallStatus.text = if (isFakeCall) "Fake call ended" else "Call ended"
                 stopCallTimer()
                 finish()
             }
             CallState.UNKNOWN -> {
-                textCallStatus.text = "Connecting..."
+                textCallStatus.text = if (isFakeCall) "Fake call connecting..." else "Connecting..."
                 layoutCallControlsContainer.visibility = android.view.View.VISIBLE
             }
             else -> {
-                textCallStatus.text = "Connecting..."
+                textCallStatus.text = if (isFakeCall) "Fake call connecting..." else "Connecting..."
                 layoutCallControlsContainer.visibility = android.view.View.VISIBLE
             }
         }

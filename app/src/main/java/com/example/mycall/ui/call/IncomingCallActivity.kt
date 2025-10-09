@@ -43,6 +43,8 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import java.io.InputStream
 import androidx.core.content.ContextCompat
+import com.example.mycall.fake.FakeCallManager
+import com.example.mycall.data.contact.Contact
 
 
 class IncomingCallActivity : AppCompatActivity() {
@@ -51,10 +53,15 @@ class IncomingCallActivity : AppCompatActivity() {
     private lateinit var simHelper: SIMHelper
     private lateinit var avatarHelper: AvatarHelper
     private lateinit var contactLookupHelper: ContactLookupHelper
+    private lateinit var fakeCallManager: FakeCallManager
     
     // Lock screen related
     private var wakeLock: PowerManager.WakeLock? = null
     private var keyguardManager: KeyguardManager? = null
+    
+    // Fake call related
+    private var isFakeCall = false
+    private var fakeCallContact: Contact? = null
     
     // Các thành phần giao diện người dùng
     private lateinit var contactNameCaller: TextView
@@ -133,6 +140,7 @@ class IncomingCallActivity : AppCompatActivity() {
     private fun initAvatarHelper() {
         avatarHelper = AvatarHelper(this)
         contactLookupHelper = ContactLookupHelper(this)
+        fakeCallManager = FakeCallManager(this)
     }
     
     private fun handleIntent() {
@@ -144,6 +152,13 @@ class IncomingCallActivity : AppCompatActivity() {
         val callState = intent.getIntExtra(EXTRA_CALL_STATE, Call.STATE_NEW)
         val callType = intent.getStringExtra("call_type")
         val action = intent.getStringExtra("action")
+        
+        // Check if this is a fake call
+        isFakeCall = intent.getBooleanExtra(FakeCallManager.EXTRA_FAKE_CALL, false)
+        if (isFakeCall) {
+            fakeCallContact = intent.getSerializableExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT) as? Contact
+            Log.d(TAG, "Fake incoming call detected: ${fakeCallContact?.displayName}")
+        }
         
         // Xử lý số điện thoại - loại bỏ "tel:" prefix nếu có
         callerNumber = if (rawCallerNumber?.startsWith("tel:") == true) {
@@ -186,14 +201,34 @@ class IncomingCallActivity : AppCompatActivity() {
     
     private fun setupClickListeners() {
         buttonAnswer.setOnClickListener {
-            callManager.answerCall()
+            if (isFakeCall) {
+                // Fake call - chuyển sang CallActivity
+                val intent = Intent(this, CallActivity::class.java).apply {
+                    putExtra(EXTRA_CALL_DISPLAY_NAME, callerName)
+                    putExtra(EXTRA_CALL_HANDLE, callerNumber)
+                    putExtra(EXTRA_CALL_STATE, Call.STATE_ACTIVE)
+                    putExtra("call_type", "incoming")
+                    putExtra(FakeCallManager.EXTRA_FAKE_CALL, true)
+                    putExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT, fakeCallContact)
+                }
+                startActivity(intent)
+                finish()
+            } else {
+                callManager.answerCall()
+            }
         }
         
         buttonDecline.setOnClickListener {
-            callManager.rejectCall()
-            Log.d(TAG, "Decline button pressed")
-            // Navigate to ContactsFragment after declining call
-            navigateToContactsFragment()
+            if (isFakeCall) {
+                // Fake call - kết thúc fake call
+                fakeCallManager.endFakeCall()
+                Log.d(TAG, "Fake call declined")
+            } else {
+                callManager.rejectCall()
+                Log.d(TAG, "Decline button pressed")
+                // Navigate to ContactsFragment after declining call
+                navigateToContactsFragment()
+            }
             finish()
         }
         
@@ -208,7 +243,21 @@ class IncomingCallActivity : AppCompatActivity() {
         
         buttonAnswerSlider.setOnClickListener {
             // Answer call when slider button is clicked
-            callManager.answerCall()
+            if (isFakeCall) {
+                // Fake call - chuyển sang CallActivity
+                val intent = Intent(this, CallActivity::class.java).apply {
+                    putExtra(EXTRA_CALL_DISPLAY_NAME, callerName)
+                    putExtra(EXTRA_CALL_HANDLE, callerNumber)
+                    putExtra(EXTRA_CALL_STATE, Call.STATE_ACTIVE)
+                    putExtra("call_type", "incoming")
+                    putExtra(FakeCallManager.EXTRA_FAKE_CALL, true)
+                    putExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT, fakeCallContact)
+                }
+                startActivity(intent)
+                finish()
+            } else {
+                callManager.answerCall()
+            }
         }
         
         // Setup answer slider drag functionality - delay to ensure layout is measured
@@ -246,13 +295,13 @@ class IncomingCallActivity : AppCompatActivity() {
     private fun updateUIForCallState(state: CallState) {
         when (state) {
             CallState.RINGING -> {
-                textCallStatus.text = "Incoming call..."
+                textCallStatus.text = if (isFakeCall) "Fake incoming call..." else "Incoming call..."
                 // Show iPhone-style incoming call UI
                 layoutIncomingCall.visibility = android.view.View.VISIBLE
                 layoutActionButtons.visibility = android.view.View.GONE
             }
             CallState.CONNECTING -> {
-                textCallStatus.text = "Connecting..."
+                textCallStatus.text = if (isFakeCall) "Fake call connecting..." else "Connecting..."
                 layoutIncomingCall.visibility = android.view.View.GONE
                 layoutActionButtons.visibility = android.view.View.GONE
             }
@@ -263,21 +312,25 @@ class IncomingCallActivity : AppCompatActivity() {
                     putExtra(EXTRA_CALL_HANDLE, callerNumber)
                     putExtra(EXTRA_CALL_STATE, Call.STATE_ACTIVE)
                     putExtra("call_type", "incoming")
+                    if (isFakeCall) {
+                        putExtra(FakeCallManager.EXTRA_FAKE_CALL, true)
+                        putExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT, fakeCallContact)
+                    }
                 }
                 startActivity(intent)
                 finish()
             }
             CallState.DISCONNECTED -> {
-                textCallStatus.text = "Call ended"
+                textCallStatus.text = if (isFakeCall) "Fake call ended" else "Call ended"
                 finish()
             }
             CallState.UNKNOWN -> {
-                textCallStatus.text = "Incoming call..."
+                textCallStatus.text = if (isFakeCall) "Fake incoming call..." else "Incoming call..."
                 layoutIncomingCall.visibility = android.view.View.VISIBLE
                 layoutActionButtons.visibility = android.view.View.GONE
             }
             else -> {
-                textCallStatus.text = "Incoming call..."
+                textCallStatus.text = if (isFakeCall) "Fake incoming call..." else "Incoming call..."
                 layoutIncomingCall.visibility = android.view.View.VISIBLE
                 layoutActionButtons.visibility = android.view.View.GONE
             }

@@ -14,6 +14,7 @@ import com.example.mycall.databinding.FragmentSettingBinding
 import com.example.mycall.ui.blocking.BlockedNumbersActivity
 import com.example.mycall.ui.wallpaper.WallpaperSelectionActivity
 import com.example.mycall.utils.SoundManager
+import com.example.mycall.fake.FakeCallActivity
 
 class SettingFragment : Fragment() {
 
@@ -76,6 +77,8 @@ class SettingFragment : Fragment() {
         
         // Fake Call card
         binding.cardFakeCall.setOnClickListener {
+            // Phát âm thanh click khi nhấn nút fake call
+            soundManager.playKeyClickSound()
             showFakeCallOptions()
         }
     }
@@ -138,8 +141,12 @@ class SettingFragment : Fragment() {
     }
     
     private fun showFakeCallOptions() {
-        Toast.makeText(requireContext(), "Fake Call feature is under development", Toast.LENGTH_SHORT).show()
-        // TODO: Implement fake call functionality
+        // Phát âm thanh click khi nhấn nút fake call
+        soundManager.playKeyClickSound()
+        
+        // Mở FakeCallActivity
+        val intent = Intent(requireContext(), FakeCallActivity::class.java)
+        startActivity(intent)
     }
 
     override fun onDestroyView() {

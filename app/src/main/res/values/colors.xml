@@ -29,4 +29,7 @@
     <color name="light_gray_background">#F5F5F5</color>
     <color name="red_background">#F44336</color>
     <color name="green_background">#4CAF50</color>
+    
+    <!-- Fake Call colors -->
+    <color name="color_primary">#2196F3</color>
 </resources>

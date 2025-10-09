@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:padding="12dp"
+    android:gravity="center_vertical"
+    android:background="?android:attr/selectableItemBackground">
+
+    <!-- Contact Name -->
+    <TextView
+        android:id="@+id/text_contact_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="Contact Name"
+        android:textSize="16sp"
+        android:textColor="@android:color/black" />
+
+    <!-- Favorite Status -->
+    <ImageView
+        android:id="@+id/text_favorite_status"
+        android:layout_width="12dp"
+        android:layout_height="12dp"
+        android:src="@drawable/ic_favorites_selector"
+        android:contentDescription="Favorite status"
+        android:visibility="gone" />
+
+</LinearLayout>
