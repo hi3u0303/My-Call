@@ -25,6 +25,7 @@ import com.example.mycall.debug.DefaultDialerDebugger
 import com.example.mycall.debug.DefaultDialerComprehensiveDebugger
 import com.example.mycall.debug.DefaultDialerStatusChecker
 import com.example.mycall.ui.permission.PermissionHelper
+import com.example.mycall.ui.onboarding.OnboardingActivity
 import com.example.mycall.utils.NotificationHelper
 import androidx.appcompat.app.AlertDialog
 
@@ -272,10 +273,17 @@ class PermissionActivity : AppCompatActivity() {
     }
 
     private fun navigateToMain() {
-        // Chuyển đến MainActivity
-        val intent = Intent(this, MainActivity::class.java)
-        startActivity(intent)
-        finish() // Đóng PermissionActivity
+        // Check if onboarding is completed
+        if (OnboardingActivity.isOnboardingCompleted(this)) {
+            // Navigate to MainActivity
+            val intent = Intent(this, MainActivity::class.java)
+            startActivity(intent)
+        } else {
+            // Navigate to OnboardingActivity
+            val intent = Intent(this, OnboardingActivity::class.java)
+            startActivity(intent)
+        }
+        finish() // Close PermissionActivity
     }
 
     private fun savePermissionCompleted() {

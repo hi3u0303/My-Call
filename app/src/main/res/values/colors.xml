@@ -32,4 +32,9 @@
     
     <!-- Fake Call colors -->
     <color name="color_primary">#2196F3</color>
+    
+    <!-- Onboarding background colors -->
+    <color name="onboarding_bg_1">#FF9F5F</color>
+    <color name="onboarding_bg_2">#8B6F5F</color>
+    <color name="onboarding_bg_3">#9BB8C4</color>
 </resources>

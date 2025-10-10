@@ -31,4 +31,22 @@
     <string name="settings_language_subtitle">Chọn ngôn ngữ ứng dụng</string>
     <string name="settings_fake_call">Fake call</string>
     <string name="settings_fake_call_subtitle">Cuộc gọi giả để thoát khỏi tình huống khó xử</string>
+    
+    <!-- Onboarding Strings -->
+    <string name="onboarding_image">Onboarding image</string>
+    <string name="back">Back</string>
+    <string name="next">Next</string>
+    <string name="get_started">Get started</string>
+    
+    <!-- Onboarding Page 1 -->
+    <string name="onboarding_title_1">Wellcome</string>
+    <string name="onboarding_description_1">Explore excited and easy to use feature today</string>
+    
+    <!-- Onboarding Page 2 -->
+    <string name="onboarding_title_2">Fast Dialing</string>
+    <string name="onboarding_description_2">Quickly dial numbers with a clean and responsive keypad design.</string>
+    
+    <!-- Onboarding Page 3 -->
+    <string name="onboarding_title_3">Custom Wallpapers</string>
+    <string name="onboarding_description_3">Personalize your call screen with beautiful wallpapers to match your style.</string>
 </resources>

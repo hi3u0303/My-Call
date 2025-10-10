@@ -82,6 +82,12 @@
             </intent-filter>
         </activity>
 
+        <!-- OnboardingActivity - Activity for onboarding screens -->
+        <activity
+            android:name=".ui.onboarding.OnboardingActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MyCall" />
+
         <!-- MainActivity - Activity chính của ứng dụng -->
         <activity
             android:name=".MainActivity"
