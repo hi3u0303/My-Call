@@ -109,11 +109,14 @@ class CallManager private constructor() {
             Call.STATE_NEW -> CallState.CONNECTING
             Call.STATE_RINGING -> CallState.RINGING
             Call.STATE_CONNECTING -> CallState.CONNECTING
+            Call.STATE_DIALING -> CallState.DIALING
             Call.STATE_ACTIVE -> CallState.ACTIVE
             Call.STATE_HOLDING -> CallState.HOLDING
             Call.STATE_DISCONNECTED -> CallState.DISCONNECTED
             else -> CallState.UNKNOWN
         }
+        
+        Log.d(TAG, "Call state updated: Android state=$state -> App state=$callState")
         _callState.value = callState
     }
     

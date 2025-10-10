@@ -86,11 +86,15 @@ class CallBackgroundService : Service() {
         callerNumber = intent?.getStringExtra(EXTRA_CALLER_NUMBER)
         callType = intent?.getStringExtra(EXTRA_CALL_TYPE)
         callState = intent?.getIntExtra(EXTRA_CALL_STATE, Call.STATE_NEW) ?: Call.STATE_NEW
-        callStartTime = System.currentTimeMillis()
+        
+        // KHÔNG set callStartTime ở đây nữa
+        // callStartTime sẽ được set trong observeCallState() khi state chuyển sang ACTIVE
+        // Điều này đảm bảo timer chỉ bắt đầu khi cuộc gọi thực sự được trả lời
         
         Log.d(TAG, "Caller name: $callerName")
         Log.d(TAG, "Caller number: $callerNumber")
-        Log.d(TAG, "Call start time: $callStartTime")
+        Log.d(TAG, "Call state: $callState")
+        Log.d(TAG, "Call start time will be set when call becomes ACTIVE")
         
         // Bắt đầu foreground service với notification
         try {
@@ -340,7 +344,7 @@ class CallBackgroundService : Service() {
             val remainingSeconds = seconds % 60
             String.format("%02d:%02d", minutes, remainingSeconds)
         } else {
-            "00:00"
+            "Calling..."  // Hiển thị "Calling..." thay vì "00:00" khi đang đổ chuông
         }
         
         // Tạo notification builder cơ bản
@@ -366,9 +370,8 @@ class CallBackgroundService : Service() {
             .setCategory(NotificationCompat.CATEGORY_CALL) // Category là CALL
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC) // Hiển thị trên lock screen
             .setFullScreenIntent(openCallPendingIntent, true) // Full screen intent
-            .setShowWhen(true) // Hiển thị thời gian
-            .setUsesChronometer(true) // Sử dụng chronometer
-            .setChronometerCountDown(false) // Đếm lên không đếm ngược
+            // XÓA setShowWhen, setUsesChronometer, setChronometerCountDown để tránh timer tự động reset
+            // Timer sẽ được hiển thị trong subText với format cố định
             .setDeleteIntent(null) // Không cho phép xóa bằng swipe
         
         // Thêm các thuộc tính chỉ có trên Android 8.0+
@@ -419,9 +422,25 @@ class CallBackgroundService : Service() {
                     }
                     stopSelf()
                 }
+                CallState.DIALING -> {
+                    // Cuộc gọi đi đang đổ chuông - KHÔNG bắt đầu timer
+                    callState = Call.STATE_DIALING
+                    Log.d(TAG, "Call dialing - NOT starting timer yet, waiting for ACTIVE state")
+                    // KHÔNG update notification ở đây để tránh reset timer
+                    // KHÔNG set callStartTime ở đây
+                }
                 CallState.ACTIVE -> {
                     // Cập nhật notification khi cuộc gọi active
                     callState = Call.STATE_ACTIVE
+                    
+                    // CHỈ set callStartTime khi chuyển sang ACTIVE lần đầu (tránh reset timer)
+                    if (callStartTime == 0L) {
+                        callStartTime = System.currentTimeMillis()
+                        Log.d(TAG, "Call active - Starting call timer at: $callStartTime")
+                    } else {
+                        Log.d(TAG, "Call active - Timer already running since: $callStartTime")
+                    }
+                    
                     if (isServiceRunning) {
                         Log.d(TAG, "Call active - Updating notification to active call")
                         updateNotification()

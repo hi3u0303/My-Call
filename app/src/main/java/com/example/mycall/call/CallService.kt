@@ -19,6 +19,7 @@ class CallService : InCallService() {
     private var currentCall: Call? = null
     private lateinit var callManager: CallManager
     private lateinit var audioRouteManager: AudioRouteManager
+    private var hasOpenedActivity = false  // Flag để đảm bảo chỉ mở activity 1 lần
     
     override fun onCreate() {
         super.onCreate()
@@ -51,8 +52,14 @@ class CallService : InCallService() {
         audioRouteManager.updateAudioState(currentAudioState)
         
         
-        // Mở activity phù hợp dựa trên loại cuộc gọi
-        openCallActivity(call)
+        // Mở activity phù hợp dựa trên loại cuộc gọi - CHỈ 1 LẦN
+        if (!hasOpenedActivity) {
+            hasOpenedActivity = true
+            openCallActivity(call)
+            Log.d(TAG, "Opened CallActivity for the first time")
+        } else {
+            Log.d(TAG, "CallActivity already opened, skipping to prevent duplicate")
+        }
     }
     
     override fun onCallRemoved(call: Call) {
@@ -68,6 +75,10 @@ class CallService : InCallService() {
         if (currentCall == call) {
             currentCall = null
         }
+        
+        // Reset flag để có thể mở activity cho cuộc gọi tiếp theo
+        hasOpenedActivity = false
+        Log.d(TAG, "Reset hasOpenedActivity flag for next call")
     }
     
     override fun onCallAudioStateChanged(audioState: CallAudioState?) {
@@ -114,10 +125,10 @@ class CallService : InCallService() {
         }
         
         val intent = Intent(this, activityClass).apply {
+            // CHỈ dùng NEW_TASK và SINGLE_TOP
+            // Xóa CLEAR_TOP và BROUGHT_TO_FRONT để tránh conflict và prevent duplicate Intent
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or 
-                   Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                   Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                   Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT
+                   Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(CallActivity.EXTRA_CALL_HANDLE, phoneNumber)
             putExtra(CallActivity.EXTRA_CALL_STATE, call.details.state)
             putExtra(CallActivity.EXTRA_CALL_DISPLAY_NAME, displayName)
@@ -127,6 +138,8 @@ class CallService : InCallService() {
                 putExtra("call_type", "outgoing")
             }
         }
+        
+        Log.d(TAG, "Starting activity with flags: NEW_TASK | SINGLE_TOP")
         startActivity(intent)
     }
     

@@ -103,6 +103,7 @@ class CallActivity : AppCompatActivity() {
     private var callerNumber: String? = null
     private var callStartTime: Long = 0
     private var callTimer: android.os.CountDownTimer? = null
+    private var isInitialIntent = true  // Flag để track lần đầu tiên xử lý Intent
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -121,6 +122,7 @@ class CallActivity : AppCompatActivity() {
         initViews()
         initCallManager()
         initAvatarHelper()
+        isInitialIntent = true  // Đánh dấu đây là lần đầu xử lý Intent
         handleIntent()
         setupClickListeners()
         
@@ -201,6 +203,7 @@ class CallActivity : AppCompatActivity() {
         Log.d(TAG, "Raw caller number: $rawCallerNumber")
         Log.d(TAG, "Processed caller number: $callerNumber")
         Log.d(TAG, "Caller name: $callerName")
+        Log.d(TAG, "handleIntent - isInitialIntent: $isInitialIntent, callState: $callState")
         
         // This activity handles outgoing calls only
         
@@ -232,8 +235,16 @@ class CallActivity : AppCompatActivity() {
             startCallBackgroundService()
         }
         
-        // Ẩn/hiện các nút phù hợp
-        updateUIForCallState(callState)
+        // CHỈ update UI state từ Intent nếu là lần đầu tiên (onCreate)
+        // onNewIntent sẽ dựa vào LiveData observer để update UI
+        if (isInitialIntent) {
+            Log.d(TAG, "Initial intent - updating UI from intent state: $callState")
+            updateUIForCallState(callState)
+        } else {
+            Log.d(TAG, "onNewIntent - skipping UI update from intent, relying on LiveData observer")
+            // Chỉ update thông tin caller, không update state UI
+            // LiveData observer sẽ tự động update UI khi state thay đổi
+        }
     }
     
     private fun setupClickListeners() {
@@ -456,9 +467,20 @@ class CallActivity : AppCompatActivity() {
                 textCallStatus.text = if (isFakeCall) "Fake call connecting..." else "Connecting..."
                 layoutCallControlsContainer.visibility = android.view.View.VISIBLE
             }
+            CallState.DIALING -> {
+                // Cuộc gọi đi đang đổ chuông - KHÔNG bắt đầu timer
+                textCallStatus.text = if (isFakeCall) "Fake call ringing..." else "Calling..."
+                layoutCallControlsContainer.visibility = android.view.View.VISIBLE
+                // Quan trọng: KHÔNG gọi startCallTimer() ở đây
+            }
             CallState.ACTIVE -> {
-                // Bắt đầu đếm thời gian cuộc gọi
-                startCallTimer()
+                // Chỉ bắt đầu timer nếu chưa được khởi tạo (tránh reset timer khi state thay đổi)
+                if (callStartTime == 0L) {
+                    Log.d(TAG, "Starting call timer for ACTIVE state")
+                    startCallTimer()
+                } else {
+                    Log.d(TAG, "Call timer already running, skipping restart")
+                }
                 layoutCallControlsContainer.visibility = android.view.View.VISIBLE
             }
             CallState.HOLDING -> {
@@ -486,11 +508,13 @@ class CallActivity : AppCompatActivity() {
         val callState = when (state) {
             Call.STATE_NEW -> CallState.CONNECTING
             Call.STATE_CONNECTING -> CallState.CONNECTING
+            Call.STATE_DIALING -> CallState.DIALING
             Call.STATE_ACTIVE -> CallState.ACTIVE
             Call.STATE_HOLDING -> CallState.HOLDING
             Call.STATE_DISCONNECTED -> CallState.DISCONNECTED
             else -> CallState.CONNECTING // Mặc định hiển thị "Connecting..." thay vì UNKNOWN
         }
+        Log.d(TAG, "updateUIForCallState: Android state=$state -> App state=$callState")
         updateUIForCallState(callState)
     }
     
@@ -865,12 +889,14 @@ class CallActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         
+        isInitialIntent = false  // Đây KHÔNG phải lần đầu - dựa vào LiveData thay vì Intent
+        
         // Xử lý intent mới khi activity được khởi động lại từ màn hình khóa
         if (intent != null) {
             handleIntent()
         }
         
-        Log.d(TAG, "onNewIntent called - handling new intent")
+        Log.d(TAG, "onNewIntent called - isInitialIntent set to false, relying on LiveData for UI updates")
     }
     
     override fun onResume() {
@@ -1107,6 +1133,7 @@ class CallActivity : AppCompatActivity() {
     private fun stopCallTimer() {
         callTimer?.cancel()
         callTimer = null
+        callStartTime = 0 // Reset start time để có thể khởi tạo lại nếu cần
     }
     
     
