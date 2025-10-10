@@ -152,8 +152,8 @@ class OnboardingActivity : AppCompatActivity() {
             .putBoolean(KEY_ONBOARDING_COMPLETED, true)
             .apply()
         
-        // Navigate to MainActivity
-        val intent = Intent(this, MainActivity::class.java)
+        // Navigate to PrivacyPolicyActivity
+        val intent = Intent(this, PrivacyPolicyActivity::class.java)
         startActivity(intent)
         finish()
     }

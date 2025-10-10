@@ -49,4 +49,40 @@
     <!-- Onboarding Page 3 -->
     <string name="onboarding_title_3">Custom Wallpapers</string>
     <string name="onboarding_description_3">Personalize your call screen with beautiful wallpapers to match your style.</string>
+    
+    <!-- Privacy Policy Strings -->
+    <string name="privacy_policy_title">Privacy and Data Usage Policy</string>
+    <string name="privacy_policy_header">Your privacy matters to us. This Privacy Policy explains how our app ("the App", "we", "us") collects, uses, and protects your personal information when you use our phone call services.</string>
+    
+    <string name="privacy_section_1_title">1. Information We Collect</string>
+    <string name="privacy_section_1_contacts">• Contacts &amp; Call Logs</string>
+    <string name="privacy_section_1_contacts_desc">Accessed to display caller names, show call history, and enable calling features.</string>
+    <string name="privacy_section_1_contacts_stored">Stored locally on your device and not shared externally without your explicit permission.</string>
+    
+    <string name="privacy_section_1_microphone">• Microphone</string>
+    <string name="privacy_section_1_microphone_desc">Required to make and receive calls.</string>
+    <string name="privacy_section_1_microphone_audio">Audio is never recorded or transmitted without your explicit permission.</string>
+    
+    <string name="privacy_section_1_notifications">• Notifications</string>
+    <string name="privacy_section_1_notifications_desc">Used to alert you of incoming calls, missed calls, and updates.</string>
+    
+    <string name="privacy_section_1_device_info">• Device Information (non-identifiable)</string>
+    <string name="privacy_section_1_device_info_desc">May include app version, device type, and crash logs to improve app stability.</string>
+    <string name="privacy_section_1_analytics">Anonymous usage data may be collected to improve features and performance.</string>
+    <string name="privacy_section_1_analytics_disable">You can disable analytics in Settings at any time.</string>
+    
+    <string name="privacy_section_2_title">2. How We Use Your Information</string>
+    <string name="privacy_section_2_improve">• Provide and improve calling functionality.</string>
+    <string name="privacy_section_2_ui">• Enhance user experience with clean and efficient call UI.</string>
+    <string name="privacy_section_2_spam">• Detect spam calls (if you enable spam-block features).</string>
+    <string name="privacy_section_2_updates">• Communicate important updates about the App.</string>
+    <string name="privacy_section_2_sell">We do not sell your data.</string>
+    
+    <string name="privacy_section_3_title">3. Data Sharing &amp; Disclosure</string>
+    <string name="privacy_section_3_no_share">Information is only shared when:</string>
+    <string name="privacy_section_3_law">• Required by law or legal processes.</string>
+    <string name="privacy_section_3_safety">• Necessary to protect the safety and security of users.</string>
+    
+    <string name="privacy_agreement_text">By pressing the Continue button, you acknowledge and agree to the terms of this Privacy Policy and Data Usage Policy.</string>
+    <string name="continue_button">Continue</string>
 </resources>
