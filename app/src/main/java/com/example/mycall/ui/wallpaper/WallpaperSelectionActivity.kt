@@ -54,42 +54,19 @@ class WallpaperSelectionActivity : AppCompatActivity() {
 
     private fun loadWallpapers() {
         val wallpapers = listOf(
-            WallpaperItem(
-                id = 1,
-                name = "Watercolor Mountain BG",
-                imageUrl = "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&h=1200&fit=crop&crop=center",
-                thumbnailUrl = "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=200&h=300&fit=crop&crop=center"
-            ),
-            WallpaperItem(
-                id = 2,
-                name = "Pathway Japan",
-                imageUrl = "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800&h=1200&fit=crop&crop=center",
-                thumbnailUrl = "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=200&h=300&fit=crop&crop=center"
-            ),
-            WallpaperItem(
-                id = 3,
-                name = "Panda",
-                imageUrl = "https://images.unsplash.com/photo-1525385133512-2f3bdd039054?w=800&h=1200&fit=crop&crop=center",
-                thumbnailUrl = "https://images.unsplash.com/photo-1525385133512-2f3bdd039054?w=200&h=300&fit=crop&crop=center"
-            ),
-            WallpaperItem(
-                id = 4,
-                name = "Black Sky Wallpaper",
-                imageUrl = "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=800&h=1200&fit=crop&crop=center",
-                thumbnailUrl = "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=200&h=300&fit=crop&crop=center"
-            ),
-            WallpaperItem(
-                id = 5,
-                name = "Cat and Field",
-                imageUrl = "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800&h=1200&fit=crop&crop=center",
-                thumbnailUrl = "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200&h=300&fit=crop&crop=center"
-            ),
-            WallpaperItem(
-                id = 6,
-                name = "Black Wallpaper iPhone",
-                imageUrl = "https://images.unsplash.com/photo-1518709268805-4e9042af2176?w=800&h=1200&fit=crop&crop=center",
-                thumbnailUrl = "https://images.unsplash.com/photo-1518709268805-4e9042af2176?w=200&h=300&fit=crop&crop=center"
-            )
+            WallpaperItem(drawableName = "bg_call1", name = "Wallpaper 1"),
+            WallpaperItem(drawableName = "bg_call2", name = "Wallpaper 2"),
+            WallpaperItem(drawableName = "bg_call3", name = "Wallpaper 3"),
+            WallpaperItem(drawableName = "bg_call4", name = "Wallpaper 4"),
+            WallpaperItem(drawableName = "bg_call5", name = "Wallpaper 5"),
+            WallpaperItem(drawableName = "bg_call6", name = "Wallpaper 6"),
+            WallpaperItem(drawableName = "bg_call7", name = "Wallpaper 7"),
+            WallpaperItem(drawableName = "bg_call8", name = "Wallpaper 8"),
+            WallpaperItem(drawableName = "bg_call9", name = "Wallpaper 9"),
+            WallpaperItem(drawableName = "bg_call10", name = "Wallpaper 10"),
+            WallpaperItem(drawableName = "bg_call11", name = "Wallpaper 11"),
+            WallpaperItem(drawableName = "bg_call12", name = "Wallpaper 12"),
+            WallpaperItem(drawableName = "bg_call13", name = "Wallpaper 13")
         )
 
         wallpaperAdapter.submitList(wallpapers)
@@ -100,21 +77,21 @@ class WallpaperSelectionActivity : AppCompatActivity() {
      */
     private fun showWallpaperConfirmationDialog(wallpaper: WallpaperItem) {
         AlertDialog.Builder(this)
-            .setTitle("Đặt nền mặc định")
-            .setMessage("Bạn có muốn đặt \"${wallpaper.name}\" làm nền mặc định cho cuộc gọi đến và gọi đi không?")
+            .setTitle("Set default background")
+            .setMessage("Do you want to set \"${wallpaper.name}\" as default background for incoming and outgoing calls?")
             .setPositiveButton("Có") { _, _ ->
                 soundManager.playKeyClickSound()
                 saveSelectedWallpaper(wallpaper)
-                Toast.makeText(this, "Đã đặt \"${wallpaper.name}\" làm nền mặc định", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Set \"${wallpaper.name}\" as default background", Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Không") { _, _ ->
+            .setNegativeButton("No") { _, _ ->
                 soundManager.playKeyClickSound()
                 // Không làm gì, chỉ đóng dialog
             }
-            .setNeutralButton("Xem trước") { _, _ ->
+            .setNeutralButton("Preview") { _, _ ->
                 soundManager.playKeyClickSound()
                 // TODO: Implement preview functionality
-                Toast.makeText(this, "Tính năng xem trước sẽ được thêm sau", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Preview feature will be added later", Toast.LENGTH_SHORT).show()
             }
             .show()
     }

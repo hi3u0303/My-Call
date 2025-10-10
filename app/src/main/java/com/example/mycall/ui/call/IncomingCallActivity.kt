@@ -966,9 +966,16 @@ class IncomingCallActivity : AppCompatActivity() {
         val selectedWallpaper = WallpaperManager.getSelectedWallpaper(this)
         
         if (selectedWallpaper != null) {
-            // Sử dụng Glide để load ảnh từ URL và set làm background
+            // Lấy drawable resource ID từ tên drawable
+            val drawableResId = resources.getIdentifier(
+                selectedWallpaper.drawableName,
+                "drawable",
+                packageName
+            )
+            
+            // Sử dụng Glide để load ảnh từ drawable và set làm background
             Glide.with(this)
-                .load(selectedWallpaper.imageUrl)
+                .load(drawableResId)
                 .apply(
                     RequestOptions()
                         .centerCrop()

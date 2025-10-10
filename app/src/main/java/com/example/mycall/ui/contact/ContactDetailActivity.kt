@@ -1,16 +1,22 @@
 package com.example.mycall.ui.contact
 
 import android.Manifest
+import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.ContactsContract
+import android.provider.MediaStore
 import android.text.TextWatcher
 import android.util.Log
 import android.widget.Button
@@ -19,7 +25,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.google.android.material.imageview.ShapeableImageView
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -46,6 +54,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.InputStream
 
 class ContactDetailActivity : AppCompatActivity() {
 
@@ -59,23 +68,26 @@ class ContactDetailActivity : AppCompatActivity() {
     private var favoriteStatusChanged = false
     private var noteChanged = false
     private var blockStatusChanged = false
+    private var contactPhotoUri: Uri? = null
+    private var pendingPhotoUri: Uri? = null // URI đang chờ permission để lưu
     
     // Các thành phần giao diện người dùng
     private lateinit var buttonBack: ImageView
     private lateinit var buttonEdit: Button
-    private lateinit var imageContactAvatar: ImageView
-    private lateinit var imageContactPhotoAvatar: ImageView
+    private lateinit var imageContactAvatar: ShapeableImageView
+    private lateinit var imageContactPhotoAvatar: ShapeableImageView
     private lateinit var textContactName: TextView
     private lateinit var editTextNote: EditText
     private lateinit var recyclerViewPhoneNumbers: RecyclerView
     private lateinit var phoneNumberAdapter: SimplePhoneNumberAdapter
+    private lateinit var cardContactPhotoPoster: LinearLayout
     
     // Các thành phần CollapsingToolbarLayout
     private lateinit var appBarLayout: AppBarLayout
     private lateinit var collapsingToolbar: CollapsingToolbarLayout
     private lateinit var layoutContactInfo: LinearLayout
     private lateinit var layoutCompactContactInfo: LinearLayout
-    private lateinit var imageCompactAvatar: ImageView
+    private lateinit var imageCompactAvatar: ShapeableImageView
     private lateinit var textCompactName: TextView
     
     // Các thành phần hành động
@@ -85,6 +97,46 @@ class ContactDetailActivity : AppCompatActivity() {
     private lateinit var actionAddEmergency: LinearLayout
     private lateinit var actionBlockCaller: LinearLayout
     private lateinit var textFavoriteAction: TextView
+    
+    // ActivityResultLauncher cho việc chọn ảnh từ thư viện
+    private val pickImageLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let {
+            handleSelectedImage(it)
+        }
+    }
+    
+    // ActivityResultLauncher cho việc xin quyền truy cập ảnh
+    private val requestPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted: Boolean ->
+        if (isGranted) {
+            openImagePicker()
+        } else {
+            Toast.makeText(this, "Permission denied. Cannot access photos.", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    // ActivityResultLauncher cho việc xin quyền WRITE_CONTACTS
+    private val requestWriteContactsPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted: Boolean ->
+        if (isGranted) {
+            // Quyền được cấp, tiếp tục lưu ảnh
+            pendingPhotoUri?.let { uri ->
+                saveContactPhotoWithPermission(uri)
+                pendingPhotoUri = null
+            }
+        } else {
+            Toast.makeText(
+                this,
+                "Permission denied. Photo updated in app only, not saved to contact.",
+                Toast.LENGTH_LONG
+            ).show()
+            pendingPhotoUri = null
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -168,6 +220,7 @@ class ContactDetailActivity : AppCompatActivity() {
         textContactName = findViewById(R.id.text_contact_name)
         editTextNote = findViewById(R.id.edit_text_note)
         recyclerViewPhoneNumbers = findViewById(R.id.recycler_view_phone_numbers)
+        cardContactPhotoPoster = findViewById(R.id.card_contact_photo_poster)
         
         // Các thành phần CollapsingToolbarLayout
         appBarLayout = findViewById(R.id.app_bar_layout)
@@ -211,6 +264,11 @@ class ContactDetailActivity : AppCompatActivity() {
         buttonEdit.setOnClickListener {
             // Mở trang chỉnh sửa contact mặc định của điện thoại
             openContactEditor()
+        }
+        
+        // Click listener cho card Contact Photo & Poster
+        cardContactPhotoPoster.setOnClickListener {
+            requestImagePermissionAndPick()
         }
         
         // Các nút hành động
@@ -310,14 +368,8 @@ class ContactDetailActivity : AppCompatActivity() {
     private fun displayContactInfo() {
         textContactName.text = contact.displayName
         
-        // Đặt ảnh đại diện có chữ cái đầu nếu không có ảnh
-        setAvatarWithInitials(contact.displayName)
-        
-        // Đặt ảnh đại diện liên hệ có chữ cái đầu
-        setContactPhotoAvatarWithInitials(contact.displayName)
-        
-        // Đặt tên và ảnh đại diện nhỏ gọn
-        setCompactAvatarWithInitials(contact.displayName)
+        // Load ảnh từ Contacts Database
+        loadContactPhoto()
         
         // Tải ghi chú từ cơ sở dữ liệu Danh bạ
         loadContactNote()
@@ -327,6 +379,37 @@ class ContactDetailActivity : AppCompatActivity() {
         
         // Cập nhật văn bản hành động dựa trên trạng thái hiện tại
         updateActionTexts()
+    }
+    
+    /**
+     * Load ảnh contact từ Contacts Database
+     * Nếu không có ảnh thì tạo avatar từ chữ cái đầu
+     */
+    private fun loadContactPhoto() {
+        CoroutineScope(Dispatchers.Main).launch {
+            try {
+                val photoUri = withContext(Dispatchers.IO) {
+                    getContactPhotoUri(contact.phoneNumber)
+                }
+                
+                // Đặt ảnh đại diện - avatarHelper sẽ tự động fallback sang chữ cái nếu photoUri null
+                setAvatarWithPhoto(contact.displayName, photoUri)
+                setContactPhotoAvatarWithPhoto(contact.displayName, photoUri)
+                setCompactAvatarWithPhoto(contact.displayName, photoUri)
+                
+                if (photoUri != null) {
+                    Log.d("ContactDetailActivity", "Loaded contact photo from database: $photoUri")
+                } else {
+                    Log.d("ContactDetailActivity", "No photo in database, using initials avatar")
+                }
+            } catch (e: Exception) {
+                Log.e("ContactDetailActivity", "Error loading contact photo", e)
+                // Fallback sang avatar với chữ cái đầu
+                setAvatarWithPhoto(contact.displayName, null)
+                setContactPhotoAvatarWithPhoto(contact.displayName, null)
+                setCompactAvatarWithPhoto(contact.displayName, null)
+            }
+        }
     }
     
     private fun setupPhoneNumbersRecyclerView() {
@@ -406,16 +489,16 @@ class ContactDetailActivity : AppCompatActivity() {
         }
     }
     
-    private fun setAvatarWithInitials(name: String) {
-        avatarHelper.setupAvatar(imageContactAvatar, name, null)
+    private fun setAvatarWithPhoto(name: String, photoUri: Uri?) {
+        avatarHelper.setupAvatar(imageContactAvatar, name, photoUri?.toString())
     }
     
-    private fun setContactPhotoAvatarWithInitials(name: String) {
-        avatarHelper.setupAvatar(imageContactPhotoAvatar, name, null)
+    private fun setContactPhotoAvatarWithPhoto(name: String, photoUri: Uri?) {
+        avatarHelper.setupAvatar(imageContactPhotoAvatar, name, photoUri?.toString())
     }
     
-    private fun setCompactAvatarWithInitials(name: String) {
-        avatarHelper.setupAvatar(imageCompactAvatar, name, null)
+    private fun setCompactAvatarWithPhoto(name: String, photoUri: Uri?) {
+        avatarHelper.setupAvatar(imageCompactAvatar, name, photoUri?.toString())
         textCompactName.text = name
     }
     
@@ -817,6 +900,567 @@ class ContactDetailActivity : AppCompatActivity() {
             }
         } catch (e: Exception) {
             Log.e("ContactDetailActivity", "Error syncing block status", e)
+        }
+    }
+    
+    /**
+     * Yêu cầu quyền truy cập thư viện ảnh và mở image picker
+     */
+    private fun requestImagePermissionAndPick() {
+        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_IMAGES
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        
+        when {
+            ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED -> {
+                // Quyền đã được cấp, mở image picker
+                openImagePicker()
+            }
+            shouldShowRequestPermissionRationale(permission) -> {
+                // Giải thích tại sao cần quyền
+                Toast.makeText(
+                    this,
+                    "Permission needed to select contact photo from gallery",
+                    Toast.LENGTH_LONG
+                ).show()
+                requestPermissionLauncher.launch(permission)
+            }
+            else -> {
+                // Yêu cầu quyền trực tiếp
+                requestPermissionLauncher.launch(permission)
+            }
+        }
+    }
+    
+    /**
+     * Mở image picker để chọn ảnh từ thư viện
+     */
+    private fun openImagePicker() {
+        pickImageLauncher.launch("image/*")
+    }
+    
+    /**
+     * Xử lý ảnh đã chọn từ thư viện
+     */
+    private fun handleSelectedImage(uri: Uri) {
+        try {
+            Log.d("ContactDetailActivity", "Selected image URI: $uri")
+            
+            // Lưu URI cho việc sử dụng sau này
+            contactPhotoUri = uri
+            
+            // Đọc và xử lý ảnh trong background thread
+            CoroutineScope(Dispatchers.Main).launch {
+                try {
+                    val bitmap = withContext(Dispatchers.IO) {
+                        loadAndProcessImage(uri)
+                    }
+                    
+                    if (bitmap != null) {
+                        // Cập nhật tất cả các avatar views
+                        updateAllAvatars(bitmap)
+                        
+                        // Lưu URI của ảnh đã chọn
+                        contactPhotoUri = uri
+                        
+                        // Hiển thị thông báo đang lưu
+                        Toast.makeText(
+                            this@ContactDetailActivity,
+                            "Updating contact photo...",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        
+                        // Lưu ảnh vào contact database
+                        saveContactPhoto(uri)
+                    } else {
+                        Toast.makeText(
+                            this@ContactDetailActivity,
+                            "Failed to load image",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                } catch (e: Exception) {
+                    Log.e("ContactDetailActivity", "Error processing image", e)
+                    Toast.makeText(
+                        this@ContactDetailActivity,
+                        "Error processing image: ${e.message}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("ContactDetailActivity", "Error handling selected image", e)
+            Toast.makeText(this, "Error selecting image: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    /**
+     * Load và xử lý ảnh từ URI - resize và crop nếu cần
+     */
+    private fun loadAndProcessImage(uri: Uri): Bitmap? {
+        var inputStream: InputStream? = null
+        try {
+            // Đọc ảnh từ URI
+            inputStream = contentResolver.openInputStream(uri)
+            if (inputStream == null) {
+                Log.e("ContactDetailActivity", "Cannot open input stream for URI: $uri")
+                return null
+            }
+            
+            // Decode ảnh với options để kiểm tra kích thước
+            val options = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            BitmapFactory.decodeStream(inputStream, null, options)
+            inputStream.close()
+            
+            // Tính toán inSampleSize để giảm kích thước ảnh nếu quá lớn
+            val targetSize = 512 // Kích thước mục tiêu (512x512)
+            options.inSampleSize = calculateInSampleSize(options, targetSize, targetSize)
+            options.inJustDecodeBounds = false
+            
+            // Đọc lại ảnh với sample size đã tính toán
+            inputStream = contentResolver.openInputStream(uri)
+            val bitmap = BitmapFactory.decodeStream(inputStream, null, options)
+            inputStream?.close()
+            
+            if (bitmap == null) {
+                Log.e("ContactDetailActivity", "Failed to decode bitmap from URI")
+                return null
+            }
+            
+            // Crop và resize ảnh thành hình vuông
+            return cropAndResizeBitmap(bitmap, targetSize)
+            
+        } catch (e: Exception) {
+            Log.e("ContactDetailActivity", "Error loading image", e)
+            return null
+        } finally {
+            try {
+                inputStream?.close()
+            } catch (e: Exception) {
+                Log.e("ContactDetailActivity", "Error closing input stream", e)
+            }
+        }
+    }
+    
+    /**
+     * Tính toán inSampleSize để resize ảnh
+     */
+    private fun calculateInSampleSize(
+        options: BitmapFactory.Options,
+        reqWidth: Int,
+        reqHeight: Int
+    ): Int {
+        val height = options.outHeight
+        val width = options.outWidth
+        var inSampleSize = 1
+        
+        if (height > reqHeight || width > reqWidth) {
+            val halfHeight = height / 2
+            val halfWidth = width / 2
+            
+            while ((halfHeight / inSampleSize) >= reqHeight && 
+                   (halfWidth / inSampleSize) >= reqWidth) {
+                inSampleSize *= 2
+            }
+        }
+        
+        return inSampleSize
+    }
+    
+    /**
+     * Crop và resize bitmap thành hình vuông
+     */
+    private fun cropAndResizeBitmap(source: Bitmap, targetSize: Int): Bitmap {
+        val width = source.width
+        val height = source.height
+        
+        // Tính toán kích thước crop (lấy phần vuông ở giữa)
+        val size = minOf(width, height)
+        val x = (width - size) / 2
+        val y = (height - size) / 2
+        
+        // Crop thành hình vuông
+        val croppedBitmap = Bitmap.createBitmap(source, x, y, size, size)
+        
+        // Resize về kích thước mục tiêu
+        val resizedBitmap = Bitmap.createScaledBitmap(croppedBitmap, targetSize, targetSize, true)
+        
+        // Giải phóng bộ nhớ
+        if (croppedBitmap != resizedBitmap) {
+            croppedBitmap.recycle()
+        }
+        if (source != croppedBitmap) {
+            source.recycle()
+        }
+        
+        return resizedBitmap
+    }
+    
+    /**
+     * Cập nhật tất cả các avatar views với bitmap mới
+     */
+    private fun updateAllAvatars(bitmap: Bitmap) {
+        // Cập nhật avatar chính (lớn)
+        imageContactAvatar.setImageBitmap(bitmap)
+        imageContactAvatar.scaleType = ImageView.ScaleType.CENTER_CROP
+        
+        // Cập nhật avatar trong card Contact Photo & Poster
+        imageContactPhotoAvatar.setImageBitmap(bitmap)
+        imageContactPhotoAvatar.scaleType = ImageView.ScaleType.CENTER_CROP
+        
+        // Cập nhật compact avatar trong toolbar
+        imageCompactAvatar.setImageBitmap(bitmap)
+        imageCompactAvatar.scaleType = ImageView.ScaleType.CENTER_CROP
+    }
+    
+    /**
+     * Lưu ảnh contact vào Android Contacts Database (kiểm tra quyền trước)
+     */
+    private fun saveContactPhoto(uri: Uri) {
+        // Kiểm tra quyền WRITE_CONTACTS
+        if (ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.WRITE_CONTACTS
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            // Đã có quyền, lưu ngay
+            saveContactPhotoWithPermission(uri)
+        } else {
+            // Chưa có quyền, xin quyền
+            pendingPhotoUri = uri
+            if (shouldShowRequestPermissionRationale(Manifest.permission.WRITE_CONTACTS)) {
+                Toast.makeText(
+                    this,
+                    "Permission needed to save photo to contact",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            requestWriteContactsPermissionLauncher.launch(Manifest.permission.WRITE_CONTACTS)
+        }
+    }
+    
+    /**
+     * Lưu ảnh khi đã có quyền WRITE_CONTACTS
+     */
+    private fun saveContactPhotoWithPermission(uri: Uri) {
+        CoroutineScope(Dispatchers.Main).launch {
+            try {
+                val success = withContext(Dispatchers.IO) {
+                    savePhotoToContactsDatabase(uri)
+                }
+                
+                if (success) {
+                    Log.d("ContactDetailActivity", "Contact photo saved successfully to database")
+                    Toast.makeText(
+                        this@ContactDetailActivity,
+                        "Photo saved to contact successfully!",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    
+                    // Reload photo URI từ database để đảm bảo đồng bộ
+                    val newPhotoUri = withContext(Dispatchers.IO) {
+                        getContactPhotoUri(contact.phoneNumber)
+                    }
+                    contactPhotoUri = newPhotoUri
+                    Log.d("ContactDetailActivity", "Reloaded photo URI: $newPhotoUri")
+                } else {
+                    Log.w("ContactDetailActivity", "Failed to save contact photo to database")
+                    Toast.makeText(
+                        this@ContactDetailActivity,
+                        "Photo updated in app only (not saved to contact)",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (e: Exception) {
+                Log.e("ContactDetailActivity", "Error saving contact photo", e)
+                Toast.makeText(
+                    this@ContactDetailActivity,
+                    "Error saving photo to contact",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+    
+    /**
+     * Lưu ảnh vào Contacts Database (chạy trong background thread)
+     * Sử dụng RAW_CONTACT_ID để đảm bảo lưu vào đúng account
+     */
+    private fun savePhotoToContactsDatabase(imageUri: Uri): Boolean {
+        try {
+            // Bước 1: Tìm RAW_CONTACT_ID từ phone number
+            val rawContactId = findRawContactIdByPhoneNumber(contact.phoneNumber)
+            if (rawContactId == null) {
+                Log.e("ContactDetailActivity", "Cannot find raw contact ID for phone: ${contact.phoneNumber}")
+                return false
+            }
+            
+            Log.d("ContactDetailActivity", "Found raw contact ID: $rawContactId for saving photo")
+            
+            // Bước 2: Đọc ảnh từ URI và convert sang byte array
+            val photoBytes = readPhotoFromUri(imageUri)
+            if (photoBytes == null) {
+                Log.e("ContactDetailActivity", "Failed to read photo from URI")
+                return false
+            }
+            
+            // Bước 3: Chuẩn bị values để update
+            val values = android.content.ContentValues().apply {
+                put(ContactsContract.CommonDataKinds.Photo.PHOTO, photoBytes)
+            }
+            
+            // Bước 4: Kiểm tra xem raw contact đã có photo row chưa
+            val photoUri = ContactsContract.Data.CONTENT_URI
+            val selection = "${ContactsContract.Data.RAW_CONTACT_ID} = ? AND " +
+                    "${ContactsContract.Data.MIMETYPE} = ?"
+            val selectionArgs = arrayOf(
+                rawContactId.toString(),
+                ContactsContract.CommonDataKinds.Photo.CONTENT_ITEM_TYPE
+            )
+            
+            val cursor = contentResolver.query(
+                photoUri,
+                arrayOf(ContactsContract.Data._ID),
+                selection,
+                selectionArgs,
+                null
+            )
+            
+            var rowsAffected = 0
+            cursor?.use {
+                if (it.moveToFirst()) {
+                    // Photo row đã tồn tại - update
+                    val photoRowId = it.getLong(0)
+                    val updateUri = ContentUris.withAppendedId(photoUri, photoRowId)
+                    rowsAffected = contentResolver.update(updateUri, values, null, null)
+                    Log.d("ContactDetailActivity", "Updated existing photo row: $rowsAffected rows")
+                } else {
+                    // Photo row chưa tồn tại - insert
+                    values.put(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
+                    values.put(
+                        ContactsContract.Data.MIMETYPE,
+                        ContactsContract.CommonDataKinds.Photo.CONTENT_ITEM_TYPE
+                    )
+                    
+                    val insertUri = contentResolver.insert(photoUri, values)
+                    rowsAffected = if (insertUri != null) 1 else 0
+                    Log.d("ContactDetailActivity", "Inserted new photo row: $insertUri")
+                }
+            }
+            
+            return rowsAffected > 0
+            
+        } catch (e: SecurityException) {
+            Log.e("ContactDetailActivity", "Permission denied to update contact photo", e)
+            runOnUiThread {
+                Toast.makeText(
+                    this,
+                    "Permission denied. Cannot save photo to contact.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            return false
+        } catch (e: Exception) {
+            Log.e("ContactDetailActivity", "Error saving photo to contacts database", e)
+            runOnUiThread {
+                Toast.makeText(
+                    this,
+                    "Error saving photo: ${e.message}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            return false
+        }
+    }
+    
+    /**
+     * Tìm RAW_CONTACT_ID từ phone number
+     * RAW_CONTACT_ID quan trọng để biết lưu vào account nào (Google, Phone, SIM, etc.)
+     */
+    private fun findRawContactIdByPhoneNumber(phoneNumber: String): Long? {
+        try {
+            // Chuẩn hóa số điện thoại (loại bỏ khoảng trắng, dấu gạch ngang, v.v.)
+            val normalizedPhone = phoneNumber.replace(Regex("[\\s-()]"), "")
+            
+            // Bước 1: Tìm CONTACT_ID từ phone number
+            val lookupUri = ContactsContract.PhoneLookup.CONTENT_FILTER_URI
+            val phoneUri = Uri.withAppendedPath(lookupUri, Uri.encode(normalizedPhone))
+            
+            val lookupProjection = arrayOf(
+                ContactsContract.PhoneLookup._ID,
+                ContactsContract.PhoneLookup.DISPLAY_NAME
+            )
+            
+            var contactId: Long? = null
+            var displayName: String? = null
+            
+            contentResolver.query(phoneUri, lookupProjection, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    contactId = cursor.getLong(0)
+                    displayName = cursor.getString(1)
+                    Log.d("ContactDetailActivity", "Found contact ID: $contactId for $displayName")
+                }
+            }
+            
+            if (contactId == null) {
+                Log.w("ContactDetailActivity", "No contact found for phone number: $phoneNumber")
+                return null
+            }
+            
+            // Bước 2: Từ CONTACT_ID, tìm RAW_CONTACT_ID
+            // Ưu tiên tìm raw contact của Google account hoặc Phone account
+            val rawContactProjection = arrayOf(
+                ContactsContract.RawContacts._ID,
+                ContactsContract.RawContacts.ACCOUNT_TYPE,
+                ContactsContract.RawContacts.ACCOUNT_NAME
+            )
+            
+            val rawContactSelection = "${ContactsContract.RawContacts.CONTACT_ID} = ?"
+            val rawContactSelectionArgs = arrayOf(contactId.toString())
+            
+            var rawContactId: Long? = null
+            var preferredRawContactId: Long? = null
+            
+            contentResolver.query(
+                ContactsContract.RawContacts.CONTENT_URI,
+                rawContactProjection,
+                rawContactSelection,
+                rawContactSelectionArgs,
+                null
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val rawId = cursor.getLong(0)
+                    val accountType = cursor.getString(1)
+                    val accountName = cursor.getString(2)
+                    
+                    Log.d("ContactDetailActivity", "Found raw contact: ID=$rawId, Account=$accountType/$accountName")
+                    
+                    // Lưu raw contact ID đầu tiên
+                    if (rawContactId == null) {
+                        rawContactId = rawId
+                    }
+                    
+                    // Ưu tiên Google account hoặc Phone account
+                    if (accountType == "com.google" || accountType == "com.android.contacts") {
+                        preferredRawContactId = rawId
+                        Log.d("ContactDetailActivity", "Preferred raw contact found: $rawId ($accountType)")
+                    }
+                }
+            }
+            
+            // Sử dụng preferred raw contact ID nếu có, nếu không dùng cái đầu tiên
+            val finalRawContactId = preferredRawContactId ?: rawContactId
+            
+            if (finalRawContactId != null) {
+                Log.d("ContactDetailActivity", "Using raw contact ID: $finalRawContactId for $displayName")
+            } else {
+                Log.w("ContactDetailActivity", "No raw contact found for contact ID: $contactId")
+            }
+            
+            return finalRawContactId
+            
+        } catch (e: Exception) {
+            Log.e("ContactDetailActivity", "Error finding raw contact ID", e)
+            return null
+        }
+    }
+    
+    /**
+     * Lấy Photo URI từ Contacts Database
+     * Trả về Uri của ảnh contact hoặc null nếu không có
+     */
+    private fun getContactPhotoUri(phoneNumber: String): Uri? {
+        try {
+            // Chuẩn hóa số điện thoại
+            val normalizedPhone = phoneNumber.replace(Regex("[\\s-()]"), "")
+            
+            // Bước 1: Tìm CONTACT_ID từ phone number
+            val lookupUri = ContactsContract.PhoneLookup.CONTENT_FILTER_URI
+            val phoneUri = Uri.withAppendedPath(lookupUri, Uri.encode(normalizedPhone))
+            
+            val lookupProjection = arrayOf(
+                ContactsContract.PhoneLookup._ID,
+                ContactsContract.PhoneLookup.PHOTO_URI
+            )
+            
+            contentResolver.query(phoneUri, lookupProjection, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val photoUriString = cursor.getString(1)
+                    if (!photoUriString.isNullOrEmpty()) {
+                        val photoUri = Uri.parse(photoUriString)
+                        Log.d("ContactDetailActivity", "Found photo URI: $photoUri for $phoneNumber")
+                        return photoUri
+                    }
+                }
+            }
+            
+            Log.d("ContactDetailActivity", "No photo URI found for phone number: $phoneNumber")
+            return null
+            
+        } catch (e: Exception) {
+            Log.e("ContactDetailActivity", "Error getting contact photo URI", e)
+            return null
+        }
+    }
+    
+    /**
+     * Đọc ảnh từ URI và convert sang byte array
+     */
+    private fun readPhotoFromUri(uri: Uri): ByteArray? {
+        var inputStream: InputStream? = null
+        try {
+            inputStream = contentResolver.openInputStream(uri)
+            if (inputStream == null) {
+                Log.e("ContactDetailActivity", "Cannot open input stream for URI: $uri")
+                return null
+            }
+            
+            // Đọc và decode ảnh
+            val options = BitmapFactory.Options().apply {
+                // Giới hạn kích thước để tránh ảnh quá lớn trong database
+                inSampleSize = 2 // Giảm kích thước xuống 1/2
+            }
+            
+            val bitmap = BitmapFactory.decodeStream(inputStream, null, options)
+            inputStream.close()
+            
+            if (bitmap == null) {
+                Log.e("ContactDetailActivity", "Failed to decode bitmap from URI")
+                return null
+            }
+            
+            // Resize ảnh về kích thước phù hợp cho contacts database
+            // Contacts database khuyến nghị 96x96 cho thumbnail và 256x256 cho photo
+            val resizedBitmap = cropAndResizeBitmap(bitmap, 256)
+            
+            // Convert bitmap sang byte array
+            val stream = java.io.ByteArrayOutputStream()
+            resizedBitmap.compress(Bitmap.CompressFormat.JPEG, 90, stream)
+            val byteArray = stream.toByteArray()
+            
+            // Cleanup
+            stream.close()
+            resizedBitmap.recycle()
+            if (resizedBitmap != bitmap) {
+                bitmap.recycle()
+            }
+            
+            Log.d("ContactDetailActivity", "Photo byte array size: ${byteArray.size} bytes")
+            return byteArray
+            
+        } catch (e: Exception) {
+            Log.e("ContactDetailActivity", "Error reading photo from URI", e)
+            return null
+        } finally {
+            try {
+                inputStream?.close()
+            } catch (e: Exception) {
+                Log.e("ContactDetailActivity", "Error closing input stream", e)
+            }
         }
     }
     

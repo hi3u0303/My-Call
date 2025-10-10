@@ -39,7 +39,7 @@
                 app:layout_collapseMode="parallax"
                 app:layout_collapseParallaxMultiplier="0.7">
 
-                <ImageView
+                <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/image_contact_avatar"
                     android:layout_width="100dp"
                     android:layout_height="100dp"
@@ -47,7 +47,8 @@
                     android:contentDescription="Contact Avatar"
                     android:scaleType="centerCrop"
                     android:background="@drawable/avatar_circle"
-                    android:src="@drawable/ic_person" />
+                    android:src="@drawable/ic_person"
+                    app:shapeAppearanceOverlay="@style/CircleImageStyle" />
 
                 <TextView
                     android:id="@+id/text_contact_name"
@@ -101,14 +102,15 @@
                         android:alpha="0"
                         android:visibility="gone">
 
-                        <ImageView
+                        <com.google.android.material.imageview.ShapeableImageView
                             android:id="@+id/image_compact_avatar"
                             android:layout_width="32dp"
                             android:layout_height="32dp"
                             android:src="@drawable/ic_person"
                             android:background="@drawable/avatar_circle"
                             android:scaleType="centerCrop"
-                            android:contentDescription="Compact Avatar" />
+                            android:contentDescription="Compact Avatar"
+                            app:shapeAppearanceOverlay="@style/CircleImageStyle" />
 
                         <TextView
                             android:id="@+id/text_compact_name"
@@ -310,6 +312,7 @@
 
             <!-- Contact Photo & Poster Card -->
             <LinearLayout
+                android:id="@+id/card_contact_photo_poster"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
@@ -318,14 +321,15 @@
                 android:gravity="center_vertical"
                 android:layout_marginBottom="8dp">
 
-                <ImageView
+                <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/image_contact_photo_avatar"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:src="@drawable/ic_person"
                     android:background="@drawable/avatar_circle"
                     android:scaleType="centerCrop"
-                    android:contentDescription="Contact Photo" />
+                    android:contentDescription="Contact Photo"
+                    app:shapeAppearanceOverlay="@style/CircleImageStyle" />
 
                 <TextView
                     android:layout_width="0dp"
@@ -337,8 +341,7 @@
                     android:textColor="@android:color/black" />
 
             </LinearLayout>
-
-            <!-- Mobile Number Card -->
+            
             <!-- Phone Numbers Card -->
             <LinearLayout
                 android:layout_width="match_parent"

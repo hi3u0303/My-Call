@@ -155,7 +155,7 @@
                     android:layout_gravity="center"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/background_contact_item_transparent"
-                    app:tint="@color/primary_blue" />
+                    app:tint="@color/black" />
 
             </LinearLayout>
 
@@ -402,7 +402,7 @@
                 android:layout_height="wrap_content"
                 android:text="Start Fake Call"
                 android:textSize="16dp"
-                android:backgroundTint="@color/color_primary"
+                android:backgroundTint="@color/black"
                 style="@style/Widget.Material3.Button" />
 
         </LinearLayout>

@@ -1,5 +1,6 @@
 package com.example.mycall.ui.wallpaper.adapter
 
+import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -13,16 +14,21 @@ import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import com.bumptech.glide.request.RequestOptions
 import com.example.mycall.R
 import com.example.mycall.ui.wallpaper.model.WallpaperItem
+import com.example.mycall.utils.SoundManager
 
 class WallpaperAdapter(
     private val onWallpaperClick: (WallpaperItem) -> Unit
 ) : ListAdapter<WallpaperItem, WallpaperAdapter.WallpaperViewHolder>(WallpaperDiffCallback()) {
 
     private var selectedWallpaper: WallpaperItem? = null
+    private var soundManager: SoundManager? = null
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): WallpaperViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_wallpaper, parent, false)
+        if (soundManager == null) {
+            soundManager = SoundManager.getInstance(parent.context)
+        }
         return WallpaperViewHolder(view)
     }
 
@@ -57,9 +63,15 @@ class WallpaperAdapter(
         fun bind(wallpaper: WallpaperItem) {
             tvWallpaperName.text = wallpaper.name
             
-            // Load image from URL using Glide
+            // Load image từ drawable resource
+            val drawableResId = itemView.context.resources.getIdentifier(
+                wallpaper.drawableName,
+                "drawable",
+                itemView.context.packageName
+            )
+            
             Glide.with(itemView.context)
-                .load(wallpaper.imageUrl)
+                .load(drawableResId)
                 .apply(
                     RequestOptions()
                         .placeholder(R.drawable.ic_person_placeholder) // Placeholder while loading
@@ -70,11 +82,12 @@ class WallpaperAdapter(
                 .into(ivWallpaper)
             
             // Show selection state
-            val isSelected = selectedWallpaper?.id == wallpaper.id
+            val isSelected = selectedWallpaper?.drawableName == wallpaper.drawableName
             overlaySelected.visibility = if (isSelected) View.VISIBLE else View.GONE
             ivCheckmark.visibility = if (isSelected) View.VISIBLE else View.GONE
             
             itemView.setOnClickListener {
+                soundManager?.playKeyClickSound()
                 onWallpaperClick(wallpaper)
             }
         }
@@ -82,7 +95,7 @@ class WallpaperAdapter(
 
     class WallpaperDiffCallback : DiffUtil.ItemCallback<WallpaperItem>() {
         override fun areItemsTheSame(oldItem: WallpaperItem, newItem: WallpaperItem): Boolean {
-            return oldItem.id == newItem.id
+            return oldItem.drawableName == newItem.drawableName
         }
 
         override fun areContentsTheSame(oldItem: WallpaperItem, newItem: WallpaperItem): Boolean {

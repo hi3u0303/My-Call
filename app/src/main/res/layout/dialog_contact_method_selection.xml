@@ -29,7 +29,7 @@
                 android:layout_height="40dp"
                 android:src="@drawable/ic_keypad_fragment"
                 android:layout_marginEnd="16dp"
-                app:tint="@color/color_primary" />
+                app:tint="@color/black" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -88,7 +88,7 @@
                 android:layout_height="40dp"
                 android:src="@drawable/ic_person"
                 android:layout_marginEnd="16dp"
-                app:tint="@color/color_primary" />
+                app:tint="@color/black" />
 
             <LinearLayout
                 android:layout_width="0dp"
