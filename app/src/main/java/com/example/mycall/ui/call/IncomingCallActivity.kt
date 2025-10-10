@@ -116,7 +116,12 @@ class IncomingCallActivity : AppCompatActivity() {
         showIncomingCallUI()
         
         // Khởi động CallBackgroundService để hiển thị thông báo cuộc gọi đến
-        startCallBackgroundService()
+        // CHỈ khởi động cho real call, KHÔNG khởi động cho fake call
+        if (!isFakeCall) {
+            startCallBackgroundService()
+        } else {
+            Log.d(TAG, "Fake call - CallBackgroundService NOT started")
+        }
     }
     
     private fun initViews() {
@@ -245,7 +250,15 @@ class IncomingCallActivity : AppCompatActivity() {
             if (isFakeCall) {
                 // Fake call - kết thúc fake call
                 fakeCallManager.endFakeCall()
-                Log.d(TAG, "Fake call declined")
+                
+                // Dừng CallBackgroundService nếu đang chạy
+                try {
+                    val serviceIntent = Intent(this, com.example.mycall.service.CallBackgroundService::class.java)
+                    stopService(serviceIntent)
+                    Log.d(TAG, "Fake call declined - CallBackgroundService stopped")
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error stopping CallBackgroundService", e)
+                }
             } else {
                 callManager.rejectCall()
                 Log.d(TAG, "Decline button pressed")
@@ -399,10 +412,28 @@ class IncomingCallActivity : AppCompatActivity() {
             }
         }
         
-        // KHÔNG ẩn notification khi activity bị destroy do người dùng thoát
-        // Chỉ ẩn notification khi cuộc gọi thực sự kết thúc (trạng thái DISCONNECTED)
-        // Điều này được xử lý trong observeCallState() method
-        Log.d(TAG, "IncomingCallActivity destroyed - Notifications remain visible if call is ongoing")
+        // Nếu là fake call, đảm bảo notification được dismiss
+        if (isFakeCall) {
+            // Kết thúc fake call và dismiss notification
+            fakeCallManager.endFakeCall()
+            
+            // Dừng CallBackgroundService nếu đang chạy (edge case)
+            try {
+                val serviceIntent = Intent(this, com.example.mycall.service.CallBackgroundService::class.java)
+                stopService(serviceIntent)
+                Log.d(TAG, "IncomingCallActivity destroyed - Fake call ended, CallBackgroundService stopped")
+            } catch (e: Exception) {
+                Log.e(TAG, "Error stopping CallBackgroundService for fake call", e)
+            }
+            
+            Log.d(TAG, "IncomingCallActivity destroyed - Fake call notifications dismissed")
+        } else {
+            // KHÔNG ẩn notification khi activity bị destroy do người dùng thoát
+            // Chỉ ẩn notification khi cuộc gọi thực sự kết thúc (trạng thái DISCONNECTED)
+            // Điều này được xử lý trong observeCallState() method
+            Log.d(TAG, "IncomingCallActivity destroyed - Notifications remain visible if call is ongoing")
+        }
+        
         super.onDestroy()
     }
     
@@ -414,6 +445,15 @@ class IncomingCallActivity : AppCompatActivity() {
             callManager.rejectCall()
         } else {
             fakeCallManager.endFakeCall()
+            
+            // Dừng CallBackgroundService nếu đang chạy
+            try {
+                val serviceIntent = Intent(this, com.example.mycall.service.CallBackgroundService::class.java)
+                stopService(serviceIntent)
+                Log.d(TAG, "Fake call rejected via back button - CallBackgroundService stopped")
+            } catch (e: Exception) {
+                Log.e(TAG, "Error stopping CallBackgroundService", e)
+            }
         }
         
         super.onBackPressed() // Call super để tránh lint warning

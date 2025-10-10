@@ -147,12 +147,18 @@ class ContactSearchResultsActivity : AppCompatActivity() {
             return
         }
         
-        // Luôn hiển thị dialog chọn SIM
+        // Kiểm tra số lượng SIM
         val availableSIMs = simHelper.getAvailableSIMCards()
-        val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
-            performCall(phoneNumber, selectedSIM)
+        if (availableSIMs.size == 1) {
+            // Chỉ có 1 SIM - tự động sử dụng luôn
+            performCall(phoneNumber, availableSIMs[0])
+        } else {
+            // Nhiều SIM - hiển thị dialog chọn
+            val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
+                performCall(phoneNumber, selectedSIM)
+            }
+            dialog.show(supportFragmentManager, "sim_selection_search")
         }
-        dialog.show(supportFragmentManager, "sim_selection_search")
     }
     
     /**

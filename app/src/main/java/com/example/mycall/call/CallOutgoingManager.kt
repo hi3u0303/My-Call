@@ -50,15 +50,29 @@ class CallOutgoingManager(private val context: Context) {
                 return false
             }
             
-            // Kiểm tra số bị chặn TRƯỚC KHI thực hiện cuộc gọi
-            if (isNumberBlocked(phoneNumber)) {
+            // Kiểm tra xem có phải USSD code không (ví dụ: *101#, *100#)
+            val isUssdCode = isUssdCode(phoneNumber)
+            
+            // Chỉ kiểm tra số bị chặn nếu KHÔNG phải USSD code
+            // USSD code (gọi nhà mạng) luôn được phép
+            if (!isUssdCode && isNumberBlocked(phoneNumber)) {
                 Log.w(TAG, "Cannot make call to blocked number: $phoneNumber")
                 showBlockedCallNotification(phoneNumber, callerDisplayName)
                 return false
             }
             
-            // Chuẩn bị URI
-            val uri = Uri.parse("tel:$phoneNumber")
+            // Chuẩn bị URI - encode USSD code nếu cần
+            val encodedNumber = if (isUssdCode) {
+                encodeUssdCode(phoneNumber)
+            } else {
+                phoneNumber
+            }
+            
+            Log.d(TAG, "Original number: $phoneNumber")
+            Log.d(TAG, "Encoded number: $encodedNumber")
+            Log.d(TAG, "Is USSD code: $isUssdCode")
+            
+            val uri = Uri.parse("tel:$encodedNumber")
             
             // Chuẩn bị Bundle với thông tin SIM
             val extras = Bundle().apply {
@@ -83,8 +97,8 @@ class CallOutgoingManager(private val context: Context) {
             // Thực hiện cuộc gọi
             telecomManager.placeCall(uri, extras)
             
-            // Lưu SIM đã sử dụng
-            if (simAccount != null) {
+            // Lưu SIM đã sử dụng (chỉ cho số điện thoại thông thường, không lưu cho USSD)
+            if (!isUssdCode && simAccount != null) {
                 simHelper.saveCustomSIM(phoneNumber, simAccount)
             }
             
@@ -378,6 +392,81 @@ class CallOutgoingManager(private val context: Context) {
         
         Log.d(TAG, "Blocked call: $phoneNumber with SIM: $simName - $message")
     }
+    
+    /**
+     * Kiểm tra xem số điện thoại có phải USSD code không
+     * USSD code thường bắt đầu bằng * và kết thúc bằng #
+     * Ví dụ: *101# (kiểm tra số dư), *100# (đăng ký gói cước), *102# (kiểm tra sim), v.v.
+     */
+    private fun isUssdCode(phoneNumber: String): Boolean {
+        val trimmed = phoneNumber.trim()
+        
+        // USSD code thường có format: *<số>#
+        // Ví dụ: *101#, *100#, *102#, *110*<số>#
+        val ussdPattern = Regex("^\\*[0-9*#]+#$")
+        
+        val isUssd = ussdPattern.matches(trimmed)
+        
+        if (isUssd) {
+            Log.d(TAG, "Detected USSD code: $phoneNumber")
+        }
+        
+        return isUssd
+    }
+    
+    /**
+     * Encode USSD code để hỗ trợ Android 8+ (Oreo trở đi)
+     * Android 8+ hạn chế gọi USSD trực tiếp vì lý do bảo mật
+     * Cần encode ký tự đặc biệt:
+     * - * -> %2A
+     * - # -> %23
+     */
+    private fun encodeUssdCode(ussdCode: String): String {
+        // Encode ký tự đặc biệt trong USSD code
+        val encoded = ussdCode
+            .replace("*", "%2A")  // Encode *
+            .replace("#", "%23")  // Encode #
+        
+        Log.d(TAG, "Encoded USSD code: $ussdCode -> $encoded")
+        return encoded
+    }
+    
+    /**
+     * Lấy danh sách USSD code phổ biến của các nhà mạng Việt Nam
+     * Đây là các mã thường dùng để kiểm tra số dư, đăng ký gói cước, v.v.
+     */
+    fun getCommonUssdCodes(): List<UssdCodeInfo> {
+        return listOf(
+            // Viettel
+            UssdCodeInfo("*101#", "Kiểm tra số dư tài khoản chính", "Viettel"),
+            UssdCodeInfo("*102#", "Kiểm tra thông tin thuê bao", "Viettel"),
+            UssdCodeInfo("*100#", "Quản lý dịch vụ 3G/4G", "Viettel"),
+            UssdCodeInfo("*098#", "Nạp thẻ cào", "Viettel"),
+            
+            // Vinaphone
+            UssdCodeInfo("*101#", "Kiểm tra số dư", "Vinaphone"),
+            UssdCodeInfo("*100#", "Quản lý dịch vụ", "Vinaphone"),
+            UssdCodeInfo("*102#", "Kiểm tra thông tin thuê bao", "Vinaphone"),
+            
+            // Mobifone
+            UssdCodeInfo("*101#", "Kiểm tra số dư", "Mobifone"),
+            UssdCodeInfo("*100#", "Quản lý dịch vụ", "Mobifone"),
+            UssdCodeInfo("*999#", "Tra cứu thông tin", "Mobifone"),
+            
+            // Vietnamobile
+            UssdCodeInfo("*101#", "Kiểm tra số dư", "Vietnamobile"),
+            UssdCodeInfo("*100#", "Quản lý dịch vụ", "Vietnamobile")
+        )
+    }
+    
+    /**
+     * Data class chứa thông tin USSD code
+     */
+    data class UssdCodeInfo(
+        val code: String,
+        val description: String,
+        val carrier: String
+    )
     
     companion object {
         private const val TAG = "CallOutgoingManager"

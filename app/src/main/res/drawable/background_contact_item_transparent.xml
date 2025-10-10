@@ -3,7 +3,7 @@
     android:shape="rectangle">
 
     <!-- Bo góc -->
-    <corners android:radius="24dp" />
+    <corners android:radius="50dp" />
 
     <!-- Nền trong suốt -->
     <solid android:color="@android:color/transparent" />

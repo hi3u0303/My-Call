@@ -251,10 +251,19 @@ class FakeCallManager(context: Context) {
      * Kết thúc cuộc gọi giả định
      */
     fun endFakeCall() {
+        // Hủy countdown timer nếu đang chạy
+        countDownTimer?.cancel()
+        countDownTimer = null
+        
+        // Xóa tất cả notification của fake call
+        cancelNotification()
+        // Xóa notification lỗi (nếu có)
+        notificationManager.cancel(NOTIFICATION_ID + 1)
+        
         isFakeCallActive = false
         selectedContact = null
         countdownSeconds = 0
-        Log.d(TAG, "Fake call ended")
+        Log.d(TAG, "Fake call ended - All notifications dismissed")
     }
     
     /**

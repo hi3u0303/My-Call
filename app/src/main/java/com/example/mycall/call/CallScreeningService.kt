@@ -53,6 +53,13 @@ class CallScreeningService : CallScreeningService() {
             return
         }
         
+        // Kiểm tra USSD code (gọi nhà mạng) - luôn cho phép
+        if (numberInfo.isUssdCode) {
+            Log.d(TAG, "✅ USSD CODE - ALLOWING CALL: $phoneNumber")
+            allowCall(callDetails, phoneNumber, callerDisplayName)
+            return
+        }
+        
         // Kiểm tra số bị chặn - TỪ CHỐI TẤT CẢ
         if (numberInfo.isBlocked) {
             Log.w(TAG, "🚫 BLOCKED NUMBER - REJECTING CALL: $phoneNumber")

@@ -346,7 +346,15 @@ class CallActivity : AppCompatActivity() {
             if (isFakeCall) {
                 // Kết thúc fake call
                 fakeCallManager.endFakeCall()
-                Log.d(TAG, "Fake call ended")
+                
+                // Dừng CallBackgroundService nếu đang chạy
+                try {
+                    val serviceIntent = Intent(this, CallBackgroundService::class.java)
+                    stopService(serviceIntent)
+                    Log.d(TAG, "Fake call ended - CallBackgroundService stopped")
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error stopping CallBackgroundService", e)
+                }
             } else {
                 callManager.endCall()
                 // KHÔNG ẩn notification ngay lập tức
@@ -713,21 +721,54 @@ class CallActivity : AppCompatActivity() {
             }
         }
         
-        // KHÔNG ẩn notification khi activity bị destroy do người dùng thoát
-        // Chỉ ẩn notification khi cuộc gọi thực sự kết thúc (trạng thái DISCONNECTED)
-        // Điều này được xử lý trong observeCallState() method
-        // CallBackgroundService sẽ tiếp tục chạy và hiển thị thông báo
-        Log.d(TAG, "CallActivity destroyed - CallBackgroundService continues running with notification")
+        // Nếu là fake call, đảm bảo notification được dismiss
+        if (isFakeCall) {
+            // Kết thúc fake call và dismiss notification
+            fakeCallManager.endFakeCall()
+            
+            // Dừng CallBackgroundService nếu đang chạy (edge case)
+            try {
+                val serviceIntent = Intent(this, CallBackgroundService::class.java)
+                stopService(serviceIntent)
+                Log.d(TAG, "CallActivity destroyed - Fake call ended, CallBackgroundService stopped")
+            } catch (e: Exception) {
+                Log.e(TAG, "Error stopping CallBackgroundService for fake call", e)
+            }
+            
+            Log.d(TAG, "CallActivity destroyed - Fake call notifications dismissed")
+        } else {
+            // KHÔNG ẩn notification khi activity bị destroy do người dùng thoát
+            // Chỉ ẩn notification khi cuộc gọi thực sự kết thúc (trạng thái DISCONNECTED)
+            // Điều này được xử lý trong observeCallState() method
+            // CallBackgroundService sẽ tiếp tục chạy và hiển thị thông báo
+            Log.d(TAG, "CallActivity destroyed - CallBackgroundService continues running with notification")
+        }
+        
         super.onDestroy()
     }
     
     override fun onBackPressed() {
-        // Khi người dùng nhấn nút back, không kết thúc cuộc gọi
-        // Chỉ ẩn activity và quay lại fragment trước đó, cuộc gọi vẫn tiếp tục với notification
-        Log.d(TAG, "Back button pressed - Activity will be hidden, call continues with notification")
-        
-        // Cuộc gọi vẫn tiếp tục với notification
-        // CallBackgroundService sẽ duy trì cuộc gọi
+        if (isFakeCall) {
+            // Fake call - kết thúc fake call khi nhấn back
+            Log.d(TAG, "Back button pressed during fake call - ending fake call")
+            fakeCallManager.endFakeCall()
+            
+            // Dừng CallBackgroundService nếu đang chạy
+            try {
+                val serviceIntent = Intent(this, CallBackgroundService::class.java)
+                stopService(serviceIntent)
+                Log.d(TAG, "Fake call ended via back button - CallBackgroundService stopped")
+            } catch (e: Exception) {
+                Log.e(TAG, "Error stopping CallBackgroundService", e)
+            }
+        } else {
+            // Real call - không kết thúc cuộc gọi
+            // Chỉ ẩn activity và quay lại fragment trước đó, cuộc gọi vẫn tiếp tục với notification
+            Log.d(TAG, "Back button pressed - Activity will be hidden, call continues with notification")
+            
+            // Cuộc gọi vẫn tiếp tục với notification
+            // CallBackgroundService sẽ duy trì cuộc gọi
+        }
         
         super.onBackPressed() // Call super để xử lý back navigation và tránh lint warning
     }

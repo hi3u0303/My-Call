@@ -45,11 +45,18 @@ class CallScreeningHelper(private val context: Context) {
     /**
      * Kiểm tra số có bị chặn không (tất cả phương pháp)
      * TỪ CHỐI TẤT CẢ cuộc gọi trong danh sách block callers
+     * USSD codes (gọi nhà mạng) luôn được phép
      */
     fun isBlockedNumber(phoneNumber: String): Boolean {
         val normalizedNumber = normalizePhoneNumber(phoneNumber)
         
         Log.d(TAG, "🔍 CHECKING IF NUMBER IS BLOCKED: $phoneNumber")
+        
+        // USSD codes (gọi nhà mạng) luôn được phép - KHÔNG bao giờ chặn
+        if (isUssdCode(phoneNumber)) {
+            Log.d(TAG, "✅ USSD code detected - ALWAYS ALLOW: $phoneNumber")
+            return false
+        }
         
         // Kiểm tra tất cả phương pháp chặn
         val isAppBlocked = isBlockedInApp(phoneNumber)
@@ -231,6 +238,27 @@ class CallScreeningHelper(private val context: Context) {
     }
     
     /**
+     * Kiểm tra xem số điện thoại có phải USSD code không
+     * USSD code thường bắt đầu bằng * và kết thúc bằng #
+     * Ví dụ: *101# (kiểm tra số dư), *100# (đăng ký gói cước), *102# (kiểm tra sim), v.v.
+     */
+    fun isUssdCode(phoneNumber: String): Boolean {
+        val trimmed = phoneNumber.trim()
+        
+        // USSD code thường có format: *<số>#
+        // Ví dụ: *101#, *100#, *102#, *110*<số>#
+        val ussdPattern = Regex("^\\*[0-9*#]+#$")
+        
+        val isUssd = ussdPattern.matches(trimmed)
+        
+        if (isUssd) {
+            Log.d(TAG, "Detected USSD code: $phoneNumber")
+        }
+        
+        return isUssd
+    }
+    
+    /**
      * Lấy thông tin chi tiết về số điện thoại
      */
     fun getNumberInfo(phoneNumber: String): NumberInfo {
@@ -242,7 +270,8 @@ class CallScreeningHelper(private val context: Context) {
             isBlocked = isBlockedNumber(phoneNumber),
             isSpam = isSpamNumber(phoneNumber),
             isEmergency = isEmergencyNumber(phoneNumber),
-            isInternational = isInternationalNumber(phoneNumber)
+            isInternational = isInternationalNumber(phoneNumber),
+            isUssdCode = isUssdCode(phoneNumber)
         )
     }
     
@@ -475,6 +504,7 @@ class CallScreeningHelper(private val context: Context) {
             isSpam = isSpamNumber(phoneNumber),
             isEmergency = isEmergencyNumber(phoneNumber),
             isInternational = isInternationalNumber(phoneNumber),
+            isUssdCode = isUssdCode(phoneNumber),
             simAccount = simAccount,
             blockingMethod = getBlockingMethod()
         )
@@ -489,7 +519,8 @@ class CallScreeningHelper(private val context: Context) {
         val isBlocked: Boolean,
         val isSpam: Boolean,
         val isEmergency: Boolean,
-        val isInternational: Boolean
+        val isInternational: Boolean,
+        val isUssdCode: Boolean
     )
     
     /**
@@ -512,6 +543,7 @@ class CallScreeningHelper(private val context: Context) {
         val isSpam: Boolean,
         val isEmergency: Boolean,
         val isInternational: Boolean,
+        val isUssdCode: Boolean,
         val simAccount: SIMAccount?,
         val blockingMethod: String
     )

@@ -6,6 +6,9 @@ import android.util.TypedValue
 import android.widget.ImageView
 import com.example.mycall.data.contact.Contact
 import android.util.Log
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.bumptech.glide.request.RequestOptions
 
 /**
  * Helper class để tạo và hiển thị avatar cho contacts
@@ -169,20 +172,18 @@ class AvatarHelper(private val context: Context) {
      */
     private fun loadContactPhoto(imageView: ImageView, photoUri: String) {
         try {
-            // Sử dụng Glide hoặc thư viện khác để load ảnh
-            // Ở đây tôi sẽ sử dụng cách đơn giản
-            val inputStream = context.contentResolver.openInputStream(android.net.Uri.parse(photoUri))
-            inputStream?.use { stream ->
-                val bitmap = BitmapFactory.decodeStream(stream)
-                if (bitmap != null) {
-                    imageView.setImageBitmap(bitmap)
-                    Log.d(TAG, "Loaded contact photo from URI: $photoUri")
-                } else {
-                    // Nếu không load được ảnh, fallback về avatar mặc định
-                    imageView.setImageResource(com.example.mycall.R.drawable.ic_person)
-                    Log.w(TAG, "Failed to load contact photo, using default avatar")
-                }
-            }
+            // Sử dụng Glide để load ảnh với xử lý tự động scale và crop
+            Glide.with(context)
+                .load(android.net.Uri.parse(photoUri))
+                .apply(
+                    RequestOptions()
+                        .centerCrop() // Tự động scale và crop ảnh để vừa với ImageView
+                        .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
+                        .error(com.example.mycall.R.drawable.ic_person) // Fallback nếu lỗi
+                        .placeholder(com.example.mycall.R.drawable.ic_person) // Placeholder khi đang load
+                )
+                .into(imageView)
+            Log.d(TAG, "Loading contact photo from URI: $photoUri")
         } catch (e: Exception) {
             Log.e(TAG, "Error loading contact photo: ${e.message}")
             // Fallback về avatar mặc định

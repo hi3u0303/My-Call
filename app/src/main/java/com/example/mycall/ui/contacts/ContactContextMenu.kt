@@ -338,15 +338,21 @@ class ContactContextMenu(
                 return
             }
             
-            // Luôn hiển thị dialog chọn SIM
+            // Kiểm tra số lượng SIM
             val availableSIMs = simHelper.getAvailableSIMCards()
-            val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
-                performCall(selectedSIM)
-            }
-            
-            // Cần context là Activity để show dialog
-            if (context is androidx.fragment.app.FragmentActivity) {
-                dialog.show((context as androidx.fragment.app.FragmentActivity).supportFragmentManager, "sim_selection_context_menu")
+            if (availableSIMs.size == 1) {
+                // Chỉ có 1 SIM - tự động sử dụng luôn
+                performCall(availableSIMs[0])
+            } else {
+                // Nhiều SIM - hiển thị dialog chọn
+                val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
+                    performCall(selectedSIM)
+                }
+                
+                // Cần context là Activity để show dialog
+                if (context is androidx.fragment.app.FragmentActivity) {
+                    dialog.show((context as androidx.fragment.app.FragmentActivity).supportFragmentManager, "sim_selection_context_menu")
+                }
             }
         } else {
             requestCallPermission()

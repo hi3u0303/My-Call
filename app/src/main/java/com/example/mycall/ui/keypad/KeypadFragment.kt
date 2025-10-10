@@ -175,11 +175,17 @@ class KeypadFragment : Fragment() {
             return
         }
         
-        // Hiển thị dialog chọn SIM cho cuộc gọi từ intent
-        val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
-            performCallFromIntent(phoneNumber, selectedSIM)
+        // Kiểm tra số lượng SIM
+        if (availableSIMs.size == 1) {
+            // Chỉ có 1 SIM - tự động sử dụng luôn
+            performCallFromIntent(phoneNumber, availableSIMs[0])
+        } else {
+            // Nhiều SIM - hiển thị dialog chọn
+            val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
+                performCallFromIntent(phoneNumber, selectedSIM)
+            }
+            dialog.show(parentFragmentManager, "sim_selection_intent")
         }
-        dialog.show(parentFragmentManager, "sim_selection_intent")
     }
     
     /**
@@ -365,6 +371,14 @@ class KeypadFragment : Fragment() {
     }
     
     private fun showSIMSelectionDialog() {
+        // Kiểm tra số lượng SIM
+        if (availableSIMs.size == 1) {
+            // Chỉ có 1 SIM - tự động sử dụng luôn
+            makeCall(phoneNumber, availableSIMs[0])
+            return
+        }
+        
+        // Nhiều SIM - hiển thị dialog chọn
         val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
             makeCall(phoneNumber, selectedSIM)
         }

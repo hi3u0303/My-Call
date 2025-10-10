@@ -41,11 +41,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:src="@drawable/ic_person_default"
-                    android:tint="@color/white"
                     android:scaleType="centerCrop"
-                    android:padding="8dp"
-                    android:background="@color/color_primary"
-                    tools:ignore="UseAppTint" />
+                    android:background="@color/black"
+                    tools:ignore="ContentDescription" />
 
             </androidx.cardview.widget.CardView>
 
@@ -123,7 +121,7 @@
                 android:layout_height="wrap_content"
                 android:text="Confirm"
                 android:textSize="16sp"
-                android:backgroundTint="@color/color_primary"
+                android:backgroundTint="@color/black"
                 style="@style/Widget.Material3.Button" />
 
         </LinearLayout>
