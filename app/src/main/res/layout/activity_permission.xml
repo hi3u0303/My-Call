@@ -26,7 +26,7 @@
         android:layout_marginTop="32dp"
         android:layout_marginEnd="32dp"
         android:gravity="center"
-        android:text="Đặt làm ứng dụng gọi điện mặc định"
+        android:text="Set as default calling app"
         android:textColor="@color/black"
         android:textSize="24sp"
         android:textStyle="bold"
@@ -42,7 +42,7 @@
         android:layout_marginTop="16dp"
         android:layout_marginEnd="32dp"
         android:gravity="center"
-        android:text="Để ứng dụng có thể xử lý các cuộc gọi đến và đi một cách tự động, vui lòng đặt làm ứng dụng gọi điện mặc định."
+        android:text="Phone can only start &amp; receive calls if it’s your default phone app"
         android:textColor="@color/gray_600"
         android:textSize="16sp"
         app:layout_constraintEnd_toEndOf="parent"
@@ -73,13 +73,13 @@
                 android:layout_height="24dp"
                 android:layout_marginEnd="16dp"
                 android:src="@drawable/ic_btn_call"
-                app:tint="@color/green_500" />
+                app:tint="@color/black" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Tự động xử lý các cuộc gọi từ ứng dụng khác"
+                android:text="Automatically handle calls from other apps"
                 android:textColor="@color/black"
                 android:textSize="16sp" />
         </LinearLayout>
@@ -96,13 +96,13 @@
                 android:layout_height="24dp"
                 android:layout_marginEnd="16dp"
                 android:src="@drawable/ic_contacts"
-                app:tint="@color/green_500" />
+                app:tint="@color/black" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Tích hợp với danh bạ hệ thống"
+                android:text="Integration with system directory"
                 android:textColor="@color/black"
                 android:textSize="16sp" />
         </LinearLayout>
@@ -119,13 +119,13 @@
                 android:layout_height="24dp"
                 android:layout_marginEnd="16dp"
                 android:src="@drawable/ic_call_log"
-                app:tint="@color/green_500" />
+                app:tint="@color/black" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Quản lý lịch sử cuộc gọi tập trung"
+                android:text="Centralized call history management"
                 android:textColor="@color/black"
                 android:textSize="16sp" />
         </LinearLayout>
@@ -139,7 +139,7 @@
         android:layout_marginTop="32dp"
         android:layout_marginEnd="32dp"
         android:gravity="center"
-        android:text="Bước tiếp theo"
+        android:text="Next step"
         android:textColor="@color/black"
         android:textSize="18sp"
         android:textStyle="bold"
@@ -155,7 +155,7 @@
         android:layout_marginTop="8dp"
         android:layout_marginEnd="32dp"
         android:gravity="center"
-        android:text="Nhấn nút bên dưới để đặt ứng dụng làm dialer mặc định"
+        android:text="Click the button below to set the app as your default dialer"
         android:textColor="@color/gray_600"
         android:textSize="14sp"
         app:layout_constraintEnd_toEndOf="parent"
@@ -166,37 +166,18 @@
         android:id="@+id/btn_set_default_dialer"
         android:layout_width="0dp"
         android:layout_height="56dp"
-        android:layout_marginStart="32dp"
+        android:layout_marginStart="16dp"
         android:layout_marginTop="24dp"
-        android:layout_marginEnd="32dp"
-        android:background="@drawable/button_primary"
-        android:text="Đặt làm ứng dụng mặc định"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="32dp"
+        android:background="@drawable/button_permission"
+        android:text="Set as default app"
         android:textColor="@color/white"
         android:textSize="16sp"
         android:textStyle="bold"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/tv_default_dialer_description" />
-
-    <TextView
-        android:id="@+id/tv_skip_option"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="32dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="32dp"
-        android:layout_marginBottom="32dp"
-        android:gravity="center"
-        android:text="Bỏ qua bước này"
-        android:textColor="@color/gray_600"
-        android:textSize="14sp"
-        android:clickable="true"
-        android:focusable="true"
-        android:background="?android:attr/selectableItemBackground"
-        android:padding="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/btn_set_default_dialer" />
+        app:layout_constraintTop_toBottomOf="@+id/tv_default_dialer_description" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

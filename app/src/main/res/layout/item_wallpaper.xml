@@ -29,12 +29,14 @@
 
         <ImageView
             android:id="@+id/iv_checkmark"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_gravity="center"
+            android:padding="12dp"
             android:src="@drawable/ic_check"
             android:background="@drawable/checkmark_background"
-            android:visibility="gone" />
+            android:visibility="gone"
+            android:elevation="4dp" />
 
     </androidx.cardview.widget.CardView>
 

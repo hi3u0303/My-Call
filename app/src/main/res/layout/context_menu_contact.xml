@@ -15,6 +15,7 @@
         android:src="@drawable/ic_person"
         android:background="@drawable/avatar_circle"
         android:scaleType="centerCrop"
+        android:clipToOutline="true"
         android:contentDescription="Contact Avatar" />
 
     <LinearLayout

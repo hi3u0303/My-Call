@@ -107,12 +107,6 @@ class PermissionActivity : AppCompatActivity() {
         binding.btnSetDefaultDialer.setOnClickListener {
             setAsDefaultDialer()
         }
-
-        binding.tvSkipOption.setOnClickListener {
-            // Lưu trạng thái đã hoàn thành và chuyển đến MainActivity
-            savePermissionCompleted()
-            navigateToMain()
-        }
     }
 
     private fun checkPermissionsAndDefaultDialer() {

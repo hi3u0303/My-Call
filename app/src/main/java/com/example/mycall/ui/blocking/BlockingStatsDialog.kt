@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import com.example.mycall.call.CallScreeningHelper
+import com.example.mycall.utils.SoundManager
 
 /**
  * Dialog hiển thị thống kê chặn cuộc gọi
@@ -14,6 +15,7 @@ class BlockingStatsDialog(
 ) : DialogFragment() {
     
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val soundManager = SoundManager.getInstance(requireContext())
         val message = buildString {
             appendLine("📊 Thống kê chặn cuộc gọi")
             appendLine()
@@ -32,7 +34,9 @@ class BlockingStatsDialog(
         return AlertDialog.Builder(requireContext())
             .setTitle("Thống kê chặn cuộc gọi")
             .setMessage(message)
-            .setPositiveButton("Đóng", null)
+            .setPositiveButton("Đóng") { _, _ ->
+                soundManager.playKeyClickSound()
+            }
             .create()
     }
     

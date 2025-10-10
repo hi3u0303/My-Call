@@ -33,7 +33,8 @@ import com.example.mycall.utils.AvatarHelper
 class ContactContextMenu(
     private val context: Context,
     private val contact: Contact,
-    private val onContactDeleted: () -> Unit
+    private val onContactDeleted: () -> Unit,
+    private val onDismiss: (() -> Unit)? = null
 ){
     
     private lateinit var headerPopupWindow: PopupWindow
@@ -240,7 +241,16 @@ class ContactContextMenu(
         } finally {
             removeBlurEffect()
             isDismissingAll = false
+            // Gọi callback khi context menu bị đóng
+            onDismiss?.invoke()
         }
+    }
+    
+    /**
+     * Public method để dismiss context menu từ bên ngoài
+     */
+    fun dismiss() {
+        dismissAll()
     }
 
     private fun showOverlay(anchorView: View) {

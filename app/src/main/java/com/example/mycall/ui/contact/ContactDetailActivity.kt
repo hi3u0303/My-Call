@@ -436,30 +436,73 @@ class ContactDetailActivity : AppCompatActivity() {
     
     private fun openContactEditor() {
         try {
-            // Tạo Intent để mở trang chỉnh sửa contact
-            val editIntent = Intent(Intent.ACTION_EDIT).apply {
-                data = Uri.withAppendedPath(
-                    android.provider.ContactsContract.Contacts.CONTENT_URI,
-                    contact.id.toString()
-                )
+            // Tìm contact thông qua số điện thoại
+            val normalizedPhone = contact.phoneNumber.replace(Regex("[\\s-()]"), "")
+            val lookupUri = ContactsContract.PhoneLookup.CONTENT_FILTER_URI
+            val phoneUri = Uri.withAppendedPath(lookupUri, Uri.encode(normalizedPhone))
+            
+            var contactLookupUri: Uri? = null
+            
+            // Query để lấy lookup URI
+            contentResolver.query(
+                phoneUri,
+                arrayOf(
+                    ContactsContract.PhoneLookup._ID,
+                    ContactsContract.PhoneLookup.LOOKUP_KEY
+                ),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val contactId = cursor.getLong(0)
+                    val lookupKey = cursor.getString(1)
+                    
+                    // Tạo lookup URI (URI này ổn định hơn contact ID)
+                    contactLookupUri = ContactsContract.Contacts.getLookupUri(contactId, lookupKey)
+                    
+                    Log.d("ContactDetailActivity", "Found contact - ID: $contactId, Lookup: $lookupKey")
+                }
             }
             
-            // Kiểm tra xem có app nào có thể xử lý intent này không
-            if (editIntent.resolveActivity(packageManager) != null) {
-                startActivity(editIntent)
-            } else {
-                // Fallback: mở app Contacts mặc định
-                val contactsIntent = Intent(Intent.ACTION_VIEW).apply {
-                    data = Uri.withAppendedPath(
-                        android.provider.ContactsContract.Contacts.CONTENT_URI,
-                        contact.id.toString()
-                    )
+            if (contactLookupUri != null) {
+                // Mở contact editor với lookup URI
+                val editIntent = Intent(Intent.ACTION_EDIT).apply {
+                    data = contactLookupUri
                 }
-                startActivity(contactsIntent)
+                
+                if (editIntent.resolveActivity(packageManager) != null) {
+                    startActivity(editIntent)
+                } else {
+                    Toast.makeText(this, "No app found to edit contact", Toast.LENGTH_SHORT).show()
+                }
+            } else {
+                // Không tìm thấy contact - có thể đây là contact từ SIM hoặc contact tạm
+                Log.w("ContactDetailActivity", "Contact not found in database for phone: ${contact.phoneNumber}")
+                
+                // Fallback: Mở app Contacts để người dùng tự tìm
+                val contactsIntent = Intent(Intent.ACTION_VIEW).apply {
+                    type = ContactsContract.Contacts.CONTENT_TYPE
+                }
+                
+                if (contactsIntent.resolveActivity(packageManager) != null) {
+                    startActivity(contactsIntent)
+                    Toast.makeText(
+                        this,
+                        "Contact not found in system. Opening Contacts app...",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    Toast.makeText(this, "Cannot open contact editor", Toast.LENGTH_SHORT).show()
+                }
             }
+            
+        } catch (e: SecurityException) {
+            Log.e("ContactDetailActivity", "Permission denied to access contacts", e)
+            Toast.makeText(this, "Permission denied to access contacts", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            // Nếu có lỗi, hiển thị thông báo
-            Toast.makeText(this, "Không thể mở trang chỉnh sửa liên hệ", Toast.LENGTH_SHORT).show()
+            Log.e("ContactDetailActivity", "Error opening contact editor", e)
+            Toast.makeText(this, "Cannot open contact editor: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
     
@@ -652,6 +695,7 @@ class ContactDetailActivity : AppCompatActivity() {
             putExtra("contact_note", contact.note)
             putExtra("contact_emergency", contact.isEmergency)
             putExtra("contact_blocked", contact.isBlocked)
+            putExtra("contact_photo_uri", contact.photoUri)
             putExtra("is_favorite", contact.isFavorite)
         }
         sendBroadcast(intent)

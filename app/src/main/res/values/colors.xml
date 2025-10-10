@@ -37,4 +37,9 @@
     <color name="onboarding_bg_1">#FF9F5F</color>
     <color name="onboarding_bg_2">#8B6F5F</color>
     <color name="onboarding_bg_3">#9BB8C4</color>
+    
+    <!-- Dialog colors -->
+    <color name="colorPrimary">#2196F3</color>
+    <color name="ripple_color">#1E88E5</color>
+    <color name="stroke_color">#E0E0E0</color>
 </resources>

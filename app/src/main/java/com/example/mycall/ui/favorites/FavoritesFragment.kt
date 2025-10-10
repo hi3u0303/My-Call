@@ -34,6 +34,7 @@ class FavoritesFragment : BaseFragment() {
     private lateinit var contactCache: ContactCache
     private lateinit var simHelper: SIMHelper
     private lateinit var simContactsHelper: SIMContactsHelper
+    private var currentContextMenu: ContactContextMenu? = null // Lưu context menu hiện tại
     
     private val favoritesChangeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -47,6 +48,7 @@ class FavoritesFragment : BaseFragment() {
                 val contactNote = intent.getStringExtra("contact_note")
                 val contactEmergency = intent.getBooleanExtra("contact_emergency", false)
                 val contactBlocked = intent.getBooleanExtra("contact_blocked", false)
+                val contactPhotoUri = intent.getStringExtra("contact_photo_uri")
                 val isFavorite = intent.getBooleanExtra("is_favorite", false)
                 
                 if (contactName != null && contactPhone != null) {
@@ -56,6 +58,7 @@ class FavoritesFragment : BaseFragment() {
                         phoneNumber = contactPhone,
                         simId = contactSimId,
                         simName = contactSimName,
+                        photoUri = contactPhotoUri,
                         email = contactEmail,
                         isFavorite = contactFavorite,
                         note = contactNote,
@@ -251,15 +254,30 @@ class FavoritesFragment : BaseFragment() {
     }
     
     private fun showContextMenu(contact: Contact, anchorView: android.view.View) {
+        // Dismiss context menu cũ (nếu có) trước khi hiển thị menu mới
+        currentContextMenu?.dismiss()
+        
+        // Tạo context menu mới
         val contextMenu = ContactContextMenu(
             context = requireContext(),
             contact = contact,
             onContactDeleted = {
-                // Làm mới danh sách yêu thích sau khi xóa
+                // XÓA contact khỏi favorites trước
+                favoritesViewModel.removeFromFavorites(contact)
+                
+                // Sau đó làm mới cache (nếu cần)
                 contactCache.refreshCache()
-                favoritesViewModel.loadFavorites()
+            },
+            onDismiss = {
+                // Xóa reference khi context menu bị đóng
+                currentContextMenu = null
             }
         )
+        
+        // Lưu reference để có thể dismiss sau này
+        currentContextMenu = contextMenu
+        
+        // Hiển thị context menu
         contextMenu.show(anchorView)
     }
 }

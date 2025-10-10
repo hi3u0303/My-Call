@@ -31,6 +31,7 @@ class AddNumberDialog(
             .setTitle("Thêm số bị chặn")
             .setView(binding.root)
             .setPositiveButton("Thêm") { _, _ ->
+                soundManager.playKeyClickSound()
                 val phoneNumber = binding.etPhoneNumber.text.toString().trim()
                 if (phoneNumber.isNotEmpty()) {
                     onNumberAdded(phoneNumber)
@@ -38,7 +39,9 @@ class AddNumberDialog(
                     Toast.makeText(requireContext(), "Vui lòng nhập số điện thoại", Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("Hủy", null)
+            .setNegativeButton("Hủy") { _, _ ->
+                soundManager.playKeyClickSound()
+            }
             .create()
     }
     
@@ -57,11 +60,13 @@ class AddNumberDialog(
         })
         
         binding.btnFromContacts.setOnClickListener {
+            soundManager.playKeyClickSound()
             // TODO: Mở danh sách contacts để chọn
             Toast.makeText(requireContext(), "Chức năng chọn từ danh bạ sẽ được thêm sau", Toast.LENGTH_SHORT).show()
         }
         
         binding.btnFromCallLog.setOnClickListener {
+            soundManager.playKeyClickSound()
             // TODO: Mở danh sách call log để chọn
             Toast.makeText(requireContext(), "Chức năng chọn từ lịch sử cuộc gọi sẽ được thêm sau", Toast.LENGTH_SHORT).show()
         }

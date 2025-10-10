@@ -53,6 +53,19 @@ class WallpaperAdapter(
             notifyItemChanged(currentIndex)
         }
     }
+    
+    fun clearSelection() {
+        val previousSelected = selectedWallpaper
+        selectedWallpaper = null
+        
+        // Notify change for previous selection to hide checkmark
+        previousSelected?.let {
+            val previousIndex = currentList.indexOf(it)
+            if (previousIndex != -1) {
+                notifyItemChanged(previousIndex)
+            }
+        }
+    }
 
     inner class WallpaperViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val ivWallpaper: ImageView = itemView.findViewById(R.id.iv_wallpaper)

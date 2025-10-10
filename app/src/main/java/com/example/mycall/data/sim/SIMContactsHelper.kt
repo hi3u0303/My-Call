@@ -6,6 +6,16 @@ import com.example.mycall.data.contact.Contact
 
 class SIMContactsHelper(private val context: Context) {
     
+    companion object {
+        /**
+         * Chuẩn hóa số điện thoại để so sánh
+         * Loại bỏ khoảng trắng, dấu gạch ngang, dấu ngoặc
+         */
+        fun normalizePhoneNumber(phoneNumber: String): String {
+            return phoneNumber.replace(Regex("[\\s\\-().]"), "")
+        }
+    }
+    
     /**
      * Lấy tất cả contacts từ SIM card
      */
@@ -19,7 +29,8 @@ class SIMContactsHelper(private val context: Context) {
                     ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
                     ContactsContract.CommonDataKinds.Phone.NUMBER,
                     ContactsContract.CommonDataKinds.Phone.TYPE,
-                    ContactsContract.CommonDataKinds.Phone.LABEL
+                    ContactsContract.CommonDataKinds.Phone.LABEL,
+                    ContactsContract.CommonDataKinds.Phone.PHOTO_URI
                 ),
                 null,
                 null,
@@ -32,6 +43,7 @@ class SIMContactsHelper(private val context: Context) {
                     val phoneNumber = c.getString(c.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER))
                     val phoneType = c.getInt(c.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.TYPE))
                     val phoneLabel = c.getString(c.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.LABEL))
+                    val photoUri = c.getString(c.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.PHOTO_URI))
                     
                     if (!displayName.isNullOrEmpty() && !phoneNumber.isNullOrEmpty()) {
                         val contact = Contact(
@@ -40,6 +52,7 @@ class SIMContactsHelper(private val context: Context) {
                             phoneNumber = phoneNumber,
                             simId = getSIMIdFromPhoneType(phoneType),
                             simName = getSIMNameFromPhoneType(phoneType, phoneLabel),
+                            photoUri = photoUri,
                             isFavorite = false, // Will be updated from favorites list
                             isEmergency = false,
                             isBlocked = false
@@ -71,24 +84,31 @@ class SIMContactsHelper(private val context: Context) {
      * Kiểm tra xem contact có phải là favorite không
      */
     fun isContactFavorite(phoneNumber: String): Boolean {
+        val normalized = normalizePhoneNumber(phoneNumber)
         val prefs = context.getSharedPreferences("favorites", Context.MODE_PRIVATE)
-        return prefs.getBoolean("favorite_$phoneNumber", false)
+        val result = prefs.getBoolean("favorite_$normalized", false)
+        android.util.Log.d("SIMContactsHelper", "Check favorite for $phoneNumber (normalized: $normalized): $result")
+        return result
     }
     
     /**
      * Đánh dấu contact là favorite
      */
     fun markContactAsFavorite(phoneNumber: String) {
+        val normalized = normalizePhoneNumber(phoneNumber)
         val prefs = context.getSharedPreferences("favorites", Context.MODE_PRIVATE)
-        prefs.edit().putBoolean("favorite_$phoneNumber", true).apply()
+        prefs.edit().putBoolean("favorite_$normalized", true).commit()
+        android.util.Log.d("SIMContactsHelper", "Marked favorite: $phoneNumber (normalized: $normalized)")
     }
     
     /**
      * Bỏ đánh dấu contact là favorite
      */
     fun unmarkContactAsFavorite(phoneNumber: String) {
+        val normalized = normalizePhoneNumber(phoneNumber)
         val prefs = context.getSharedPreferences("favorites", Context.MODE_PRIVATE)
-        prefs.edit().putBoolean("favorite_$phoneNumber", false).apply()
+        prefs.edit().putBoolean("favorite_$normalized", false).commit() // Use commit() for synchronous write
+        android.util.Log.d("SIMContactsHelper", "Unmarked favorite: $phoneNumber (normalized: $normalized)")
     }
     
     /**

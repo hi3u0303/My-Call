@@ -1,13 +1,10 @@
 package com.example.mycall.ui.search
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.View
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -26,8 +23,6 @@ import com.example.mycall.ui.contacts.SIMSelectionDialog
 
 class ContactSearchResultsActivity : AppCompatActivity() {
 
-    private lateinit var textSearchQuery: TextView
-    private lateinit var textResultsCount: TextView
     private lateinit var recyclerViewResults: RecyclerView
     private lateinit var layoutEmptyState: View
     
@@ -57,8 +52,6 @@ class ContactSearchResultsActivity : AppCompatActivity() {
     }
     
     private fun initViews() {
-        textSearchQuery = findViewById(R.id.text_search_query)
-        textResultsCount = findViewById(R.id.text_results_count)
         recyclerViewResults = findViewById(R.id.recycler_view_results)
         layoutEmptyState = findViewById(R.id.layout_empty_state)
         
@@ -101,8 +94,6 @@ class ContactSearchResultsActivity : AppCompatActivity() {
     }
     
     private fun performSearch() {
-        textSearchQuery.text = "Tìm kiếm: $searchQuery"
-        
         val rawResults = contactSearchHelper.searchContacts(searchQuery)
         
         // Áp dụng logic sắp xếp ưu tiên giống như KeypadFragment
@@ -116,8 +107,6 @@ class ContactSearchResultsActivity : AppCompatActivity() {
     }
     
     private fun showResults() {
-        textResultsCount.text = "Tìm thấy ${searchResults.size} kết quả"
-        textResultsCount.visibility = TextView.VISIBLE
         recyclerViewResults.visibility = RecyclerView.VISIBLE
         layoutEmptyState.visibility = View.GONE
         
@@ -125,7 +114,6 @@ class ContactSearchResultsActivity : AppCompatActivity() {
     }
     
     private fun showEmptyState() {
-        textResultsCount.visibility = TextView.GONE
         recyclerViewResults.visibility = RecyclerView.GONE
         layoutEmptyState.visibility = View.VISIBLE
     }

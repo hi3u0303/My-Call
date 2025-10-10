@@ -18,7 +18,8 @@ data class CallLogEntry(
     val date: Long,
     val duration: Long,
     val simId: Int,
-    val simName: String
+    val simName: String,
+    val photoUri: String? = null // URI của ảnh contact từ database
 ) : java.io.Serializable
 
 /**
@@ -87,8 +88,9 @@ class RecentsHelper(private val context: Context) {
             val durationIndex = it.getColumnIndex(CallLog.Calls.DURATION)
             val simIdIndex = it.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
             
-            // TỐI ƯU: Batch process để giảm số lần gọi getContactName
+            // TỐI ƯU: Batch process để giảm số lần gọi getContactName và getContactPhotoUri
             val contactLookupMap = mutableMapOf<String, String?>()
+            val photoLookupMap = mutableMapOf<String, String?>()
             
             while (it.moveToNext()) {
                 val id = it.getLong(idIndex)
@@ -113,6 +115,17 @@ class RecentsHelper(private val context: Context) {
                     }
                 }
                 
+                // TỐI ƯU: Chỉ lookup photo URI nếu có display name (contact tồn tại)
+                val photoUri = if (finalDisplayName != null) {
+                    photoLookupMap[phoneNumber] ?: run {
+                        val uri = getContactPhotoUri(phoneNumber)
+                        photoLookupMap[phoneNumber] = uri
+                        uri
+                    }
+                } else {
+                    null
+                }
+                
                 val callLog = CallLogEntry(
                     id = id,
                     phoneNumber = phoneNumber,
@@ -121,7 +134,8 @@ class RecentsHelper(private val context: Context) {
                     date = date,
                     duration = duration,
                     simId = simId,
-                    simName = simName
+                    simName = simName,
+                    photoUri = photoUri
                 )
                 
                 callLogs.add(callLog)
@@ -180,6 +194,10 @@ class RecentsHelper(private val context: Context) {
             val durationIndex = it.getColumnIndex(CallLog.Calls.DURATION)
             val simIdIndex = it.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
             
+            // Cache để tránh lookup nhiều lần
+            var cachedDisplayName: String? = null
+            var cachedPhotoUri: String? = null
+            
             while (it.moveToNext()) {
                 val id = it.getLong(idIndex)
                 val number = it.getString(numberIndex) ?: ""
@@ -192,8 +210,23 @@ class RecentsHelper(private val context: Context) {
                 // TỐI ƯU: Sử dụng cached SIM data
                 val simName = getSIMNameFromCache(simId)
                 
-                // TỐI ƯU: Chỉ lookup contact nếu thực sự cần thiết
-                val finalDisplayName = displayName ?: getContactName(number)
+                // TỐI ƯU: Chỉ lookup contact nếu thực sự cần thiết và cache kết quả
+                val finalDisplayName = displayName ?: cachedDisplayName ?: run {
+                    val contactName = getContactName(number)
+                    cachedDisplayName = contactName
+                    contactName
+                }
+                
+                // TỐI ƯU: Chỉ lookup photo URI nếu có display name và cache kết quả
+                val photoUri = if (finalDisplayName != null) {
+                    cachedPhotoUri ?: run {
+                        val uri = getContactPhotoUri(number)
+                        cachedPhotoUri = uri
+                        uri
+                    }
+                } else {
+                    null
+                }
                 
                 val callLog = CallLogEntry(
                     id = id,
@@ -203,7 +236,8 @@ class RecentsHelper(private val context: Context) {
                     date = date,
                     duration = duration,
                     simId = simId,
-                    simName = simName
+                    simName = simName,
+                    photoUri = photoUri
                 )
                 
                 callLogs.add(callLog)
@@ -338,6 +372,44 @@ class RecentsHelper(private val context: Context) {
                     it.getString(nameIndex)
                 } else null
             } else null
+        }
+    }
+    
+    /**
+     * Lấy photo URI của contact từ số điện thoại
+     */
+    private fun getContactPhotoUri(phoneNumber: String): String? {
+        if (phoneNumber.isBlank()) return null
+        
+        try {
+            // Chuẩn hóa số điện thoại
+            val normalizedPhone = phoneNumber.replace(Regex("[\\s-()]"), "")
+            
+            // Tìm PHOTO_URI từ phone number
+            val lookupUri = ContactsContract.PhoneLookup.CONTENT_FILTER_URI
+            val phoneUri = android.net.Uri.withAppendedPath(lookupUri, android.net.Uri.encode(normalizedPhone))
+            
+            val lookupProjection = arrayOf(
+                ContactsContract.PhoneLookup._ID,
+                ContactsContract.PhoneLookup.PHOTO_URI
+            )
+            
+            context.contentResolver.query(phoneUri, lookupProjection, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val photoUriString = cursor.getString(1)
+                    if (!photoUriString.isNullOrEmpty()) {
+                        Log.d(TAG, "Found photo URI: $photoUriString for $phoneNumber")
+                        return photoUriString
+                    }
+                }
+            }
+            
+            Log.d(TAG, "No photo URI found for phone number: $phoneNumber")
+            return null
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "Error getting contact photo URI", e)
+            return null
         }
     }
     

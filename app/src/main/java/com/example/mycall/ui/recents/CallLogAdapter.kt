@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.imageview.ShapeableImageView
 // No longer using SwipeRevealLayout
 import com.example.mycall.R
 import com.example.mycall.utils.AvatarHelper
@@ -31,7 +32,7 @@ class CallLogAdapter(
         val foregroundLayout: View = itemView.findViewById(R.id.foreground_layout)
         val btnDeleteSwipe: ImageView = itemView.findViewById(R.id.btn_delete_swipe)
         val iconDelete: ImageView = itemView.findViewById(R.id.icon_delete)
-        val avatar: ImageView = itemView.findViewById(R.id.avatar)
+        val avatar: ShapeableImageView = itemView.findViewById(R.id.avatar)
         val contactName: TextView = itemView.findViewById(R.id.contact_name)
         val phoneNumber: TextView = itemView.findViewById(R.id.phone_number)
         val location: TextView = itemView.findViewById(R.id.location)
@@ -73,7 +74,7 @@ class CallLogAdapter(
         
         // Logic hiển thị theo yêu cầu:
         // - Số lạ (không có trong danh bạ): chỉ hiển thị số điện thoại, avatar mặc định
-        // - Số có trong danh bạ: hiển thị tên liên hệ, ẩn số điện thoại, avatar chữ cái đầu
+        // - Số có trong danh bạ: hiển thị tên liên hệ, ẩn số điện thoại, avatar từ ảnh contact hoặc chữ cái đầu
         if (callLog.displayName.isNullOrEmpty()) {
             // Số lạ - chỉ hiển thị số điện thoại
             holder.contactName.text = callLog.phoneNumber
@@ -90,8 +91,9 @@ class CallLogAdapter(
             holder.phoneNumber.visibility = View.GONE
             holder.location.visibility = View.VISIBLE // Hiển thị location cho số có trong danh bạ
             
-            // Avatar với chữ cái đầu cho số có trong danh bạ
-            avatarHelper.setupAvatar(holder.avatar, callLog.displayName, null)
+            // Avatar: ưu tiên ảnh contact từ database, fallback sang chữ cái đầu
+            // Logic giống với ContactDetailActivity
+            avatarHelper.setupAvatar(holder.avatar, callLog.displayName, callLog.photoUri)
         }
 
         // Set call type icon và location logic

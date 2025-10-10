@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.imageview.ShapeableImageView
 import com.example.mycall.R
 import com.example.mycall.data.contact.Contact
 import com.example.mycall.utils.AvatarHelper
@@ -20,7 +21,7 @@ class FavoritesAdapter(
     private lateinit var avatarHelper: AvatarHelper
 
     class FavoriteViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val imageAvatar: ImageView = itemView.findViewById(R.id.image_avatar)
+        val imageAvatar: ShapeableImageView = itemView.findViewById(R.id.image_avatar)
         val textContactName: TextView = itemView.findViewById(R.id.text_contact_name)
         val textPhoneNumber: TextView = itemView.findViewById(R.id.text_phone_number)
         val iconFavorite: ImageView = itemView.findViewById(R.id.icon_favorite)

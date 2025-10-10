@@ -55,6 +55,7 @@ class ContactsFragment : BaseFragment() {
     private lateinit var vibrationManager: VibrationManager
     private var contactList = mutableListOf<Contact>()
     private var allContacts = mutableListOf<Contact>() // Lưu tất cả contacts để search
+    private var currentContextMenu: ContactContextMenu? = null // Lưu context menu hiện tại
     
     // Các thành phần giao diện người dùng
     private lateinit var recyclerContactList: RecyclerView
@@ -568,6 +569,10 @@ class ContactsFragment : BaseFragment() {
     }
     
     private fun showContextMenu(contact: Contact, anchorView: android.view.View) {
+        // Dismiss context menu cũ (nếu có) trước khi hiển thị menu mới
+        currentContextMenu?.dismiss()
+        
+        // Tạo context menu mới
         val contextMenu = ContactContextMenu(
             context = requireContext(),
             contact = contact,
@@ -575,8 +580,17 @@ class ContactsFragment : BaseFragment() {
                 // Làm mới danh sách liên hệ sau khi xóa
                 contactCache.refreshCache()
                 loadAllContacts()
+            },
+            onDismiss = {
+                // Xóa reference khi context menu bị đóng
+                currentContextMenu = null
             }
         )
+        
+        // Lưu reference để có thể dismiss sau này
+        currentContextMenu = contextMenu
+        
+        // Hiển thị context menu
         contextMenu.show(anchorView)
     }
     

@@ -6,10 +6,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.ViewModelProvider
 import com.example.mycall.databinding.FragmentSettingBinding
 import com.example.mycall.ui.blocking.BlockedNumbersActivity
 import com.example.mycall.ui.wallpaper.WallpaperSelectionActivity
@@ -31,17 +29,9 @@ class SettingFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        val settingViewModel =
-            ViewModelProvider(this).get(SettingViewModel::class.java)
-
         _binding = FragmentSettingBinding.inflate(inflater, container, false)
         val root: View = binding.root
 
-        val textView: TextView = binding.textSetting
-        settingViewModel.text.observe(viewLifecycleOwner) {
-            textView.text = it
-        }
-        
         // Khởi tạo SharedPreferences và SoundManager
         sharedPreferences = requireContext().getSharedPreferences("app_settings", 0)
         soundManager = SoundManager.getInstance(requireContext())

@@ -6,6 +6,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.example.mycall.data.contact.Contact
 import com.example.mycall.data.sim.SIMContactsHelper
+import com.example.mycall.data.sim.SIMContactsHelper.Companion.normalizePhoneNumber
 
 class FavoritesViewModel : ViewModel() {
 
@@ -46,7 +47,10 @@ class FavoritesViewModel : ViewModel() {
 
     fun addToFavorites(contact: Contact) {
         val currentFavorites = _favorites.value?.toMutableList() ?: mutableListOf()
-        if (!currentFavorites.any { it.phoneNumber == contact.phoneNumber }) {
+        val normalizedPhone = normalizePhoneNumber(contact.phoneNumber)
+        
+        // Kiểm tra bằng normalized phone number
+        if (!currentFavorites.any { normalizePhoneNumber(it.phoneNumber) == normalizedPhone }) {
             val favoriteContact = contact.copy(isFavorite = true)
             currentFavorites.add(favoriteContact)
             _favorites.value = currentFavorites
@@ -57,15 +61,27 @@ class FavoritesViewModel : ViewModel() {
     }
 
     fun removeFromFavorites(contact: Contact) {
-        val currentFavorites = _favorites.value?.toMutableList() ?: mutableListOf()
-        currentFavorites.removeAll { it.phoneNumber == contact.phoneNumber }
-        _favorites.value = currentFavorites
+        android.util.Log.d("FavoritesViewModel", "Removing from favorites: ${contact.displayName} - ${contact.phoneNumber}")
         
-        // Unmark as favorite in SIM storage
+        val currentFavorites = _favorites.value?.toMutableList() ?: mutableListOf()
+        val normalizedPhone = normalizePhoneNumber(contact.phoneNumber)
+        
+        // So sánh bằng normalized phone number để tránh lỗi format
+        val removedCount = currentFavorites.removeAll { 
+            normalizePhoneNumber(it.phoneNumber) == normalizedPhone
+        }
+        
+        android.util.Log.d("FavoritesViewModel", "Removed $removedCount items from list. New size: ${currentFavorites.size}")
+        
+        // Unmark as favorite in SIM storage FIRST
         simContactsHelper?.unmarkContactAsFavorite(contact.phoneNumber)
+        
+        // Then update LiveData to trigger UI update
+        _favorites.value = currentFavorites
     }
 
     fun isFavorite(phoneNumber: String): Boolean {
-        return _favorites.value?.any { it.phoneNumber == phoneNumber } ?: false
+        val normalizedPhone = normalizePhoneNumber(phoneNumber)
+        return _favorites.value?.any { normalizePhoneNumber(it.phoneNumber) == normalizedPhone } ?: false
     }
 }

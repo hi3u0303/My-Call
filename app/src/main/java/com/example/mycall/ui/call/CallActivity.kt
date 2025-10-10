@@ -85,6 +85,7 @@ class CallActivity : AppCompatActivity() {
     private lateinit var phoneNumberCaller: TextView
     private lateinit var textCallStatus: TextView
     private lateinit var imageAvatar: ImageView
+    private lateinit var ivBackground: ImageView
     
     private lateinit var buttonMute: ImageButton
     private lateinit var buttonSpeaker: ImageButton
@@ -142,6 +143,7 @@ class CallActivity : AppCompatActivity() {
         phoneNumberCaller = findViewById(R.id.phone_number_caller)
         textCallStatus = findViewById(R.id.text_call_status)
         imageAvatar = findViewById<ImageView>(R.id.image_avatar)
+        ivBackground = findViewById<ImageView>(R.id.iv_background)
         
         buttonMute = findViewById(R.id.button_mute)
         buttonSpeaker = findViewById(R.id.button_speaker)
@@ -1141,8 +1143,6 @@ class CallActivity : AppCompatActivity() {
      * Load wallpaper background từ URL đã lưu
      */
     private fun loadWallpaperBackground() {
-        val rootView = findViewById<androidx.constraintlayout.widget.ConstraintLayout>(R.id.root_layout)
-        
         // Check if this is a fake call with custom background
         if (isFakeCall) {
             val backgroundType = intent.getStringExtra("background_type")
@@ -1158,16 +1158,8 @@ class CallActivity : AppCompatActivity() {
                                 .apply(RequestOptions()
                                     .centerCrop()
                                     .error(R.drawable.bg_call))
-                                .into(object : com.bumptech.glide.request.target.CustomTarget<android.graphics.drawable.Drawable>() {
-                                    override fun onResourceReady(resource: android.graphics.drawable.Drawable, transition: com.bumptech.glide.request.transition.Transition<in android.graphics.drawable.Drawable>?) {
-                                        rootView.background = resource
-                                        Log.d(TAG, "Fake call background loaded from URI")
-                                    }
-                                    
-                                    override fun onLoadCleared(placeholder: android.graphics.drawable.Drawable?) {
-                                        // Không cần xử lý gì khi clear
-                                    }
-                                })
+                                .into(ivBackground)
+                            Log.d(TAG, "Fake call background loaded from URI")
                             return
                         } catch (e: Exception) {
                             Log.e(TAG, "Error loading background from URI", e)
@@ -1179,7 +1171,12 @@ class CallActivity : AppCompatActivity() {
                     val backgroundRes = intent.getIntExtra("background_res", 0)
                     if (backgroundRes != 0) {
                         try {
-                            rootView.setBackgroundResource(backgroundRes)
+                            Glide.with(this)
+                                .load(backgroundRes)
+                                .apply(RequestOptions()
+                                    .centerCrop()
+                                    .error(R.drawable.bg_call))
+                                .into(ivBackground)
                             Log.d(TAG, "Fake call background loaded from resource")
                             return
                         } catch (e: Exception) {
@@ -1201,7 +1198,7 @@ class CallActivity : AppCompatActivity() {
                 packageName
             )
             
-            // Sử dụng Glide để load ảnh từ drawable và set làm background
+            // Sử dụng Glide để load ảnh từ drawable vào ImageView
             Glide.with(this)
                 .load(drawableResId)
                 .apply(
@@ -1210,22 +1207,11 @@ class CallActivity : AppCompatActivity() {
                         .placeholder(R.drawable.bg_call) // Fallback background
                         .error(R.drawable.bg_call) // Error background
                 )
-                .into(object : com.bumptech.glide.request.target.CustomTarget<android.graphics.drawable.Drawable>() {
-                    override fun onResourceReady(
-                        resource: android.graphics.drawable.Drawable,
-                        transition: com.bumptech.glide.request.transition.Transition<in android.graphics.drawable.Drawable>?
-                    ) {
-                        rootView.background = resource
-                        Log.d(TAG, "Wallpaper loaded: ${selectedWallpaper.name}")
-                    }
-                    
-                    override fun onLoadCleared(placeholder: android.graphics.drawable.Drawable?) {
-                        // Không cần xử lý gì khi clear
-                    }
-                })
+                .into(ivBackground)
+            Log.d(TAG, "Wallpaper loaded: ${selectedWallpaper.name}")
         } else {
             // Sử dụng background mặc định nếu không có wallpaper
-            rootView.setBackgroundResource(R.drawable.bg_call)
+            ivBackground.setImageResource(R.drawable.bg_call)
             Log.d(TAG, "No wallpaper selected, using default background")
         }
     }

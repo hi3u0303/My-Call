@@ -16,6 +16,14 @@
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
+        <!-- Checkbox for selection mode -->
+        <CheckBox
+            android:id="@+id/checkbox_select"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/tv_phone_number"
             android:layout_width="0dp"
@@ -26,29 +34,17 @@
             android:textColor="@android:color/black"
             android:textStyle="bold" />
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_view_details"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Detail"
-                android:textSize="12dp"/>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_remove"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Unblock"
-                android:textSize="12dp"
-                android:textColor="@android:color/holo_red_dark" />
-
-        </LinearLayout>
+        <!-- Arrow icon for normal mode -->
+        <ImageView
+            android:id="@+id/icon_arrow"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:src="@drawable/ic_arrow_back"
+            android:contentDescription="Arrow"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:padding="2dp" />
 
     </LinearLayout>
 

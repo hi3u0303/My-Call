@@ -5,6 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/white"
+    android:fitsSystemWindows="true"
     tools:context=".ui.favorites.FavoritesFragment">
 
     <!-- Header Section -->
@@ -230,23 +231,23 @@
             android:layout_marginBottom="24dp"
             android:contentDescription="No recents" />
 
-        <!-- No recents title -->
+        <!-- No favorites title -->
         <TextView
             android:id="@+id/empty_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="No recents"
+            android:text="No favorites"
             android:textSize="20sp"
             android:textStyle="bold"
             android:textColor="@android:color/black"
             android:layout_marginBottom="8dp" />
 
-        <!-- No recents subtitle -->
+        <!-- No favorites subtitle -->
         <TextView
             android:id="@+id/empty_subtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="No call recorded"
+            android:text="No favorites added"
             android:textSize="16sp"
             android:textColor="#8A8A8E"
             android:gravity="center" />

@@ -4,7 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@android:color/white">
+    android:background="@android:color/white"
+    android:fitsSystemWindows="true">
 
     <!-- Header Bar -->
     <LinearLayout
@@ -32,9 +33,23 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Wallpapers"
-            android:textSize="20sp"
+            android:textSize="28sp"
             android:textStyle="bold"
             android:textColor="@android:color/black" />
+
+            <TextView
+                android:id="@+id/btn_default_background"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Reset"
+                android:textSize="14sp"
+                android:textColor="@color/black"
+                android:backgroundTint="#E7E7E7"
+                android:background="@drawable/bg_button_default_background"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp"/>
+
+
 
 
 

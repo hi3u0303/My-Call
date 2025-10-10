@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import com.example.mycall.call.CallScreeningHelper
+import com.example.mycall.utils.SoundManager
 
 /**
  * Dialog hiển thị chi tiết thông tin số điện thoại
@@ -28,6 +29,7 @@ class NumberDetailsDialog : DialogFragment() {
         val phoneNumber = arguments?.getString(ARG_NUMBER_INFO) ?: ""
         val callScreeningHelper = CallScreeningHelper(requireContext())
         val numberInfo = callScreeningHelper.getNumberInfo(phoneNumber)
+        val soundManager = SoundManager.getInstance(requireContext())
         
         val message = buildString {
             appendLine("📞 Thông tin số điện thoại")
@@ -47,7 +49,9 @@ class NumberDetailsDialog : DialogFragment() {
         return AlertDialog.Builder(requireContext())
             .setTitle("Chi tiết số điện thoại")
             .setMessage(message)
-            .setPositiveButton("Đóng", null)
+            .setPositiveButton("Đóng") { _, _ ->
+                soundManager.playKeyClickSound()
+            }
             .create()
     }
 }
