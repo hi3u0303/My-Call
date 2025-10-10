@@ -23,7 +23,7 @@
             android:layout_height="wrap_content"
             android:text="Do you want to remove this contact from favorites?"
             android:textSize="17sp"
-            android:textColor="@android:color/black"
+            android:textColor="@color/text_primary"
             android:gravity="center"
             android:lineSpacingExtra="2dp"
             android:layout_marginBottom="24dp" />

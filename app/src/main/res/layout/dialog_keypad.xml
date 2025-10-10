@@ -36,7 +36,7 @@
                 android:layout_height="66dp"
                 android:gravity="center"
                 android:text="1"
-                android:textColor="@android:color/black"
+                android:textColor="@color/text_primary"
                 android:textSize="@dimen/keypad_button_text_size"
                 android:textStyle="bold" />
         </FrameLayout>
@@ -60,7 +60,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="2"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_text_size"
                     android:textStyle="bold" />
 
@@ -69,7 +69,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/keypad_button_letter_margin_top"
                     android:text="A B C"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_letter_text_size"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -94,7 +94,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="3"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_text_size"
                     android:textStyle="bold" />
 
@@ -103,7 +103,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/keypad_button_letter_margin_top"
                     android:text="D E F"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_letter_text_size"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -129,7 +129,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="4"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_text_size"
                     android:textStyle="bold" />
 
@@ -138,7 +138,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/keypad_button_letter_margin_top"
                     android:text="G H I"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_letter_text_size"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -163,7 +163,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="5"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_text_size"
                     android:textStyle="bold" />
 
@@ -172,7 +172,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/keypad_button_letter_margin_top"
                     android:text="J K L"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_letter_text_size"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -197,7 +197,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="6"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_text_size"
                     android:textStyle="bold" />
 
@@ -206,7 +206,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/keypad_button_letter_margin_top"
                     android:text="M N O"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_letter_text_size"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -232,7 +232,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="7"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_text_size"
                     android:textStyle="bold" />
 
@@ -241,7 +241,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/keypad_button_letter_margin_top"
                     android:text="P Q R S"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_letter_text_size"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -266,7 +266,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="8"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_text_size"
                     android:textStyle="bold" />
 
@@ -275,7 +275,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/keypad_button_letter_margin_top"
                     android:text="T U V"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_letter_text_size"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -300,7 +300,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="9"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_text_size"
                     android:textStyle="bold" />
 
@@ -309,7 +309,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/keypad_button_letter_margin_top"
                     android:text="W X Y Z"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_letter_text_size"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -330,7 +330,7 @@
                 android:layout_height="match_parent"
                 android:gravity="center"
                 android:text="*"
-                android:textColor="@android:color/black"
+                android:textColor="@color/text_primary"
                 android:textSize="@dimen/keypad_button_text_size" />
         </FrameLayout>
 
@@ -353,7 +353,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="0"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_text_size"
                     android:textStyle="bold" />
 
@@ -362,7 +362,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/keypad_button_letter_margin_top"
                     android:text="+"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="@dimen/keypad_button_letter_text_size"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -382,7 +382,7 @@
                 android:layout_height="match_parent"
                 android:gravity="center"
                 android:text="#"
-                android:textColor="@android:color/black"
+                android:textColor="@color/text_primary"
                 android:textSize="@dimen/keypad_button_text_size"
                 android:textStyle="bold" />
         </FrameLayout>

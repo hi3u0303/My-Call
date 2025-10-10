@@ -3,7 +3,7 @@
     android:shape="rectangle">
     
     <!-- Nền trắng -->
-    <solid android:color="#FFFFFF" />
+    <solid android:color="@color/background_surface" />
     
 <!--    &lt;!&ndash; Viền xám &ndash;&gt;-->
 <!--    <stroke-->

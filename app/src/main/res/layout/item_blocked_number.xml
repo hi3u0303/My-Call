@@ -31,7 +31,7 @@
             android:layout_weight="1"
             android:text="+84 123 456 789"
             android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
-            android:textColor="@android:color/black"
+            android:textColor="@color/text_primary"
             android:textStyle="bold" />
 
         <!-- Arrow icon for normal mode -->

@@ -4,6 +4,6 @@
     android:viewportWidth="11"
     android:viewportHeight="18">
     <path
-        android:fillColor="#E0000000"
+        android:fillColor="@color/icon_back_color"
         android:pathData="M10.51 2.75V1.11c0-0.14-0.16-0.22-0.27-0.14l-9.6 7.5C0.58 8.52 0.5 8.6 0.46 8.7 0.41 8.8 0.4 8.9 0.4 9c0 0.1 0.02 0.2 0.06 0.3 0.05 0.09 0.12 0.17 0.2 0.23l9.59 7.5c0.1 0.08 0.27 0 0.27-0.14v-1.65c0-0.1-0.05-0.2-0.13-0.26L2.72 9l7.66-5.98c0.08-0.06 0.13-0.16 0.13-0.27Z"/>
 </vector>

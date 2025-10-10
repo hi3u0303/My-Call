@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:text=""
             android:textSize="16sp"
-            android:textColor="@android:color/black"
+            android:textColor="@color/text_primary"
             android:textStyle="bold" />
 
         <TextView

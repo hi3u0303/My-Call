@@ -63,7 +63,8 @@
             android:layout_height="wrap_content"
             android:text="Apply"
             android:textSize="16sp"
-            android:backgroundTint="@color/black"
+            android:textColor="@color/button_start_text"
+            android:backgroundTint="@color/button_primary_background"
             style="@style/Widget.Material3.Button" />
 
     </LinearLayout>

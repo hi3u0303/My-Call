@@ -78,7 +78,7 @@ class CallLogAdapter(
         if (callLog.displayName.isNullOrEmpty()) {
             // Số lạ - chỉ hiển thị số điện thoại
             holder.contactName.text = callLog.phoneNumber
-            holder.contactName.setTextColor(holder.itemView.context.getColor(android.R.color.black))
+            holder.contactName.setTextColor(holder.itemView.context.getColor(R.color.text_primary))
             holder.phoneNumber.visibility = View.GONE
             holder.location.visibility = View.VISIBLE // Hiển thị location cho số lạ
             
@@ -87,7 +87,7 @@ class CallLogAdapter(
         } else {
             // Số có trong danh bạ - hiển thị tên liên hệ
             holder.contactName.text = callLog.displayName
-            holder.contactName.setTextColor(holder.itemView.context.getColor(android.R.color.black))
+            holder.contactName.setTextColor(holder.itemView.context.getColor(R.color.text_primary))
             holder.phoneNumber.visibility = View.GONE
             holder.location.visibility = View.VISIBLE // Hiển thị location cho số có trong danh bạ
             

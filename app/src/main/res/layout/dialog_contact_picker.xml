@@ -20,7 +20,7 @@
         android:layout_height="wrap_content"
         android:text="Choose a contact for the fake call"
         android:textSize="14sp"
-        android:textColor="@color/black"
+        android:textColor="@color/text_secondary"
         android:layout_marginBottom="16dp" />
 
     <!-- Contact Spinner -->
@@ -55,7 +55,8 @@
             android:layout_height="wrap_content"
             android:text="Confirm"
             android:textSize="16sp"
-            android:backgroundTint="@color/black"
+            android:textColor="@color/button_start_text"
+            android:backgroundTint="@color/button_primary_background"
             style="@style/Widget.Material3.Button" />
 
     </LinearLayout>

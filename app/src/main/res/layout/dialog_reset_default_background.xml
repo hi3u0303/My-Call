@@ -13,9 +13,9 @@
         android:layout_height="64dp"
         android:layout_gravity="center_horizontal"
         android:src="@drawable/ic_wallpaper"
-        android:tint="@color/colorPrimary"
         android:contentDescription="Reset background icon"
-        android:layout_marginBottom="16dp" />
+        android:layout_marginBottom="16dp"
+        app:tint="@color/colorPrimary" />
 
     <!-- Title -->
     <TextView
@@ -24,7 +24,7 @@
         android:text="Reset to Default Background"
         android:textSize="20sp"
         android:textStyle="bold"
-        android:textColor="@color/black"
+        android:textColor="@color/text_primary"
         android:gravity="center"
         android:layout_marginBottom="12dp" />
 
@@ -71,7 +71,7 @@
             android:text="Reset"
             android:textSize="16sp"
             android:textStyle="bold"
-            android:textColor="@android:color/white"
+            android:textColor="@color/button_start_text"
             android:gravity="center"
             android:background="@drawable/bg_button_primary"
             android:layout_marginStart="8dp"

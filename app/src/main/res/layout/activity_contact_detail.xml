@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/white"
+    android:background="@color/background_primary"
 
     tools:context=".ui.contact.ContactDetailActivity">
 
@@ -13,7 +13,7 @@
         android:id="@+id/app_bar_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#ACAEB7"
+        android:background="@color/app_bar_background"
         android:fitsSystemWindows="false">
 
         <!-- CollapsingToolbarLayout chứa avatar, tên và toolbar -->
@@ -22,7 +22,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="200dp"
-            app:contentScrim="#ACAEB7"
+            app:contentScrim="@color/app_bar_background"
             app:expandedTitleMarginStart="24dp"
             app:expandedTitleMarginEnd="24dp"
             app:expandedTitleMarginBottom="24dp"
@@ -57,7 +57,7 @@
                     android:layout_marginTop="16dp"
                     android:text="Contact Name"
                     android:textSize="24sp"
-                    android:textColor="#000000"/>
+                    android:textColor="@color/text_primary"/>
 
             </LinearLayout>
 
@@ -66,7 +66,7 @@
                 android:id="@+id/toolbar"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
-                android:background="#ACAEB7"
+                android:background="@color/app_bar_background"
                 android:gravity="center_vertical"
                 android:paddingStart="4dp"
                 android:paddingEnd="4dp"
@@ -75,6 +75,7 @@
 
                 <!-- Container cho toolbar content -->
                 <RelativeLayout
+                    android:id="@+id/layout_toolbar_content"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center_vertical">
@@ -132,7 +133,7 @@
                         android:text="Edit"
                         android:textSize="12sp"
                         android:textAllCaps="false"
-                        android:textColor="#000000"
+                        android:textColor="@color/back_edit_button_text"
                         android:background="@drawable/edit_button_background"
                         android:paddingStart="10dp"
                         android:paddingEnd="10dp"
@@ -154,7 +155,7 @@
             android:orientation="horizontal"
             android:gravity="center"
             android:padding="16dp"
-            android:background="#ACAEB7"
+            android:background="@color/app_bar_background"
             app:layout_scrollFlags="scroll|enterAlways">
 
         <LinearLayout
@@ -298,11 +299,12 @@
 
     <!-- Contact Details Cards với NestedScrollView -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/NestedScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true"
         app:layout_behavior="@string/appbar_scrolling_view_behavior"
-        android:background="#EEEEEF">
+        android:background="@color/background_primary">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -338,12 +340,13 @@
                     android:layout_marginStart="16dp"
                     android:text="Contact Photo &amp; Poster"
                     android:textSize="16sp"
-                    android:textColor="@android:color/black" />
+                    android:textColor="@color/text_primary" />
 
             </LinearLayout>
             
             <!-- Phone Numbers Card -->
             <LinearLayout
+                android:id="@+id/card_phone_numbers"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -356,7 +359,7 @@
                     android:layout_height="wrap_content"
                     android:text="Phone Numbers"
                     android:textSize="14sp"
-                    android:textColor="@android:color/black" />
+                    android:textColor="@color/text_primary" />
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/recycler_view_phone_numbers"
@@ -369,6 +372,7 @@
 
             <!-- Note Card -->
             <LinearLayout
+                android:id="@+id/card_note"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
@@ -380,7 +384,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Notes"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="14sp" />
 
                 <EditText
@@ -395,7 +399,7 @@
                     android:maxLines="3"
                     android:minHeight="40dp"
                     android:text=""
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="16sp" />
 
             </LinearLayout>

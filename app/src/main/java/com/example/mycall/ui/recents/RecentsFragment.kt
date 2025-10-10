@@ -505,26 +505,26 @@ class RecentsFragment : BaseFragment() {
                 // Update All tab
                 binding.tabAll.setBackgroundResource(R.drawable.segmented_control_tab_selected)
                 val allTextView = binding.tabAll.getChildAt(0) as? TextView
-                allTextView?.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.black))
+                allTextView?.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary))
                 allTextView?.typeface = android.graphics.Typeface.DEFAULT_BOLD
                 
                 // Update Missed tab
                 binding.tabMissed.setBackgroundResource(R.drawable.segmented_control_tab_unselected)
                 val missedTextView = binding.tabMissed.getChildAt(0) as? TextView
-                missedTextView?.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.darker_gray))
+                missedTextView?.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary))
                 missedTextView?.typeface = android.graphics.Typeface.DEFAULT
             }
             RecentsViewModel.FilterType.MISSED -> {
                 // Update All tab
                 binding.tabAll.setBackgroundResource(R.drawable.segmented_control_tab_unselected)
                 val allTextView = binding.tabAll.getChildAt(0) as? TextView
-                allTextView?.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.darker_gray))
+                allTextView?.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary))
                 allTextView?.typeface = android.graphics.Typeface.DEFAULT
                 
                 // Update Missed tab
                 binding.tabMissed.setBackgroundResource(R.drawable.segmented_control_tab_selected)
                 val missedTextView = binding.tabMissed.getChildAt(0) as? TextView
-                missedTextView?.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.black))
+                missedTextView?.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary))
                 missedTextView?.typeface = android.graphics.Typeface.DEFAULT_BOLD
             }
         }

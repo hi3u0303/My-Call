@@ -3,7 +3,7 @@
     android:shape="rectangle">
 
     <!-- Màu nền -->
-    <solid android:color="#E5E5E6" />
+    <solid android:color="@color/back_edit_button_background" />
 
     <!-- Bo góc nhẹ -->
     <corners android:radius="8dp" />

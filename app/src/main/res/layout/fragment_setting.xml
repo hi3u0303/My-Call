@@ -4,9 +4,11 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/setting_fragment_background"
     tools:context=".ui.setting.SettingFragment">
 
     <LinearLayout
+        android:id="@+id/list_card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
@@ -18,7 +20,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
             android:text="Settings"
-            android:textColor="@android:color/black"
+            android:textColor="@color/text_primary"
             android:textSize="28sp"
             android:textStyle="bold" />
 
@@ -26,7 +28,8 @@
         <androidx.cardview.widget.CardView
             android:id="@+id/card_wallpaper"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/setting_card_background">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -47,14 +50,15 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Wallpaper"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="16sp" />
 
                 <ImageView
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:contentDescription="Arrow right"
-                    android:src="@drawable/ic_arrow_right" />
+                    android:src="@drawable/ic_arrow_right"
+                    app:tint="@color/text_primary" />
 
             </LinearLayout>
 
@@ -64,7 +68,8 @@
         <androidx.cardview.widget.CardView
             android:id="@+id/card_theme"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/setting_card_background">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -80,19 +85,35 @@
                     android:contentDescription="Theme icon"
                     android:src="@drawable/ic_theme" />
 
-                <TextView
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Theme"
-                    android:textColor="@android:color/black"
-                    android:textSize="16sp" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Theme"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/text_current_theme"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="System Default"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                </LinearLayout>
 
                 <ImageView
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:contentDescription="Arrow right"
-                    android:src="@drawable/ic_arrow_right" />
+                    android:src="@drawable/ic_arrow_right"
+                    app:tint="@color/text_primary" />
 
             </LinearLayout>
 
@@ -102,7 +123,8 @@
         <androidx.cardview.widget.CardView
             android:id="@+id/card_keyboard_sound"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/setting_card_background">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -123,7 +145,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Keyboard Sound"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="16sp" />
 
                 <Switch
@@ -139,7 +161,8 @@
         <androidx.cardview.widget.CardView
             android:id="@+id/card_keyboard_vibrate"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/setting_card_background">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -160,7 +183,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Keyboard Vibrate"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="16sp" />
 
                 <Switch
@@ -176,7 +199,8 @@
         <androidx.cardview.widget.CardView
             android:id="@+id/card_block_callers"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/setting_card_background">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -202,7 +226,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/block_callers_title"
-                        android:textColor="@android:color/black"
+                        android:textColor="@color/text_primary"
                         android:textSize="16sp" />
 
 
@@ -212,7 +236,8 @@
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:contentDescription="Arrow right"
-                    android:src="@drawable/ic_arrow_right" />
+                    android:src="@drawable/ic_arrow_right"
+                    app:tint="@color/text_primary" />
 
             </LinearLayout>
 
@@ -222,7 +247,8 @@
         <androidx.cardview.widget.CardView
             android:id="@+id/card_language"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/setting_card_background">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -243,14 +269,15 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Language"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="16sp" />
 
                 <ImageView
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:contentDescription="Arrow right"
-                    android:src="@drawable/ic_arrow_right" />
+                    android:src="@drawable/ic_arrow_right"
+                    app:tint="@color/text_primary" />
 
             </LinearLayout>
 
@@ -261,7 +288,7 @@
             android:id="@+id/card_fake_call"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            >
+            app:cardBackgroundColor="@color/setting_card_background">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -282,14 +309,15 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Fake Call"
-                    android:textColor="@android:color/black"
+                    android:textColor="@color/text_primary"
                     android:textSize="16sp" />
 
                 <ImageView
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:contentDescription="Arrow right"
-                    android:src="@drawable/ic_arrow_right" />
+                    android:src="@drawable/ic_arrow_right"
+                    app:tint="@color/text_primary" />
 
             </LinearLayout>
 

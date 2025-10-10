@@ -62,7 +62,7 @@ class AlphabetScrollHelper(
             val textView = TextView(context).apply {
                 text = letter
                 textSize = 10f
-                setTextColor(context.getColor(android.R.color.darker_gray))
+                setTextColor(context.getColor(R.color.text_secondary))
                 setPadding(2, 2, 2, 2)
                 isClickable = true
                 isFocusable = true
@@ -149,16 +149,16 @@ class AlphabetScrollHelper(
             val oldIndex = alphabetLetters.indexOf(oldLetter)
             if (oldIndex != -1 && oldIndex < alphabetScrollLayout.childCount) {
                 val oldTextView = alphabetScrollLayout.getChildAt(oldIndex) as? TextView
-                oldTextView?.setTextColor(context.getColor(android.R.color.darker_gray))
+                oldTextView?.setTextColor(context.getColor(R.color.text_secondary))
                 oldTextView?.setTypeface(null, android.graphics.Typeface.NORMAL)
             }
         }
         
-        // Highlight chữ cái mới - chỉ đổi màu thành đen
+        // Highlight chữ cái mới - đổi màu theo theme
         val newIndex = alphabetLetters.indexOf(letter)
         if (newIndex != -1 && newIndex < alphabetScrollLayout.childCount) {
             val newTextView = alphabetScrollLayout.getChildAt(newIndex) as? TextView
-            newTextView?.setTextColor(context.getColor(android.R.color.black))
+            newTextView?.setTextColor(context.getColor(R.color.text_primary))
             newTextView?.setTypeface(null, android.graphics.Typeface.BOLD)
         }
         
@@ -214,7 +214,7 @@ class AlphabetScrollHelper(
             val index = alphabetLetters.indexOf(letter)
             if (index != -1 && index < alphabetScrollLayout.childCount) {
                 val textView = alphabetScrollLayout.getChildAt(index) as? TextView
-                textView?.setTextColor(context.getColor(android.R.color.darker_gray))
+                textView?.setTextColor(context.getColor(R.color.text_secondary))
                 textView?.setTypeface(null, android.graphics.Typeface.NORMAL)
             }
         }

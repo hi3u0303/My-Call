@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/white"
+    android:background="@color/background_primary"
     android:fitsSystemWindows="true"
     tools:context=".ui.favorites.FavoritesFragment">
 
@@ -25,7 +25,7 @@
             android:text="Favorites"
             android:textSize="28sp"
             android:textStyle="bold"
-            android:textColor="@android:color/black"
+            android:textColor="@color/text_primary"
             android:gravity="center_vertical" />
 
         <!-- Edit button with icon -->
@@ -146,7 +146,7 @@
             android:hint="Search"
             android:background="@android:color/transparent"
             android:textSize="16sp"
-            android:textColor="@android:color/black"
+            android:textColor="@color/text_primary"
             android:textColorHint="@android:color/darker_gray"
             android:inputType="text"
             android:imeOptions="actionSearch"
@@ -239,7 +239,7 @@
             android:text="No favorites"
             android:textSize="20sp"
             android:textStyle="bold"
-            android:textColor="@android:color/black"
+            android:textColor="@color/text_primary"
             android:layout_marginBottom="8dp" />
 
         <!-- No favorites subtitle -->

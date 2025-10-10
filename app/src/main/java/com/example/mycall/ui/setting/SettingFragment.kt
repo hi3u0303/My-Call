@@ -1,17 +1,23 @@
 package com.example.mycall.ui.setting
 
+import android.app.Dialog
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import com.example.mycall.R
 import com.example.mycall.databinding.FragmentSettingBinding
 import com.example.mycall.ui.blocking.BlockedNumbersActivity
 import com.example.mycall.ui.wallpaper.WallpaperSelectionActivity
 import com.example.mycall.utils.SoundManager
+import com.example.mycall.utils.ThemeHelper
 import com.example.mycall.fake.FakeCallActivity
 
 class SettingFragment : Fragment() {
@@ -96,6 +102,14 @@ class SettingFragment : Fragment() {
             soundManager.playKeyClickSound()
             saveKeyboardVibrateSetting(isChecked)
         }
+        
+        // Load và hiển thị theme hiện tại
+        updateThemeDisplay()
+    }
+    
+    private fun updateThemeDisplay() {
+        val currentTheme = ThemeHelper.getSavedTheme(requireContext())
+        binding.textCurrentTheme.text = ThemeHelper.getThemeDisplayName(currentTheme)
     }
     
     private fun openBlockedNumbersActivity() {
@@ -109,8 +123,67 @@ class SettingFragment : Fragment() {
     }
     
     private fun showThemeOptions() {
-        Toast.makeText(requireContext(), "Theme feature is under development", Toast.LENGTH_SHORT).show()
-        // TODO: Implement theme selection
+        // Tạo dialog
+        val dialog = Dialog(requireContext())
+        dialog.setContentView(R.layout.dialog_theme_selection)
+        dialog.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        
+        // Lấy theme hiện tại
+        val currentTheme = ThemeHelper.getSavedTheme(requireContext())
+        
+        // Setup radio group
+        val radioGroup = dialog.findViewById<RadioGroup>(R.id.radio_group_theme)
+        val radioLight = dialog.findViewById<RadioButton>(R.id.radio_light)
+        val radioDark = dialog.findViewById<RadioButton>(R.id.radio_dark)
+        val radioSystem = dialog.findViewById<RadioButton>(R.id.radio_system)
+        
+        // Check radio button theo theme hiện tại
+        when (currentTheme) {
+            ThemeHelper.THEME_LIGHT -> radioLight.isChecked = true
+            ThemeHelper.THEME_DARK -> radioDark.isChecked = true
+            ThemeHelper.THEME_SYSTEM -> radioSystem.isChecked = true
+        }
+        
+        // Setup buttons
+        val btnCancel = dialog.findViewById<Button>(R.id.btn_cancel)
+        val btnApply = dialog.findViewById<Button>(R.id.btn_apply)
+        
+        btnCancel.setOnClickListener {
+            soundManager.playKeyClickSound()
+            dialog.dismiss()
+        }
+        
+        btnApply.setOnClickListener {
+            soundManager.playKeyClickSound()
+            
+            // Xác định theme được chọn
+            val selectedTheme = when (radioGroup.checkedRadioButtonId) {
+                R.id.radio_light -> ThemeHelper.THEME_LIGHT
+                R.id.radio_dark -> ThemeHelper.THEME_DARK
+                R.id.radio_system -> ThemeHelper.THEME_SYSTEM
+                else -> ThemeHelper.THEME_SYSTEM
+            }
+            
+            // Lưu và áp dụng theme
+            ThemeHelper.saveTheme(requireContext(), selectedTheme)
+            ThemeHelper.applyTheme(selectedTheme)
+            
+            // Update hiển thị theme hiện tại
+            updateThemeDisplay()
+            
+            Toast.makeText(
+                requireContext(),
+                "Theme changed to ${ThemeHelper.getThemeDisplayName(selectedTheme)}",
+                Toast.LENGTH_SHORT
+            ).show()
+            
+            dialog.dismiss()
+        }
+        
+        dialog.show()
     }
     
     private fun saveKeyboardSoundSetting(enabled: Boolean) {

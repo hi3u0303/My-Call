@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/white"
+    android:background="@color/background_primary"
     android:fitsSystemWindows="true"
     tools:context=".ui.contacts.ContactsFragment">
 
@@ -27,7 +27,7 @@
             android:text="Contacts"
             android:textSize="28sp"
             android:textStyle="bold"
-            android:textColor="@android:color/black"
+            android:textColor="@color/text_primary"
             android:gravity="center_vertical" />
 
         <!-- Edit button with icon -->
@@ -53,13 +53,13 @@
                 android:layout_height="16dp"
                 android:layout_marginEnd="4dp"
                 android:src="@drawable/ic_add_contact"
-                app:tint="@color/black" />
+                app:tint="@color/back_edit_button_text" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Add"
-                android:textColor="#000000"
+                android:textColor="@color/back_edit_button_text"
                 android:textSize="12sp" />
 
         </LinearLayout>
@@ -155,7 +155,7 @@
             android:hint="Search"
             android:background="@android:color/transparent"
             android:textSize="16sp"
-            android:textColor="@android:color/black"
+            android:textColor="@color/text_primary"
             android:textColorHint="#898A8D"
             android:imeOptions="actionSearch" />
 

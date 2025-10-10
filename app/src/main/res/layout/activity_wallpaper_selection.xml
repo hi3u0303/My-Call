@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@android:color/white"
+    android:background="@color/background_primary"
     android:fitsSystemWindows="true">
 
     <!-- Header Bar -->
@@ -14,7 +14,7 @@
         android:orientation="horizontal"
         android:padding="16dp"
         android:gravity="center_vertical"
-        android:background="@android:color/white">
+        android:background="@android:color/transparent">
 
         <ImageView
             android:id="@+id/btn_back"
@@ -35,7 +35,7 @@
             android:text="Wallpapers"
             android:textSize="28sp"
             android:textStyle="bold"
-            android:textColor="@android:color/black" />
+            android:textColor="@color/text_primary" />
 
             <TextView
                 android:id="@+id/btn_default_background"
@@ -43,8 +43,8 @@
                 android:layout_height="wrap_content"
                 android:text="Reset"
                 android:textSize="14sp"
-                android:textColor="@color/black"
-                android:backgroundTint="#E7E7E7"
+                android:textColor="@color/back_edit_button_text"
+                android:backgroundTint="@color/back_edit_button_background"
                 android:background="@drawable/bg_button_default_background"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="4dp"/>

@@ -42,4 +42,38 @@
     <color name="colorPrimary">#2196F3</color>
     <color name="ripple_color">#1E88E5</color>
     <color name="stroke_color">#E0E0E0</color>
+    
+    <!-- Theme-aware colors for light mode -->
+    <color name="background_primary">#FFFFFFFF</color>
+    <color name="background_secondary">#F5F5F5</color>
+    <color name="background_surface">#FFFFFF</color>
+    <color name="search_bar_background">#F5F5F5</color>
+    <color name="divider_line">#E0E0E0</color>
+    <color name="card_background">#FFFFFF</color>
+    <color name="app_bar_background">#ACAEB7</color>
+    
+    <!-- Contact detail button colors -->
+    <color name="back_edit_button_background">#E5E5E6</color>
+    <color name="back_edit_button_text">#000000</color>
+    <color name="action_button_background_color">#7F8392</color>
+    <color name="icon_back_color">#E0000000</color>
+    
+    <!-- Button colors -->
+    <color name="button_primary_background">#000000</color>
+    <color name="button_text_secondary">#000000</color>
+    <color name="button_start_text">#FFFFFF</color>
+    
+    <!-- Fake call colors -->
+    <color name="countdown_hint_color">#757575</color>
+    <color name="countdown_text_color">#000000</color>
+    
+    <!-- Settings card background -->
+    <color name="setting_card_background">#FFFFFF</color>
+    
+    <!-- Settings fragment background -->
+    <color name="setting_fragment_background">#FFFFFF</color>
+    
+    <!-- Keypad colors -->
+    <color name="keypad_button_background">#E5E5E5</color>
+    <color name="keypad_divider">#CFCFCF</color>
 </resources>
