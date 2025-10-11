@@ -17,8 +17,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.mycall.R
 import com.example.mycall.data.contact.Contact
+import com.example.mycall.data.contact.ContactCache
 import com.example.mycall.data.contact.ContactHelper
 import com.example.mycall.databinding.DialogAddNumberBinding
+import com.example.mycall.ui.recents.CallLogEntry
+import com.example.mycall.ui.recents.RecentsHelper
 import com.example.mycall.utils.SoundManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,14 +31,16 @@ import kotlinx.coroutines.withContext
  * Dialog thêm số vào danh sách chặn với iOS-like design
  */
 class AddNumberDialog(
-    context: Context,
+    private val activity: AppCompatActivity,
     private val onNumberAdded: (String) -> Unit,
     private val onCancelClick: (() -> Unit)? = null
-) : Dialog(context) {
+) : Dialog(activity) {
     
     private lateinit var binding: DialogAddNumberBinding
     private lateinit var soundManager: SoundManager
     private lateinit var contactHelper: ContactHelper
+    private lateinit var contactCache: ContactCache
+    private lateinit var recentsHelper: RecentsHelper
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,8 +54,10 @@ class AddNumberDialog(
         setContentView(binding.root)
         
         // Initialize helpers
-        soundManager = SoundManager.getInstance(context)
-        contactHelper = ContactHelper(context)
+        soundManager = SoundManager.getInstance(activity)
+        contactHelper = ContactHelper(activity)
+        contactCache = ContactCache(activity)
+        recentsHelper = RecentsHelper(activity)
         
         // Set dialog properties
         setCancelable(true)
@@ -101,18 +108,18 @@ class AddNumberDialog(
             val phoneNumber = binding.etPhoneNumber.text.toString().trim()
             
             if (phoneNumber.isEmpty()) {
-                Toast.makeText(context, "Please enter phone number", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, "Please enter phone number", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             
             // Validate phone number
             if (!phoneNumber.matches(Regex("^[+]?[0-9\\s\\-\\(\\)]{3,20}$"))) {
-                Toast.makeText(context, "Invalid phone number format", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, "Invalid phone number format", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             
-            onNumberAdded(phoneNumber)
-            dismiss()
+            // Show confirmation dialog trước khi add
+            showConfirmBlockDialogForPhoneNumber(phoneNumber)
         }
         
         // From contacts button
@@ -124,13 +131,13 @@ class AddNumberDialog(
         // From call log button
         binding.btnFromCallLog.setOnClickListener {
             soundManager.playKeyClickSound()
-            Toast.makeText(context, "Select from call log - Coming soon", Toast.LENGTH_SHORT).show()
+            showCallLogPicker()
         }
         
         // Focus on input field and show keyboard
         binding.etPhoneNumber.requestFocus()
         binding.etPhoneNumber.postDelayed({
-            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+            val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
             imm.showSoftInput(binding.etPhoneNumber, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
         }, 100)
     }
@@ -146,26 +153,20 @@ class AddNumberDialog(
     private fun showContactPicker() {
         // Check permission
         if (!hasContactsPermission()) {
-            Toast.makeText(context, "Contacts permission is required", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "Contacts permission is required", Toast.LENGTH_SHORT).show()
             return
         }
         
-        // Check if context is AppCompatActivity
-        val activity = context as? AppCompatActivity
-        if (activity == null) {
-            Toast.makeText(context, "Unable to show contact picker", Toast.LENGTH_SHORT).show()
-            return
-        }
-        
-        // Load contacts in background
+        // Load contacts in background - sử dụng cache để tăng hiệu năng
         activity.lifecycleScope.launch {
             try {
                 val contacts = withContext(Dispatchers.IO) {
-                    contactHelper.getAllContactsOptimized()
+                    // Sử dụng ContactCache để load contacts (bao gồm cả system và SIM contacts)
+                    contactCache.getAllContacts()
                 }
                 
                 if (contacts.isEmpty()) {
-                    Toast.makeText(context, "No contacts found", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, "No contacts found", Toast.LENGTH_SHORT).show()
                     return@launch
                 }
                 
@@ -173,33 +174,108 @@ class AddNumberDialog(
                 val bottomSheet = BlockContactPickerBottomSheet(
                     contacts = contacts,
                     onContactSelected = { contact ->
-                        // Show confirmation dialog
-                        showConfirmBlockDialog(contact)
+                        // Điền số điện thoại vào input field
+                        binding.etPhoneNumber.setText(contact.phoneNumber)
                     }
                 )
                 
                 bottomSheet.show(activity.supportFragmentManager, BlockContactPickerBottomSheet.TAG)
                 
             } catch (e: Exception) {
-                Toast.makeText(context, "Error loading contacts: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, "Error loading contacts: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }
     
     /**
-     * Hiển thị dialog xác nhận block contact
+     * Hiển thị Bottom Sheet chọn call log
      */
-    private fun showConfirmBlockDialog(contact: Contact) {
-        val confirmDialog = ConfirmBlockContactDialog(
-            context = context,
-            contact = contact,
-            onConfirmBlock = { confirmedContact ->
-                // Add phone number to blocked list
-                onNumberAdded(confirmedContact.phoneNumber)
-                dismiss()
+    private fun showCallLogPicker() {
+        // Check permission
+        if (!hasCallLogPermission()) {
+            Toast.makeText(activity, "Call log permission is required", Toast.LENGTH_SHORT).show()
+            return
+        }
+        
+        // Load call logs in background
+        activity.lifecycleScope.launch {
+            try {
+                val callLogs = withContext(Dispatchers.IO) {
+                    recentsHelper.getCallLogs(limit = 100)
+                }
+                
+                if (callLogs.isEmpty()) {
+                    Toast.makeText(activity, "No call logs found", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                
+                // Show bottom sheet with call logs
+                val bottomSheet = CallLogPickerBottomSheet(
+                    callLogs = callLogs,
+                    onCallLogSelected = { callLog ->
+                        // Điền số điện thoại vào input field
+                        binding.etPhoneNumber.setText(callLog.phoneNumber)
+                    }
+                )
+                
+                bottomSheet.show(activity.supportFragmentManager, CallLogPickerBottomSheet.TAG)
+                
+            } catch (e: Exception) {
+                Toast.makeText(activity, "Error loading call logs: ${e.message}", Toast.LENGTH_SHORT).show()
             }
-        )
-        confirmDialog.show()
+        }
+    }
+    
+    /**
+     * Hiển thị dialog xác nhận block cho phone number
+     */
+    private fun showConfirmBlockDialogForPhoneNumber(phoneNumber: String) {
+        // Load contact info từ phone number (nếu có)
+        activity.lifecycleScope.launch {
+            try {
+                val contacts = withContext(Dispatchers.IO) {
+                    contactCache.getAllContacts()
+                }
+                
+                // Tìm contact theo phone number
+                val matchedContact = contacts.find { it.phoneNumber == phoneNumber }
+                
+                val contact = if (matchedContact != null) {
+                    // Sử dụng thông tin contact có sẵn
+                    matchedContact
+                } else {
+                    // Tạo contact object mới với phone number
+                    Contact(
+                        id = 0L,
+                        displayName = phoneNumber,
+                        phoneNumber = phoneNumber,
+                        photoUri = null,
+                        simId = 0,
+                        simName = "",
+                        email = null,
+                        isFavorite = false,
+                        note = null,
+                        isEmergency = false,
+                        isBlocked = false
+                    )
+                }
+                
+                // Show confirmation dialog
+                val confirmDialog = ConfirmBlockContactDialog(
+                    context = activity,
+                    contact = contact,
+                    onConfirmBlock = { confirmedContact ->
+                        // Add phone number to blocked list
+                        onNumberAdded(confirmedContact.phoneNumber)
+                        dismiss()
+                    }
+                )
+                confirmDialog.show()
+                
+            } catch (e: Exception) {
+                Toast.makeText(activity, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
     
     /**
@@ -207,8 +283,18 @@ class AddNumberDialog(
      */
     private fun hasContactsPermission(): Boolean {
         return ContextCompat.checkSelfPermission(
-            context,
+            activity,
             Manifest.permission.READ_CONTACTS
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+    
+    /**
+     * Kiểm tra quyền truy cập call log
+     */
+    private fun hasCallLogPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(
+            activity,
+            Manifest.permission.READ_CALL_LOG
         ) == PackageManager.PERMISSION_GRANTED
     }
 }

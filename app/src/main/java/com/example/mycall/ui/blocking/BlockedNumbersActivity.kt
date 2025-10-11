@@ -284,7 +284,7 @@ class BlockedNumbersActivity : AppCompatActivity() {
     
     private fun showAddNumberDialog() {
         val dialog = AddNumberDialog(
-            context = this,
+            activity = this,
             onNumberAdded = { phoneNumber ->
                 addBlockedNumber(phoneNumber)
             }
