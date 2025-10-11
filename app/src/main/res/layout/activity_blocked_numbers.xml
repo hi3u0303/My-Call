@@ -57,7 +57,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Select"
-                android:textColor="#FF007AFF"
+                android:textColor="@color/button_action_positive"
                 android:textSize="16sp" />
 
         </LinearLayout>
@@ -89,7 +89,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Hủy"
-                    android:textColor="#FF666666"
+                    android:textColor="@color/text_secondary"
                     android:textSize="16sp" />
 
             </LinearLayout>
@@ -112,7 +112,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Restore"
-                    android:textColor="#FF007AFF"
+                    android:textColor="@color/button_action_positive"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -151,7 +151,7 @@
             android:background="@android:color/transparent"
             android:textSize="16sp"
             android:textColor="@color/text_primary"
-            android:textColorHint="#898A8D"
+            android:textColorHint="@color/hint_text_color"
             android:imeOptions="actionSearch" />
 
         <ImageView
@@ -162,7 +162,7 @@
             android:padding="2dp"
             android:layout_marginEnd="6dp"
             android:contentDescription="Voice Search"
-            app:tint="#898A8D" />
+            app:tint="@color/hint_text_color" />
 
     </LinearLayout>
 

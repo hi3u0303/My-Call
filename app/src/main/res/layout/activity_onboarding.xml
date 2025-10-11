@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/white"
+    android:background="@color/background_primary"
     android:fitsSystemWindows="true"
     tools:context=".ui.onboarding.OnboardingActivity">
 
@@ -65,7 +65,7 @@
             android:textSize="16sp"
             android:visibility="gone"
             app:cornerRadius="8dp"
-            app:strokeColor="@color/gray_600"
+            app:strokeColor="@color/button_stroke_color"
             app:strokeWidth="1dp"
             android:layout_marginBottom="12dp"/>
 
@@ -76,10 +76,10 @@
             android:layout_height="56dp"
             android:layout_weight="1"
             android:text="@string/next"
-            android:textColor="@android:color/white"
+            android:textColor="@color/button_start_text"
             android:textSize="16sp"
             android:textStyle="bold"
-            app:backgroundTint="@color/black"
+            app:backgroundTint="@color/button_continue_color"
             app:cornerRadius="10dp"
             android:layout_marginBottom="12dp"/>
     </LinearLayout>
@@ -93,11 +93,11 @@
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="58dp"
         android:text="@string/get_started"
-        android:textColor="@android:color/white"
+        android:textColor="@color/button_start_text"
         android:textSize="16sp"
         android:textStyle="bold"
         android:visibility="gone"
-        app:backgroundTint="@color/black"
+        app:backgroundTint="@color/button_continue_color"
         app:cornerRadius="10dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

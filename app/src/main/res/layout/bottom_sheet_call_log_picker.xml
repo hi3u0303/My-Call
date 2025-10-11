@@ -65,7 +65,7 @@
                 android:background="@android:color/transparent"
                 android:textSize="16sp"
                 android:textColor="@color/text_primary"
-                android:textColorHint="#898A8D"
+                android:textColorHint="@color/hint_text_color"
                 android:imeOptions="actionSearch"
                 android:inputType="text" />
 

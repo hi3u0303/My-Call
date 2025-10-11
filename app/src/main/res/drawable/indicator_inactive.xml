@@ -4,6 +4,6 @@
     <size
         android:width="6dp"
         android:height="6dp" />
-    <solid android:color="#E5E5E5" />
+    <solid android:color="@color/indicator_inactive_color" />
 </shape>
 

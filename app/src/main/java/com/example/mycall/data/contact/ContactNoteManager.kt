@@ -32,18 +32,29 @@ class ContactNoteManager(private val context: Context) {
                 return@withContext false
             }
             
+            // Lấy RAW_CONTACT_ID từ CONTACT_ID
+            val rawContactId = getRawContactId(contactId)
+            if (rawContactId == null) {
+                Log.e(TAG, "Could not find raw contact ID for contact ID: $contactId")
+                return@withContext false
+            }
+            
+            Log.d(TAG, "Found raw contact ID: $rawContactId for contact ID: $contactId")
+            
             // Kiểm tra xem note đã tồn tại chưa
-            val existingNoteId = getExistingNoteId(contactId)
+            val existingNoteId = getExistingNoteIdByRawContact(rawContactId)
             
             if (existingNoteId != null) {
                 // Cập nhật note hiện có
+                Log.d(TAG, "Updating existing note ID: $existingNoteId")
                 updateExistingNote(existingNoteId, note)
             } else {
                 // Tạo note mới
-                createNewNote(contactId, note)
+                Log.d(TAG, "Creating new note for raw contact ID: $rawContactId")
+                createNewNote(rawContactId, note)
             }
             
-            Log.d(TAG, "Successfully saved note for contact ID: $contactId")
+            Log.d(TAG, "Successfully saved note for contact ID: $contactId (raw contact: $rawContactId)")
             true
         } catch (e: Exception) {
             Log.e(TAG, "Error saving contact note", e)
@@ -58,9 +69,12 @@ class ContactNoteManager(private val context: Context) {
      */
     suspend fun getContactNote(contactId: Long): String? = withContext(Dispatchers.IO) {
         try {
+            Log.d(TAG, "Getting note for contact ID: $contactId")
+            
             val projection = arrayOf(
                 ContactsContract.Data._ID,
-                ContactsContract.Data.DATA1 // Note content
+                ContactsContract.Data.DATA1, // Note content
+                ContactsContract.Data.RAW_CONTACT_ID
             )
             
             val selection = "${ContactsContract.Data.CONTACT_ID} = ? AND ${ContactsContract.Data.MIMETYPE} = ?"
@@ -80,12 +94,19 @@ class ContactNoteManager(private val context: Context) {
             cursor?.use {
                 if (it.moveToFirst()) {
                     val noteIndex = it.getColumnIndex(ContactsContract.Data.DATA1)
+                    val rawContactIdIndex = it.getColumnIndex(ContactsContract.Data.RAW_CONTACT_ID)
+                    
                     if (noteIndex >= 0) {
-                        return@withContext it.getString(noteIndex)
+                        val note = it.getString(noteIndex)
+                        val rawContactId = if (rawContactIdIndex >= 0) it.getLong(rawContactIdIndex) else -1
+                        
+                        Log.d(TAG, "Found note for contact ID: $contactId (raw contact: $rawContactId), length: ${note?.length ?: 0}")
+                        return@withContext note
                     }
                 }
             }
             
+            Log.d(TAG, "No note found for contact ID: $contactId")
             null
         } catch (e: Exception) {
             Log.e(TAG, "Error getting contact note", e)
@@ -181,8 +202,97 @@ class ContactNoteManager(private val context: Context) {
     }
     
     /**
-     * Lấy ID của note hiện có (nếu có)
+     * Lấy RAW_CONTACT_ID từ CONTACT_ID
+     * Ưu tiên raw contact của Google hoặc Phone account
      */
+    private fun getRawContactId(contactId: Long): Long? {
+        try {
+            val projection = arrayOf(
+                ContactsContract.RawContacts._ID,
+                ContactsContract.RawContacts.ACCOUNT_TYPE
+            )
+            val selection = "${ContactsContract.RawContacts.CONTACT_ID} = ?"
+            val selectionArgs = arrayOf(contactId.toString())
+            
+            var rawContactId: Long? = null
+            var preferredRawContactId: Long? = null
+            
+            val cursor: Cursor? = context.contentResolver.query(
+                ContactsContract.RawContacts.CONTENT_URI,
+                projection,
+                selection,
+                selectionArgs,
+                null
+            )
+            
+            cursor?.use {
+                while (it.moveToNext()) {
+                    val rawIdIndex = it.getColumnIndex(ContactsContract.RawContacts._ID)
+                    val accountTypeIndex = it.getColumnIndex(ContactsContract.RawContacts.ACCOUNT_TYPE)
+                    
+                    if (rawIdIndex >= 0) {
+                        val rawId = it.getLong(rawIdIndex)
+                        
+                        // Lưu raw contact ID đầu tiên
+                        if (rawContactId == null) {
+                            rawContactId = rawId
+                        }
+                        
+                        // Ưu tiên Google hoặc Phone account
+                        if (accountTypeIndex >= 0) {
+                            val accountType = it.getString(accountTypeIndex)
+                            if (accountType == "com.google" || accountType == "com.android.contacts") {
+                                preferredRawContactId = rawId
+                                Log.d(TAG, "Found preferred raw contact: $rawId (account: $accountType)")
+                            }
+                        }
+                    }
+                }
+            }
+            
+            return preferredRawContactId ?: rawContactId
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "Error getting raw contact ID", e)
+            return null
+        }
+    }
+    
+    /**
+     * Lấy ID của note hiện có bằng RAW_CONTACT_ID
+     */
+    private fun getExistingNoteIdByRawContact(rawContactId: Long): Long? {
+        val projection = arrayOf(ContactsContract.Data._ID)
+        val selection = "${ContactsContract.Data.RAW_CONTACT_ID} = ? AND ${ContactsContract.Data.MIMETYPE} = ?"
+        val selectionArgs = arrayOf(
+            rawContactId.toString(),
+            ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE
+        )
+        
+        val cursor: Cursor? = context.contentResolver.query(
+            ContactsContract.Data.CONTENT_URI,
+            projection,
+            selection,
+            selectionArgs,
+            null
+        )
+        
+        cursor?.use {
+            if (it.moveToFirst()) {
+                val idIndex = it.getColumnIndex(ContactsContract.Data._ID)
+                if (idIndex >= 0) {
+                    return it.getLong(idIndex)
+                }
+            }
+        }
+        
+        return null
+    }
+    
+    /**
+     * Lấy ID của note hiện có (nếu có) - deprecated, dùng getExistingNoteIdByRawContact
+     */
+    @Deprecated("Use getExistingNoteIdByRawContact instead")
     private fun getExistingNoteId(contactId: Long): Long? {
         val projection = arrayOf(ContactsContract.Data._ID)
         val selection = "${ContactsContract.Data.CONTACT_ID} = ? AND ${ContactsContract.Data.MIMETYPE} = ?"
@@ -231,16 +341,17 @@ class ContactNoteManager(private val context: Context) {
     }
     
     /**
-     * Tạo note mới
+     * Tạo note mới với RAW_CONTACT_ID
      */
-    private fun createNewNote(contactId: Long, note: String) {
+    private fun createNewNote(rawContactId: Long, note: String) {
         val values = ContentValues().apply {
-            put(ContactsContract.Data.CONTACT_ID, contactId)
+            put(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
             put(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE)
             put(ContactsContract.Data.DATA1, note)
         }
         
-        context.contentResolver.insert(ContactsContract.Data.CONTENT_URI, values)
+        val insertedUri = context.contentResolver.insert(ContactsContract.Data.CONTENT_URI, values)
+        Log.d(TAG, "Inserted new note with URI: $insertedUri for raw contact: $rawContactId")
     }
     
     
@@ -350,29 +461,48 @@ class ContactNoteManager(private val context: Context) {
     
     /**
      * Internal method to get contact ID by phone number
+     * Sử dụng PhoneLookup để tự động normalize phone numbers
      */
     private fun getContactIdByPhoneInternal(phoneNumber: String): Long? {
-        val projection = arrayOf(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
-        val selection = "${ContactsContract.CommonDataKinds.Phone.NUMBER} = ?"
-        val selectionArgs = arrayOf(phoneNumber)
-        
-        val cursor: Cursor? = context.contentResolver.query(
-            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-            projection,
-            selection,
-            selectionArgs,
-            null
-        )
-        
-        cursor?.use {
-            if (it.moveToFirst()) {
-                val contactIdIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
-                if (contactIdIndex >= 0) {
-                    return it.getLong(contactIdIndex)
+        try {
+            // Chuẩn hóa số điện thoại (loại bỏ khoảng trắng, dấu gạch ngang, v.v.)
+            val normalizedPhone = phoneNumber.replace(Regex("[\\s-()]"), "")
+            
+            Log.d(TAG, "Looking up contact ID for phone: $normalizedPhone (original: $phoneNumber)")
+            
+            // Sử dụng PhoneLookup - tự động normalize và match phone numbers
+            val lookupUri = android.net.Uri.withAppendedPath(
+                ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+                android.net.Uri.encode(normalizedPhone)
+            )
+            
+            val projection = arrayOf(ContactsContract.PhoneLookup._ID)
+            
+            val cursor: Cursor? = context.contentResolver.query(
+                lookupUri,
+                projection,
+                null,
+                null,
+                null
+            )
+            
+            cursor?.use {
+                if (it.moveToFirst()) {
+                    val contactIdIndex = it.getColumnIndex(ContactsContract.PhoneLookup._ID)
+                    if (contactIdIndex >= 0) {
+                        val contactId = it.getLong(contactIdIndex)
+                        Log.d(TAG, "Found contact ID: $contactId for phone: $normalizedPhone")
+                        return contactId
+                    }
                 }
             }
+            
+            Log.w(TAG, "No contact found for phone number: $normalizedPhone")
+            return null
+            
+        } catch (e: Exception) {
+            Log.e(TAG, "Error looking up contact ID by phone number", e)
+            return null
         }
-        
-        return null
     }
 }

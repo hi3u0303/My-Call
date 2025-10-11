@@ -158,7 +158,7 @@
                     android:layout_gravity="center"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/background_contact_item_transparent"
-                    app:tint="#CACACA" />
+                    app:tint="@color/text_secondary" />
 
             </LinearLayout>
 

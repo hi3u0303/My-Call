@@ -118,6 +118,7 @@ class FakeCallActivity : AppCompatActivity() {
         private const val TAG = "FakeCallActivity"
         private const val REQUEST_PERMISSION_READ_MEDIA_IMAGES = 1001
         private const val REQUEST_PERMISSION_READ_MEDIA_IMAGES_BG = 1002
+        private const val REQUEST_PERMISSION_READ_CONTACTS = 1003
         
         // Keys for SharedPreferences
         private const val PREF_SELECTED_BACKGROUND = "selected_background"
@@ -234,9 +235,12 @@ class FakeCallActivity : AppCompatActivity() {
      */
     private fun loadContactsAsync(onComplete: () -> Unit = {}) {
         if (contactsLoaded) {
+            Log.d(TAG, "Contacts already loaded, count: ${contactList.size}")
             onComplete()
             return
         }
+        
+        Log.d(TAG, "Starting to load contacts...")
         
         // Show loading dialog
         loadingDialog = ProgressDialog(this).apply {
@@ -249,6 +253,7 @@ class FakeCallActivity : AppCompatActivity() {
             try {
                 // Load all contacts from phone (Google, Local, SIM) using optimized method
                 val contacts = withContext(Dispatchers.IO) {
+                    Log.d(TAG, "Loading contacts in IO thread...")
                     contactHelper.getAllContactsOptimized()
                 }
                 
@@ -257,17 +262,42 @@ class FakeCallActivity : AppCompatActivity() {
                     contactList.clear()
                     contactList.addAll(contacts)
                     contactsLoaded = true
-                    Log.d(TAG, "Loaded ${contactList.size} contacts")
+                    Log.d(TAG, "Successfully loaded ${contactList.size} contacts")
                     
                     loadingDialog?.dismiss()
                     loadingDialog = null
                     
+                    if (contactList.isEmpty()) {
+                        Log.w(TAG, "No contacts found after loading")
+                        Toast.makeText(
+                            this@FakeCallActivity,
+                            "No contacts found. Make sure you have contacts saved.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    
                     onComplete()
+                }
+            } catch (e: SecurityException) {
+                withContext(Dispatchers.Main) {
+                    Log.e(TAG, "SecurityException: Permission denied", e)
+                    Toast.makeText(
+                        this@FakeCallActivity,
+                        "Permission denied. Please grant contacts permission.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    
+                    loadingDialog?.dismiss()
+                    loadingDialog = null
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Log.e(TAG, "Error loading contacts", e)
-                    Toast.makeText(this@FakeCallActivity, "Error loading contacts", Toast.LENGTH_SHORT).show()
+                    Log.e(TAG, "Error loading contacts: ${e.message}", e)
+                    Toast.makeText(
+                        this@FakeCallActivity,
+                        "Error loading contacts: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
                     
                     loadingDialog?.dismiss()
                     loadingDialog = null
@@ -499,6 +529,18 @@ class FakeCallActivity : AppCompatActivity() {
         soundManager.playKeyClickSound()
         vibrationManager.vibrateButtonClick()
         
+        // Kiểm tra quyền contacts trước
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS)
+            != PackageManager.PERMISSION_GRANTED) {
+            
+            // Yêu cầu cấp quyền
+            requestPermissions(
+                arrayOf(Manifest.permission.READ_CONTACTS),
+                REQUEST_PERMISSION_READ_CONTACTS
+            )
+            return
+        }
+        
         // Load contacts first if not loaded
         loadContactsAsync {
             showContactPickerBottomSheet()
@@ -509,20 +551,35 @@ class FakeCallActivity : AppCompatActivity() {
      * Show BottomSheet to pick a contact
      */
     private fun showContactPickerBottomSheet() {
-        if (contactList.isEmpty()) {
-            Toast.makeText(this, "No contacts available", Toast.LENGTH_SHORT).show()
+        // Kiểm tra activity state
+        if (isFinishing || isDestroyed) {
+            Log.w(TAG, "Activity is finishing or destroyed, cannot show bottom sheet")
             return
         }
         
-        val bottomSheet = ContactPickerBottomSheet(contactList) { contact ->
-            selectedContact = contact
-            selectedAvatarUri = null
-            selectedAvatarBitmap = null
-            updateContactInfo()
-            Toast.makeText(this, "Selected: ${contact.displayName}", Toast.LENGTH_SHORT).show()
+        if (contactList.isEmpty()) {
+            Toast.makeText(this, "No contacts available. Please check contacts permission.", Toast.LENGTH_LONG).show()
+            Log.w(TAG, "Contact list is empty")
+            return
         }
         
-        bottomSheet.show(supportFragmentManager, ContactPickerBottomSheet.TAG)
+        try {
+            Log.d(TAG, "Showing contact picker with ${contactList.size} contacts")
+            
+            val bottomSheet = ContactPickerBottomSheet(contactList) { contact ->
+                selectedContact = contact
+                selectedAvatarUri = null
+                selectedAvatarBitmap = null
+                updateContactInfo()
+                Toast.makeText(this, "Selected: ${contact.displayName}", Toast.LENGTH_SHORT).show()
+            }
+            
+            bottomSheet.show(supportFragmentManager, ContactPickerBottomSheet.TAG)
+            Log.d(TAG, "Contact picker bottom sheet shown successfully")
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing contact picker", e)
+            Toast.makeText(this, "Error showing contacts: ${e.message}", Toast.LENGTH_LONG).show()
+        }
     }
     
     /**
@@ -599,6 +656,16 @@ class FakeCallActivity : AppCompatActivity() {
                     openBackgroundPicker()
                 } else {
                     Toast.makeText(this, "Permission denied to read images", Toast.LENGTH_SHORT).show()
+                }
+            }
+            REQUEST_PERMISSION_READ_CONTACTS -> {
+                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    // Quyền được cấp, load contacts
+                    loadContactsAsync {
+                        showContactPickerBottomSheet()
+                    }
+                } else {
+                    Toast.makeText(this, "Permission denied to read contacts", Toast.LENGTH_SHORT).show()
                 }
             }
         }

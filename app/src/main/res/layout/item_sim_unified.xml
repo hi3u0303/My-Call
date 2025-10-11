@@ -3,55 +3,69 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="12dp"
-    android:background="?attr/selectableItemBackground"
-    android:clickable="true"
-    android:focusable="true">
+    android:orientation="vertical">
 
-    <!-- SIM Icon -->
-    <ImageView
-        android:id="@+id/image_sim_icon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:src="@drawable/ic_sim_card"
-        android:layout_marginEnd="12dp"
-        app:tint="@color/text_secondary" />
-
-    <!-- SIM Name -->
-    <TextView
-        android:id="@+id/text_sim_name"
-        android:layout_width="0dp"
+    <!-- Content Container -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:text="Sim 1"
-        android:textSize="17sp"
-        android:textColor="@color/text_primary"
-        android:fontFamily="sans-serif" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true">
 
-    <!-- Phone Number -->
-    <TextView
-        android:id="@+id/text_phone_number"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="012 345 6789"
-        android:textSize="17sp"
-        android:textColor="@color/primary_blue"
-        android:fontFamily="sans-serif" />
+        <!-- SIM Icon -->
+        <ImageView
+            android:id="@+id/image_sim_icon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_sim_card"
+            android:layout_marginEnd="12dp"
+            app:tint="@color/text_secondary" />
 
-    <!-- Hidden views - kept for compatibility -->
-    <TextView
-        android:id="@+id/text_carrier_name"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:visibility="gone" />
+        <!-- SIM Name -->
+        <TextView
+            android:id="@+id/text_sim_name"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Sim 1"
+            android:textSize="17sp"
+            android:textColor="@color/text_primary"
+            android:fontFamily="sans-serif" />
 
-    <TextView
-        android:id="@+id/text_sim_status"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:visibility="gone" />
+        <!-- Phone Number -->
+        <TextView
+            android:id="@+id/text_phone_number"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="012 345 6789"
+            android:textSize="17sp"
+            android:textColor="@color/primary_blue"
+            android:fontFamily="sans-serif" />
+
+        <!-- Hidden views - kept for compatibility -->
+        <TextView
+            android:id="@+id/text_carrier_name"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/text_sim_status"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <!-- Divider -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider_line" />
 
 </LinearLayout>

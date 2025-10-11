@@ -4,6 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/background_primary"
     android:fitsSystemWindows="true">
 
     <!-- Onboarding Image with rounded background -->
@@ -12,6 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="100dp"
+        app:cardBackgroundColor="@color/onboarding_image_background"
         app:cardElevation="0dp"
         app:layout_constraintDimensionRatio="1:1"
         app:layout_constraintEnd_toEndOf="parent"
@@ -23,7 +25,7 @@
             android:id="@+id/frameBackground"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@android:color/transparent">
+            android:background="@color/onboarding_image_background">
 
             <ImageView
                 android:id="@+id/ivOnboarding"

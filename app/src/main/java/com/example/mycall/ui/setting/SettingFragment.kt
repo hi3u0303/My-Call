@@ -19,12 +19,17 @@ import com.example.mycall.ui.wallpaper.WallpaperSelectionActivity
 import com.example.mycall.utils.SoundManager
 import com.example.mycall.utils.ThemeHelper
 import com.example.mycall.fake.FakeCallActivity
+import com.example.mycall.ui.onboarding.OnboardingActivity
+import com.example.mycall.ui.onboarding.PrivacyPolicyActivity
+import com.example.mycall.data.sim.SIMHelper
+import com.example.mycall.ui.keypad.SIMSelectionDialog
 
 class SettingFragment : Fragment() {
 
     private var _binding: FragmentSettingBinding? = null
     private lateinit var sharedPreferences: SharedPreferences
     private lateinit var soundManager: SoundManager
+    private lateinit var simHelper: SIMHelper
 
     // Thuộc tính này chỉ hợp lệ giữa onCreateView và
     // onDestroyView.
@@ -41,6 +46,7 @@ class SettingFragment : Fragment() {
         // Khởi tạo SharedPreferences và SoundManager
         sharedPreferences = requireContext().getSharedPreferences("app_settings", 0)
         soundManager = SoundManager.getInstance(requireContext())
+        simHelper = SIMHelper(requireContext())
         
         setupClickListeners()
         loadSettings()
@@ -79,6 +85,24 @@ class SettingFragment : Fragment() {
         binding.cardFakeCall.setOnClickListener {
             soundManager.playKeyClickSound()
             showFakeCallOptions()
+        }
+        
+        // Test Onboarding card
+        binding.cardTestOnboarding.setOnClickListener {
+            soundManager.playKeyClickSound()
+            testOnboardingScreen()
+        }
+        
+        // Test Privacy Policy card
+        binding.cardTestPrivacy.setOnClickListener {
+            soundManager.playKeyClickSound()
+            testPrivacyPolicyScreen()
+        }
+        
+        // Test SIM Selection Dialog card
+        binding.cardTestSimSelection.setOnClickListener {
+            soundManager.playKeyClickSound()
+            testSIMSelectionDialog()
         }
     }
     
@@ -210,6 +234,63 @@ class SettingFragment : Fragment() {
         // Mở FakeCallActivity
         val intent = Intent(requireContext(), FakeCallActivity::class.java)
         startActivity(intent)
+    }
+    
+    private fun testOnboardingScreen() {
+        val currentTheme = ThemeHelper.getSavedTheme(requireContext())
+        val themeName = ThemeHelper.getThemeDisplayName(currentTheme)
+        
+        Toast.makeText(
+            requireContext(),
+            "Opening Onboarding in $themeName mode",
+            Toast.LENGTH_SHORT
+        ).show()
+        
+        val intent = Intent(requireContext(), OnboardingActivity::class.java)
+        startActivity(intent)
+    }
+    
+    private fun testPrivacyPolicyScreen() {
+        val currentTheme = ThemeHelper.getSavedTheme(requireContext())
+        val themeName = ThemeHelper.getThemeDisplayName(currentTheme)
+        
+        Toast.makeText(
+            requireContext(),
+            "Opening Privacy Policy in $themeName mode",
+            Toast.LENGTH_SHORT
+        ).show()
+        
+        val intent = Intent(requireContext(), PrivacyPolicyActivity::class.java)
+        startActivity(intent)
+    }
+    
+    private fun testSIMSelectionDialog() {
+        val availableSIMs = simHelper.getAvailableSIMCards()
+        
+        if (availableSIMs.isEmpty()) {
+            Toast.makeText(
+                requireContext(),
+                "No SIM cards found",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        
+        Toast.makeText(
+            requireContext(),
+            "Opening SIM Selection Dialog (${availableSIMs.size} SIM${if (availableSIMs.size > 1) "s" else ""} found)",
+            Toast.LENGTH_SHORT
+        ).show()
+        
+        val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
+            Toast.makeText(
+                requireContext(),
+                "Selected: ${selectedSIM.displayName} (${selectedSIM.carrierName})",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+        
+        dialog.show(parentFragmentManager, "sim_selection_dialog")
     }
 
     override fun onDestroyView() {

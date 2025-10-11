@@ -499,6 +499,13 @@ class ContactsFragment : BaseFragment() {
                     Toast.makeText(context, "Cần quyền gọi điện", Toast.LENGTH_LONG).show()
                 }
             }
+            REQUEST_WRITE_CONTACTS_PERMISSION -> {
+                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    Toast.makeText(context, "Write contacts permission granted", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, "Write contacts permission is required to delete contact", Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
     
@@ -662,6 +669,7 @@ class ContactsFragment : BaseFragment() {
         private const val REQUEST_PERMISSIONS = 1001
         private const val REQUEST_CONTACT_PERMISSIONS = 1002
         private const val REQUEST_CALL_PERMISSION = 1003
+        private const val REQUEST_WRITE_CONTACTS_PERMISSION = 1004
         private const val REQUEST_CONTACT_DETAIL = 1005
     }
 }

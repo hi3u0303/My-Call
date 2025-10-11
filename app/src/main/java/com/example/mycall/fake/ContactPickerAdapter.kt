@@ -18,7 +18,7 @@ class ContactPickerAdapter(
     private lateinit var avatarHelper: AvatarHelper
 
     class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val imageAvatar: ImageView = itemView.findViewById(R.id.image_avatar)
+        val imageAvatar: ImageView = itemView.findViewById(R.id.img_avatar)
         val textContactName: TextView = itemView.findViewById(R.id.text_contact_name)
         val imageFavorite: ImageView = itemView.findViewById(R.id.text_favorite_status)
     }

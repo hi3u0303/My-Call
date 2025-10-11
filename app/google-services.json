@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "983384502335",
+    "project_id": "mycall-85128",
+    "storage_bucket": "mycall-85128.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:983384502335:android:a4c78a77ff374fceeb088a",
+        "android_client_info": {
+          "package_name": "com.example.mycall"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZQU8K6Rmq8nn723dqt_qfXiEIHnu0Sxg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

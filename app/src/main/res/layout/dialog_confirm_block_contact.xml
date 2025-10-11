@@ -74,7 +74,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="0.5dp"
-        android:background="#E0E0E0" />
+        android:background="@color/divider_line" />
 
     <!-- Button container -->
     <LinearLayout
@@ -91,7 +91,7 @@
             android:layout_weight="1"
             android:text="Cancel"
             android:textSize="17sp"
-            android:textColor="@color/black"
+            android:textColor="@color/button_action_positive"
             android:gravity="center"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
@@ -103,7 +103,7 @@
         <View
             android:layout_width="0.5dp"
             android:layout_height="match_parent"
-            android:background="#E0E0E0" />
+            android:background="@color/divider_line" />
 
         <!-- Block button -->
         <TextView
@@ -113,7 +113,7 @@
             android:layout_weight="1"
             android:text="Block"
             android:textSize="17sp"
-            android:textColor="#FF3B30"
+            android:textColor="@color/button_action_destructive"
             android:textStyle="bold"
             android:gravity="center"
             android:background="?attr/selectableItemBackground"

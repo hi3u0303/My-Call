@@ -211,7 +211,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Delete"
-            android:textColor="#F44336"
+            android:textColor="@color/button_action_destructive"
             android:textSize="14sp"
             android:textStyle="normal" />
 

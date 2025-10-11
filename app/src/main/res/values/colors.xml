@@ -73,7 +73,48 @@
     <!-- Settings fragment background -->
     <color name="setting_fragment_background">#FFFFFF</color>
     
-    <!-- Keypad colors -->
-    <color name="keypad_button_background">#E5E5E5</color>
+    <!-- Keypad divider -->
     <color name="keypad_divider">#CFCFCF</color>
+    
+    <!-- Button colors for onboarding/permission -->
+    <color name="button_stroke_color">#757575</color>
+    
+    <!-- Onboarding image background -->
+    <color name="onboarding_image_background">#FFFFFF</color>
+    
+    <!-- Onboarding indicator colors -->
+    <color name="indicator_active_color">@color/black</color>
+    <color name="indicator_inactive_color">#E5E5E5</color>
+    
+    <!-- Action button colors -->
+    <color name="button_action_positive">#007AFF</color>
+    <color name="button_action_destructive">#FF3B30</color>
+    
+    <!-- Hint and search colors -->
+    <color name="hint_text_color">#898A8D</color>
+    
+    <!-- Background selection overlay -->
+    <color name="background_selected_overlay">#8000FF00</color>
+    
+    <!-- Button secondary background -->
+    <color name="button_secondary_background">#000000</color>
+    
+    <!-- Avatar colors -->
+    <color name="avatar_background">#000000</color>
+    <color name="avatar_stroke">#FFFFFF</color>
+    
+    <!-- Keypad button colors -->
+    <color name="keypad_button_background">#E5E5E5</color>
+    <color name="keypad_button_pressed">#F0F0F0</color>
+    <color name="keypad_button_stroke">#E0E0E0</color>
+    <color name="keypad_button_stroke_pressed">#CCCCCC</color>
+    
+    <!-- Contact info background -->
+    <color name="contact_info_background">#F5F5F5</color>
+    
+    <!-- Shadow overlay -->
+    <color name="shadow_overlay">#1A000000</color>
+    
+    <!-- Ripple effect -->
+    <color name="ripple_primary_blue">#20007AFF</color>
 </resources>

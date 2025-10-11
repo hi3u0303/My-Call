@@ -155,7 +155,7 @@ class ContactHelper(private val context: Context) {
                 while (it.moveToNext()) {
                     try {
                         val id = it.getLong(idIndex)
-                        val displayName = it.getString(nameIndex) ?: "Không tên"
+                        val displayName = it.getString(nameIndex) ?: "No name"
                         val phoneNumber = it.getString(numberIndex) ?: ""
                         val photoUri = it.getString(photoIndex)
                         
@@ -416,6 +416,92 @@ class ContactHelper(private val context: Context) {
             simContacts.distinctBy { it.phoneNumber }
         } else {
             simContacts
+        }
+    }
+    
+    /**
+     * Xóa contact khỏi hệ thống Android
+     * @param contactId ID của contact cần xóa
+     * @return true nếu xóa thành công, false nếu thất bại
+     */
+    fun deleteContact(contactId: Long): Boolean {
+        return try {
+            // Xóa contact bằng cách xóa RawContact
+            val uri = ContactsContract.RawContacts.CONTENT_URI
+            val selection = "${ContactsContract.RawContacts.CONTACT_ID} = ?"
+            val selectionArgs = arrayOf(contactId.toString())
+            
+            val deletedRows = context.contentResolver.delete(uri, selection, selectionArgs)
+            
+            if (deletedRows > 0) {
+                Log.d(TAG, "Successfully deleted contact ID: $contactId ($deletedRows rows)")
+                true
+            } else {
+                Log.w(TAG, "No rows deleted for contact ID: $contactId")
+                false
+            }
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Permission denied for deleting contact", e)
+            false
+        } catch (e: Exception) {
+            Log.e(TAG, "Error deleting contact ID: $contactId", e)
+            false
+        }
+    }
+    
+    /**
+     * Xóa contact theo số điện thoại
+     * @param phoneNumber Số điện thoại của contact cần xóa
+     * @return true nếu xóa thành công, false nếu thất bại
+     */
+    fun deleteContactByPhoneNumber(phoneNumber: String): Boolean {
+        return try {
+            // Tìm contact ID từ số điện thoại
+            val contactId = getContactIdByPhoneNumber(phoneNumber)
+            
+            if (contactId != null) {
+                deleteContact(contactId)
+            } else {
+                Log.w(TAG, "Contact not found for phone number: $phoneNumber")
+                false
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error deleting contact by phone number: $phoneNumber", e)
+            false
+        }
+    }
+    
+    /**
+     * Lấy contact ID từ số điện thoại
+     */
+    private fun getContactIdByPhoneNumber(phoneNumber: String): Long? {
+        return try {
+            val uri = ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+            val projection = arrayOf(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
+            val selection = "${ContactsContract.CommonDataKinds.Phone.NUMBER} = ?"
+            val selectionArgs = arrayOf(phoneNumber)
+            
+            val cursor = context.contentResolver.query(
+                uri,
+                projection,
+                selection,
+                selectionArgs,
+                null
+            )
+            
+            cursor?.use {
+                if (it.moveToFirst()) {
+                    val idIndex = it.getColumnIndex(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
+                    if (idIndex >= 0) {
+                        return it.getLong(idIndex)
+                    }
+                }
+            }
+            
+            null
+        } catch (e: Exception) {
+            Log.e(TAG, "Error getting contact ID for phone number: $phoneNumber", e)
+            null
         }
     }
     

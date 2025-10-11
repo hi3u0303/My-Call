@@ -25,6 +25,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.example.mycall.R
 import com.example.mycall.data.contact.Contact
+import com.example.mycall.data.contact.ContactHelper
 import com.example.mycall.data.sim.SIMAccount
 import com.example.mycall.data.sim.SIMHelper
 import com.example.mycall.call.CallOutgoingManager
@@ -43,6 +44,7 @@ class ContactContextMenu(
     private lateinit var simHelper: SIMHelper
     private lateinit var callOutgoingManager: CallOutgoingManager
     private lateinit var avatarHelper: AvatarHelper
+    private lateinit var contactHelper: ContactHelper
     private var rootView: ViewGroup? = null
     private var dimView: View? = null
     private var isDismissingAll: Boolean = false
@@ -51,6 +53,7 @@ class ContactContextMenu(
         simHelper = SIMHelper(context)
         callOutgoingManager = CallOutgoingManager(context)
         avatarHelper = AvatarHelper(context)
+        contactHelper = ContactHelper(context)
         
         // Lấy root view và áp dụng blur effect
         applyBlurEffect()
@@ -426,10 +429,57 @@ class ContactContextMenu(
     }
     
     private fun deleteContact() {
-        // TODO: Implement actual contact deletion from system contacts
-        // For now, just show a confirmation and call the callback
-        Toast.makeText(context, "Đã xóa liên hệ: ${contact.displayName}", Toast.LENGTH_SHORT).show()
-        onContactDeleted()
+        // Check permission
+        if (!checkWriteContactsPermission()) {
+            requestWriteContactsPermission()
+            return
+        }
+        
+        // Show custom confirmation dialog
+        val deleteDialog = DeleteContactConfirmDialog(
+            context = context,
+            contact = contact,
+            onDeleteConfirmed = {
+                performDeleteContact()
+            }
+        )
+        deleteDialog.show()
+    }
+    
+    private fun performDeleteContact() {
+        // Perform deletion in background thread
+        Thread {
+            try {
+                val success = contactHelper.deleteContact(contact.id)
+                
+                // Update UI on main thread
+                (context as? androidx.fragment.app.FragmentActivity)?.runOnUiThread {
+                    if (success) {
+                        Toast.makeText(
+                            context, 
+                            "Successfully deleted ${contact.displayName}", 
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        onContactDeleted()
+                    } else {
+                        Toast.makeText(
+                            context, 
+                            "Unable to delete contact. Please try again.", 
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("ContactContextMenu", "Error deleting contact", e)
+                (context as? androidx.fragment.app.FragmentActivity)?.runOnUiThread {
+                    Toast.makeText(
+                        context, 
+                        "Error deleting contact: ${e.message}", 
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }.start()
     }
     
     private fun checkCallPermission(): Boolean {
@@ -449,7 +499,26 @@ class ContactContextMenu(
         }
     }
     
+    private fun checkWriteContactsPermission(): Boolean {
+        return ActivityCompat.checkSelfPermission(
+            context,
+            Manifest.permission.WRITE_CONTACTS
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+    
+    private fun requestWriteContactsPermission() {
+        if (context is androidx.fragment.app.FragmentActivity) {
+            ActivityCompat.requestPermissions(
+                context as androidx.fragment.app.FragmentActivity,
+                arrayOf(Manifest.permission.WRITE_CONTACTS),
+                REQUEST_WRITE_CONTACTS_PERMISSION
+            )
+            Toast.makeText(context, "Write contacts permission is required to delete contact", Toast.LENGTH_LONG).show()
+        }
+    }
+    
     companion object {
         private const val REQUEST_CALL_PERMISSION = 1001
+        private const val REQUEST_WRITE_CONTACTS_PERMISSION = 1004
     }
 }

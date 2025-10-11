@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     id("kotlin-parcelize")
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -59,6 +60,12 @@ dependencies {
     annotationProcessor("com.github.bumptech.glide:compiler:4.16.0")
     
     // No external swipe library needed - using custom implementation
+    
+    // Firebase BOM - quản lý version tất cả thư viện Firebase
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    
+    // Firebase Analytics
+    implementation("com.google.firebase:firebase-analytics-ktx")
     
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

@@ -79,12 +79,12 @@
                     android:src="@drawable/ic_check"
                     android:layout_marginEnd="4dp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Done"
-                    android:textSize="16sp"
-                    android:textColor="#007AFF"/>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Done"
+                android:textSize="16sp"
+                android:textColor="@color/button_action_positive"/>
 
             </LinearLayout>
 
@@ -104,12 +104,12 @@
                     android:src="@drawable/ic_delete"
                     android:layout_marginEnd="4dp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Clear"
-                    android:textColor="#FFFF3B30"
-                    android:textSize="16sp"/>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Clear"
+                android:textColor="@color/button_action_destructive"
+                android:textSize="16sp"/>
 
             </LinearLayout>
 
@@ -146,7 +146,7 @@
             android:background="@android:color/transparent"
             android:textSize="16sp"
             android:textColor="@color/text_primary"
-            android:textColorHint="#898A8D"
+            android:textColorHint="@color/hint_text_color"
             android:imeOptions="actionSearch" />
 
         <ImageView
@@ -157,7 +157,7 @@
             android:padding="2dp"
             android:layout_marginEnd="6dp"
             android:contentDescription="Voice Search"
-            app:tint="#898A8D" />
+            app:tint="@color/hint_text_color" />
 
     </LinearLayout>
 
@@ -233,7 +233,7 @@
             android:layout_height="wrap_content"
             android:text="No favorites added"
             android:textSize="16sp"
-            android:textColor="#8A8A8E"
+            android:textColor="@color/text_secondary"
             android:gravity="center" />
 
     </LinearLayout>

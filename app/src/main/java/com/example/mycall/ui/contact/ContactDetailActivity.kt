@@ -15,6 +15,9 @@ import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+
+import android.os.Handler
+import android.os.Looper
 import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.text.TextWatcher
@@ -71,6 +74,11 @@ class ContactDetailActivity : AppCompatActivity() {
     private var contactPhotoUri: Uri? = null
     private var pendingPhotoUri: Uri? = null // URI đang chờ permission để lưu
     
+    // Handler và Runnable để debounce note saving
+    private val noteSaveHandler = Handler(Looper.getMainLooper())
+    private var noteSaveRunnable: Runnable? = null
+    private var isLoadingNote = false // Flag để tránh trigger save khi load
+    
     // Các thành phần giao diện người dùng
     private lateinit var buttonBack: ImageView
     private lateinit var buttonEdit: Button
@@ -94,7 +102,7 @@ class ContactDetailActivity : AppCompatActivity() {
     private lateinit var actionSendMessage: LinearLayout
     private lateinit var actionShareContact: LinearLayout
     private lateinit var actionAddFavorite: LinearLayout
-    private lateinit var actionAddEmergency: LinearLayout
+    private lateinit var actionResetAvatar: LinearLayout
     private lateinit var actionBlockCaller: LinearLayout
     private lateinit var textFavoriteAction: TextView
     
@@ -212,6 +220,22 @@ class ContactDetailActivity : AppCompatActivity() {
         syncBlockStatus()
     }
     
+    override fun onPause() {
+        super.onPause()
+        // Lưu note ngay lập tức khi rời khỏi activity
+        noteSaveRunnable?.let { 
+            noteSaveHandler.removeCallbacks(it)
+            // Chạy ngay lập tức thay vì chờ
+            it.run()
+        }
+    }
+    
+    override fun onDestroy() {
+        super.onDestroy()
+        // Cleanup handler để tránh memory leak
+        noteSaveRunnable?.let { noteSaveHandler.removeCallbacks(it) }
+    }
+    
     private fun initViews() {
         buttonBack = findViewById(R.id.button_back)
         buttonEdit = findViewById(R.id.button_edit)
@@ -234,7 +258,7 @@ class ContactDetailActivity : AppCompatActivity() {
         actionSendMessage = findViewById(R.id.action_send_message)
         actionShareContact = findViewById(R.id.action_share_contact)
         actionAddFavorite = findViewById(R.id.action_add_favorite)
-        actionAddEmergency = findViewById(R.id.action_add_emergency)
+        actionResetAvatar = findViewById(R.id.action_reset_avatar)
         actionBlockCaller = findViewById(R.id.action_block_caller)
         textFavoriteAction = findViewById(R.id.text_favorite_action)
     }
@@ -313,21 +337,34 @@ class ContactDetailActivity : AppCompatActivity() {
             toggleFavorite()
         }
         
-        actionAddEmergency.setOnClickListener {
-            toggleEmergency()
+        actionResetAvatar.setOnClickListener {
+            resetAvatar()
         }
         
         actionBlockCaller.setOnClickListener {
             toggleBlock()
         }
         
-        // Thêm text watcher cho ghi chú
+        // Thêm text watcher cho ghi chú với debouncing
         editTextNote.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: android.text.Editable?) {
-                // Tự động lưu ghi chú khi người dùng gõ
-                saveContactNoteToDatabase()
+                // Bỏ qua nếu đang load note từ database
+                if (isLoadingNote) {
+                    return
+                }
+                
+                // Hủy runnable trước đó (nếu có)
+                noteSaveRunnable?.let { noteSaveHandler.removeCallbacks(it) }
+                
+                // Tạo runnable mới để lưu sau 500ms
+                noteSaveRunnable = Runnable {
+                    saveContactNoteToDatabase()
+                }
+                
+                // Đặt lịch lưu sau 500ms (debouncing)
+                noteSaveHandler.postDelayed(noteSaveRunnable!!, 500)
             }
         })
     }
@@ -701,11 +738,107 @@ class ContactDetailActivity : AppCompatActivity() {
         sendBroadcast(intent)
     }
     
-    private fun toggleEmergency() {
-        contact = contact.copy(isEmergency = !contact.isEmergency)
-        Toast.makeText(this, 
-            if (contact.isEmergency) "Added to emergency contacts" else "Removed from emergency contact",
-            Toast.LENGTH_SHORT).show()
+    /**
+     * Reset avatar về chữ cái đầu - xóa ảnh avatar hiện tại
+     */
+    private fun resetAvatar() {
+        // Hiển thị custom dialog trước khi reset
+        val dialog = ResetAvatarDialog(
+            context = this,
+            contactName = contact.displayName,
+            onConfirmReset = {
+                performResetAvatar()
+            },
+            onCancelClick = {
+                // Dialog bị cancel - không làm gì cả
+            }
+        )
+        dialog.show()
+    }
+    
+    /**
+     * Thực hiện reset avatar
+     */
+    private fun performResetAvatar() {
+        // Hiển thị loading toast
+        Toast.makeText(this, "Resetting avatar...", Toast.LENGTH_SHORT).show()
+        
+        // Reset UI ngay lập tức - hiển thị avatar chữ cái
+        setAvatarWithPhoto(contact.displayName, null)
+        setContactPhotoAvatarWithPhoto(contact.displayName, null)
+        setCompactAvatarWithPhoto(contact.displayName, null)
+        
+        // Xóa ảnh khỏi database trong background
+        CoroutineScope(Dispatchers.Main).launch {
+            try {
+                val success = withContext(Dispatchers.IO) {
+                    deleteContactPhotoFromDatabase()
+                }
+                
+                if (success) {
+                    Log.d("ContactDetailActivity", "Avatar reset successfully - photo removed from database")
+                    Toast.makeText(
+                        this@ContactDetailActivity,
+                        "Avatar reset to initials successfully!",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    
+                    // Clear cached photo URI
+                    contactPhotoUri = null
+                } else {
+                    Log.w("ContactDetailActivity", "Failed to remove photo from database, but UI updated")
+                    Toast.makeText(
+                        this@ContactDetailActivity,
+                        "Avatar reset in app (database update may have failed)",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (e: Exception) {
+                Log.e("ContactDetailActivity", "Error resetting avatar", e)
+                Toast.makeText(
+                    this@ContactDetailActivity,
+                    "Avatar reset in app, but error updating database",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+    
+    /**
+     * Xóa ảnh contact khỏi Contacts Database
+     */
+    private fun deleteContactPhotoFromDatabase(): Boolean {
+        try {
+            // Bước 1: Tìm RAW_CONTACT_ID từ phone number
+            val rawContactId = findRawContactIdByPhoneNumber(contact.phoneNumber)
+            if (rawContactId == null) {
+                Log.e("ContactDetailActivity", "Cannot find raw contact ID for phone: ${contact.phoneNumber}")
+                return false
+            }
+            
+            Log.d("ContactDetailActivity", "Found raw contact ID: $rawContactId for deleting photo")
+            
+            // Bước 2: Xóa photo row từ Data table
+            val photoUri = ContactsContract.Data.CONTENT_URI
+            val selection = "${ContactsContract.Data.RAW_CONTACT_ID} = ? AND " +
+                    "${ContactsContract.Data.MIMETYPE} = ?"
+            val selectionArgs = arrayOf(
+                rawContactId.toString(),
+                ContactsContract.CommonDataKinds.Photo.CONTENT_ITEM_TYPE
+            )
+            
+            val deletedRows = contentResolver.delete(photoUri, selection, selectionArgs)
+            
+            Log.d("ContactDetailActivity", "Deleted $deletedRows photo rows from database")
+            return deletedRows > 0
+            
+        } catch (e: SecurityException) {
+            Log.e("ContactDetailActivity", "Permission denied to delete contact photo", e)
+            return false
+        } catch (e: Exception) {
+            Log.e("ContactDetailActivity", "Error deleting photo from contacts database", e)
+            return false
+        }
     }
     
     private fun toggleBlock() {
@@ -820,11 +953,20 @@ class ContactDetailActivity : AppCompatActivity() {
                     contactNoteManager.getContactNoteByPhone(contact.phoneNumber)
                 }
                 
+                // Set flag để tránh trigger TextWatcher khi set text
+                isLoadingNote = true
+                
                 // Đặt ghi chú trong EditText
                 editTextNote.setText(note ?: "")
                 
+                // Reset flag sau khi set text
+                isLoadingNote = false
+                
                 // Cập nhật đối tượng liên hệ
                 contact = contact.copy(note = note)
+                
+                // Log để debug
+                Log.d("ContactDetailActivity", "Loaded note from database: ${note?.take(50)}")
                 
                 // Kiểm tra xem liên hệ có được đồng bộ với Google không
                 val isGoogleSynced = withContext(Dispatchers.IO) {
@@ -836,8 +978,15 @@ class ContactDetailActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 Log.e("ContactDetailActivity", "Error loading contact note", e)
+                
+                // Set flag để tránh trigger TextWatcher khi set text
+                isLoadingNote = true
+                
                 // Quay lại ghi chú từ intent nếu tải cơ sở dữ liệu thất bại
                 editTextNote.setText(contact.note ?: "")
+                
+                // Reset flag
+                isLoadingNote = false
             }
         }
     }
@@ -847,6 +996,8 @@ class ContactDetailActivity : AppCompatActivity() {
      */
     private fun saveContactNoteToDatabase() {
         val note = editTextNote.text.toString()
+        
+        Log.d("ContactDetailActivity", "Attempting to save note (${note.length} chars) for ${contact.phoneNumber}")
         
         // Cập nhật đối tượng liên hệ ngay lập tức để đảm bảo tính nhất quán UI
         contact = contact.copy(note = note)
@@ -860,7 +1011,7 @@ class ContactDetailActivity : AppCompatActivity() {
                 
                 if (success) {
                     noteChanged = true
-                    Log.d("ContactDetailActivity", "Note saved successfully to Contacts database")
+                    Log.d("ContactDetailActivity", "✓ Note saved successfully to Contacts database (${note.length} chars)")
                     
                     // Kiểm tra xem liên hệ có được đồng bộ với Google không
                     val isGoogleSynced = withContext(Dispatchers.IO) {
@@ -868,13 +1019,14 @@ class ContactDetailActivity : AppCompatActivity() {
                     }
                     
                     if (isGoogleSynced) {
-                        Log.d("ContactDetailActivity", "Note will be synced with Google Account")
+                        Log.d("ContactDetailActivity", "✓ Note will be synced with Google Account")
                     }
                 } else {
-                    Log.e("ContactDetailActivity", "Failed to save note to Contacts database")
+                    Log.e("ContactDetailActivity", "✗ Failed to save note to Contacts database - Contact may not exist in database")
+                    // Không hiển thị Toast để tránh làm phiền người dùng khi gõ
                 }
             } catch (e: Exception) {
-                Log.e("ContactDetailActivity", "Error saving contact note", e)
+                Log.e("ContactDetailActivity", "✗ Error saving contact note: ${e.message}", e)
             }
         }
     }

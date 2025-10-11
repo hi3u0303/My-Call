@@ -4,14 +4,18 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:color="@android:color/transparent"
-    android:paddingTop="16dp">
+    android:background="@android:color/transparent"
+    android:padding="8dp">
 
+    <!-- Header và SIM List Container -->
     <LinearLayout
+        android:id="@+id/container_header_sim_list"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@drawable/bg_bottom_sheet">
+        android:layout_marginHorizontal="8dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_bottom_sheet_light_gray">
 
         <!-- Header -->
         <TextView
@@ -19,10 +23,15 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif"
             android:gravity="center"
-            android:paddingVertical="12dp"
+            android:paddingVertical="8dp"
             android:text="Choose your phone number"
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/divider_line" />
 
         <!-- SIM Selection RecyclerView -->
         <androidx.recyclerview.widget.RecyclerView
@@ -30,23 +39,26 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:overScrollMode="never"
-            android:paddingHorizontal="0dp" />
+            android:paddingBottom="8dp" />
 
     </LinearLayout>
 
-
     <!-- Cancel Button -->
-    <Button
+    <TextView
         android:id="@+id/button_cancel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Cancel"
-        android:textSize="16sp"
+        android:textSize="18sp"
         android:textStyle="bold"
         android:textColor="@color/primary_blue"
-        android:background="@color/background_primary"
+        android:background="@drawable/bg_bottom_sheet_white"
+        android:gravity="center"
         android:paddingVertical="16dp"
-        android:layout_marginTop="8dp"
-        style="@style/Widget.Material3.Button.TextButton" />
+        android:layout_marginHorizontal="8dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackground" />
 
 </LinearLayout>
+
