@@ -345,11 +345,11 @@ class CallActivity : AppCompatActivity() {
             }
         }
         
-        // 4. button_add: Add new call while current call is active
+        // 4. button_add: Mở trang thêm contact mặc định của hệ thống
         buttonAdd.setOnClickListener {
             // Rung khi nhấn nút add
             vibrationManager.vibrateButtonClick()
-            showAddCallDialog()
+            openAddContactPage()
         }
         
         buttonEndCall.setOnClickListener {
@@ -546,58 +546,86 @@ class CallActivity : AppCompatActivity() {
     }
     
     /**
-     * Hiển thị dialog để thêm cuộc gọi mới
+     * Mở trang edit contact hoặc thêm contact mặc định của hệ thống
+     * Cuộc gọi vẫn tiếp tục diễn ra trong background
      */
-    private fun showAddCallDialog() {
-        val input = android.widget.EditText(this).apply {
-            hint = "Enter phone number"
-            inputType = android.text.InputType.TYPE_CLASS_PHONE
-        }
-        
-        AlertDialog.Builder(this)
-            .setTitle("Add new call")
-            .setMessage("Enter phone number to call more:")
-            .setView(input)
-            .setPositiveButton("Gọi") { _, _ ->
-                val phoneNumber = input.text.toString().trim()
-                if (phoneNumber.isNotEmpty()) {
-                    makeAdditionalCall(phoneNumber)
-                } else {
-                    Toast.makeText(this, "Please enter phone number", Toast.LENGTH_SHORT).show()
+    private fun openAddContactPage() {
+        try {
+            // Tìm contact URI dựa trên số điện thoại
+            val contactUri = findContactUriByPhoneNumber(callerNumber)
+            
+            val intent = if (contactUri != null) {
+                // Contact đã tồn tại → Mở trang edit contact
+                Log.d(TAG, "Contact found, opening edit page for URI: $contactUri")
+                Intent(Intent.ACTION_EDIT).apply {
+                    data = contactUri
+                }
+            } else {
+                // Contact chưa tồn tại → Mở trang thêm contact mới
+                Log.d(TAG, "Contact not found, opening add new contact page")
+                Intent(Intent.ACTION_INSERT).apply {
+                    type = ContactsContract.Contacts.CONTENT_TYPE
+                    
+                    // Pre-fill số điện thoại hiện tại nếu có
+                    if (!callerNumber.isNullOrEmpty()) {
+                        putExtra(ContactsContract.Intents.Insert.PHONE, callerNumber)
+                    }
+                    
+                    // Pre-fill tên nếu có (từ SIM hoặc caller ID)
+                    if (!callerName.isNullOrEmpty() && callerName != callerNumber) {
+                        putExtra(ContactsContract.Intents.Insert.NAME, callerName)
+                    }
                 }
             }
-            .setNegativeButton("Hủy", null)
-            .show()
-    }
-    
-    /**
-     * Thực hiện cuộc gọi thêm
-     */
-    private fun makeAdditionalCall(phoneNumber: String) {
-        try {
-            // Hold current call first
-            if (callManager.isHold.value != true) {
-                callManager.holdCall()
-                Toast.makeText(this, "Current call placed on hold", Toast.LENGTH_SHORT).show()
-            }
             
-            // Start new call using Intent
-            val intent = Intent(Intent.ACTION_CALL).apply {
-                data = Uri.parse("tel:$phoneNumber")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
+            // Không dùng FLAG_ACTIVITY_NEW_TASK để activity CallActivity vẫn ở trong stack
+            // Khi người dùng hoàn tất edit/add contact, họ sẽ quay lại màn hình cuộc gọi
             
+            // Kiểm tra xem có ứng dụng nào có thể xử lý Intent này không
             if (intent.resolveActivity(packageManager) != null) {
                 startActivity(intent)
-                Toast.makeText(this, "Calling $phoneNumber", Toast.LENGTH_SHORT).show()
+                Log.d(TAG, "Opened contact page - Call continues in background")
             } else {
-                Toast.makeText(this, "Unable to make call", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Không tìm thấy ứng dụng Danh bạ", Toast.LENGTH_SHORT).show()
+                Log.w(TAG, "No app found to handle contact intent")
             }
             
         } catch (e: Exception) {
-            Log.e(TAG, "Error making additional call", e)
-            Toast.makeText(this, "Error while making call: ${e.message}", Toast.LENGTH_SHORT).show()
+            Log.e(TAG, "Error opening contact page", e)
+            Toast.makeText(this, "Lỗi khi mở trang danh bạ: ${e.message}", Toast.LENGTH_SHORT).show()
         }
+    }
+    
+    /**
+     * Tìm URI của contact dựa trên số điện thoại
+     * @return URI của contact nếu tìm thấy, null nếu không tìm thấy
+     */
+    private fun findContactUriByPhoneNumber(phoneNumber: String?): Uri? {
+        if (phoneNumber.isNullOrEmpty()) {
+            return null
+        }
+        
+        try {
+            val uri = Uri.withAppendedPath(
+                ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+                Uri.encode(phoneNumber)
+            )
+            
+            val projection = arrayOf(ContactsContract.PhoneLookup._ID)
+            
+            contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val contactId = cursor.getLong(cursor.getColumnIndexOrThrow(ContactsContract.PhoneLookup._ID))
+                    val contactUri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_URI, contactId.toString())
+                    Log.d(TAG, "Found contact ID: $contactId for phone: $phoneNumber")
+                    return contactUri
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error finding contact by phone number", e)
+        }
+        
+        return null
     }
     
     /**

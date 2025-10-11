@@ -46,7 +46,6 @@ class PermissionActivity : AppCompatActivity() {
         
         if (result.resultCode == RESULT_OK) {
             Log.d("PermissionActivity", "Successfully set as default dialer")
-            Toast.makeText(this, "The app has been set as the default dialer!", Toast.LENGTH_SHORT).show()
             // Lưu trạng thái đã hoàn thành và chuyển đến MainActivity
             savePermissionCompleted()
             navigateToMain()
@@ -58,7 +57,6 @@ class PermissionActivity : AppCompatActivity() {
                 val roleManager = getSystemService(RoleManager::class.java)
                 if (roleManager.isRoleHeld(RoleManager.ROLE_DIALER)) {
                     // Thực ra đã được set thành công
-                    Toast.makeText(this, "The app is already the default dialer!", Toast.LENGTH_SHORT).show()
                     savePermissionCompleted()
                     navigateToMain()
                 } else {
@@ -84,8 +82,13 @@ class PermissionActivity : AppCompatActivity() {
         // Setup system window insets handling
         setupSystemWindowInsets()
         
-        // Khởi tạo SharedPreferences
-        sharedPreferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        // Khởi tạo SharedPreferences với device protected storage để tương thích với Android 15
+        val deviceContext = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+            createDeviceProtectedStorageContext()
+        } else {
+            this
+        }
+        sharedPreferences = deviceContext.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
 
         setupClickListeners()
         checkPermissionsAndDefaultDialer()
@@ -116,7 +119,6 @@ class PermissionActivity : AppCompatActivity() {
         // Kiểm tra permissions trước
         if (!PermissionHelper.hasAllRequiredPermissions(this)) {
             Log.d("PermissionActivity", "Missing required permissions")
-            Toast.makeText(this, "Permission is required to use the application", Toast.LENGTH_SHORT).show()
             PermissionHelper.requestRequiredPermissions(this, REQUEST_PERMISSIONS_CODE)
             return
         }
@@ -196,7 +198,6 @@ class PermissionActivity : AppCompatActivity() {
                     requestRoleLauncher.launch(intent)
                 } else {
                     Log.d("PermissionActivity", "Already holds ROLE_DIALER")
-                    Toast.makeText(this, "The app is already the default dialer!", Toast.LENGTH_SHORT).show()
                     savePermissionCompleted()
                     navigateToMain()
                 }
@@ -220,7 +221,6 @@ class PermissionActivity : AppCompatActivity() {
                 val isCurrentlyDefault = currentDefault == packageName
                 
                 if (isCurrentlyDefault) {
-                    Toast.makeText(this, "The app is already the default dialer!", Toast.LENGTH_SHORT).show()
                     savePermissionCompleted()
                     navigateToMain()
                 } else {
@@ -310,7 +310,6 @@ class PermissionActivity : AppCompatActivity() {
         when (requestCode) {
             REQUEST_PERMISSIONS_CODE -> {
                 if (PermissionHelper.isPermissionGranted(grantResults)) {
-                    Toast.makeText(this, "Authorization successful!", Toast.LENGTH_SHORT).show()
                     // Tiếp tục kiểm tra default dialer
                     checkPermissionsAndDefaultDialer()
                 } else {
@@ -320,12 +319,12 @@ class PermissionActivity : AppCompatActivity() {
             }
             REQUEST_NOTIFICATION_PERMISSIONS_CODE -> {
                 if (PermissionHelper.isPermissionGranted(grantResults)) {
-                    Toast.makeText(this, "Notification permission granted!", Toast.LENGTH_SHORT).show()
+                    // Permission granted, continue
+                    checkPermissionsAndDefaultDialer()
                 } else {
-                    Toast.makeText(this, "Without notification permission, some features may not work", Toast.LENGTH_LONG).show()
+                    // Permission denied but continue anyway
+                    checkPermissionsAndDefaultDialer()
                 }
-                // Tiếp tục kiểm tra default dialer
-                checkPermissionsAndDefaultDialer()
             }
         }
     }
@@ -400,12 +399,24 @@ class PermissionActivity : AppCompatActivity() {
         private const val REQUEST_NOTIFICATION_PERMISSIONS_CODE = 1002
         
         fun isPermissionCompleted(context: Context): Boolean {
-            val prefs = context.getSharedPreferences("MyCallPrefs", Context.MODE_PRIVATE)
+            // Sử dụng device protected storage để tương thích với Android 15
+            val deviceContext = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                context.createDeviceProtectedStorageContext()
+            } else {
+                context
+            }
+            val prefs = deviceContext.getSharedPreferences("MyCallPrefs", Context.MODE_PRIVATE)
             return prefs.getBoolean("permission_completed", false)
         }
         
         fun resetPermissionStatus(context: Context) {
-            val prefs = context.getSharedPreferences("MyCallPrefs", Context.MODE_PRIVATE)
+            // Sử dụng device protected storage để tương thích với Android 15
+            val deviceContext = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                context.createDeviceProtectedStorageContext()
+            } else {
+                context
+            }
+            val prefs = deviceContext.getSharedPreferences("MyCallPrefs", Context.MODE_PRIVATE)
             prefs.edit().putBoolean("permission_completed", false).apply()
         }
     }

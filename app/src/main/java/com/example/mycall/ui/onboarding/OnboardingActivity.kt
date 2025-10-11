@@ -31,7 +31,13 @@ class OnboardingActivity : AppCompatActivity() {
         binding = ActivityOnboardingBinding.inflate(layoutInflater)
         setContentView(binding.root)
         
-        sharedPreferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        // Sử dụng device protected storage để tương thích với Android 15
+        val deviceContext = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+            createDeviceProtectedStorageContext()
+        } else {
+            this
+        }
+        sharedPreferences = deviceContext.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
         
         setupViewPager()
         setupIndicators(3)
@@ -160,12 +166,24 @@ class OnboardingActivity : AppCompatActivity() {
 
     companion object {
         fun isOnboardingCompleted(context: Context): Boolean {
-            val prefs = context.getSharedPreferences("MyCallPrefs", Context.MODE_PRIVATE)
+            // Sử dụng device protected storage để tương thích với Android 15
+            val deviceContext = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                context.createDeviceProtectedStorageContext()
+            } else {
+                context
+            }
+            val prefs = deviceContext.getSharedPreferences("MyCallPrefs", Context.MODE_PRIVATE)
             return prefs.getBoolean("onboarding_completed", false)
         }
         
         fun resetOnboardingStatus(context: Context) {
-            val prefs = context.getSharedPreferences("MyCallPrefs", Context.MODE_PRIVATE)
+            // Sử dụng device protected storage để tương thích với Android 15
+            val deviceContext = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                context.createDeviceProtectedStorageContext()
+            } else {
+                context
+            }
+            val prefs = deviceContext.getSharedPreferences("MyCallPrefs", Context.MODE_PRIVATE)
             prefs.edit().putBoolean("onboarding_completed", false).apply()
         }
     }
