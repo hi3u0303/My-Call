@@ -15,13 +15,16 @@ class FavoritesAdapter(
     private var favorites: List<Contact>,
     private val onInfoClick: (Contact) -> Unit,
     private val onRemoveFavoriteClick: (Contact) -> Unit,
-    private val onContactLongClick: (Contact, View) -> Unit
+    private val onContactLongClick: (Contact, View) -> Unit,
+    private val onDeleteClick: (Contact) -> Unit
 ) : RecyclerView.Adapter<FavoritesAdapter.FavoriteViewHolder>() {
     
     private lateinit var avatarHelper: AvatarHelper
+    private var isEditMode = false
 
     class FavoriteViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val imageAvatar: ShapeableImageView = itemView.findViewById(R.id.image_avatar)
+        val iconDelete: ImageView = itemView.findViewById(R.id.icon_delete)
+        val imageAvatar: ImageView = itemView.findViewById(R.id.image_avatar)
         val textContactName: TextView = itemView.findViewById(R.id.text_contact_name)
         val textPhoneNumber: TextView = itemView.findViewById(R.id.text_phone_number)
         val iconFavorite: ImageView = itemView.findViewById(R.id.icon_favorite)
@@ -49,20 +52,38 @@ class FavoritesAdapter(
         // Set avatar with initials
         avatarHelper.setupAvatar(holder.imageAvatar, contact)
         
-        // Set click listener for favorite icon to remove from favorites
-        holder.iconFavorite.setOnClickListener {
-            onRemoveFavoriteClick(contact)
+        // Handle edit mode - show/hide delete icon before avatar
+        holder.iconDelete.visibility = if (isEditMode) View.VISIBLE else View.GONE
+        
+        // Set delete icon click listener
+        holder.iconDelete.setOnClickListener {
+            onDeleteClick(contact)
         }
         
-        // Set click listener for the entire item to show contact info
-        holder.itemView.setOnClickListener {
-            onInfoClick(contact)
-        }
-        
-        // Set long click listener for the entire item to show context menu
-        holder.itemView.setOnLongClickListener {
-            onContactLongClick(contact, holder.itemView)
-            true // Return true to consume the long click event
+        if (isEditMode) {
+            // In edit mode: clicking item also triggers delete
+            holder.itemView.setOnClickListener {
+                onDeleteClick(contact)
+            }
+            // Disable long click in edit mode
+            holder.itemView.setOnLongClickListener(null)
+        } else {
+            // Normal mode behavior
+            // Set click listener for favorite icon to remove from favorites
+            holder.iconFavorite.setOnClickListener {
+                onRemoveFavoriteClick(contact)
+            }
+            
+            // Set click listener for the entire item to show contact info
+            holder.itemView.setOnClickListener {
+                onInfoClick(contact)
+            }
+            
+            // Set long click listener for the entire item to show context menu
+            holder.itemView.setOnLongClickListener {
+                onContactLongClick(contact, holder.itemView)
+                true // Return true to consume the long click event
+            }
         }
     }
 
@@ -75,5 +96,10 @@ class FavoritesAdapter(
     
     fun getFavorites(): List<Contact> {
         return favorites
+    }
+    
+    fun setEditMode(editMode: Boolean) {
+        isEditMode = editMode
+        notifyDataSetChanged()
     }
 }

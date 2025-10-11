@@ -15,6 +15,17 @@
         android:paddingEnd="4dp"
         android:gravity="center_vertical">
 
+        <!-- Delete icon for edit mode (before avatar) -->
+        <ImageView
+            android:id="@+id/icon_delete"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:visibility="gone"
+            android:layout_marginEnd="12dp"
+            android:src="@drawable/checkbox_delete"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:padding="4dp" />
+
         <!-- Avatar -->
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/image_avatar"

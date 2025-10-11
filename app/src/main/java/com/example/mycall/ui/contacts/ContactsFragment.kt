@@ -56,6 +56,8 @@ class ContactsFragment : BaseFragment() {
     private var contactList = mutableListOf<Contact>()
     private var allContacts = mutableListOf<Contact>() // Lưu tất cả contacts để search
     private var currentContextMenu: ContactContextMenu? = null // Lưu context menu hiện tại
+    private var isDataLoaded = false // Track nếu data đã được load
+    private var needsForceRefresh = false // Track khi cần force refresh
     
     // Các thành phần giao diện người dùng
     private lateinit var recyclerContactList: RecyclerView
@@ -72,7 +74,8 @@ class ContactsFragment : BaseFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        contactsViewModel = ViewModelProvider(this).get(ContactsViewModel::class.java)
+        // Scope ViewModel theo Activity để giữ state xuyên suốt app lifecycle
+        contactsViewModel = ViewModelProvider(requireActivity()).get(ContactsViewModel::class.java)
         simHelper = SIMHelper(requireContext())
         contactHelper = ContactHelper(requireContext())
         contactCache = ContactCache(requireContext())
@@ -87,7 +90,16 @@ class ContactsFragment : BaseFragment() {
         setupRecyclerView()
         setupAlphabetScroll()
         setupClickListeners()
-        loadAllContacts() // Tự động load tất cả contacts khi mở fragment
+        
+        // Chỉ load contacts lần đầu hoặc khi cần force refresh
+        if (!isDataLoaded || needsForceRefresh) {
+            loadAllContacts()
+            needsForceRefresh = false
+        } else {
+            // Refresh adapter với data đã có sẵn
+            contactAdapter.notifyDataSetChanged()
+            alphabetScrollHelper.initialize(allContacts, contactAdapter)
+        }
         
         return root
     }
@@ -145,6 +157,8 @@ class ContactsFragment : BaseFragment() {
         buttonAddContact.setOnClickListener {
             // Rung khi nhấn nút add contact
             vibrationManager.vibrateButtonClick()
+            // Đánh dấu cần refresh khi quay lại
+            needsForceRefresh = true
             // Chuyển tới ứng dụng thêm liên lạc mặc định của điện thoại
             val intent = Intent(Intent.ACTION_INSERT)
             intent.type = "vnd.android.cursor.dir/contact"
@@ -219,6 +233,9 @@ class ContactsFragment : BaseFragment() {
                 
                 // Khởi tạo alphabet scroll với danh sách liên hệ
                 alphabetScrollHelper.initialize(allContacts, contactAdapter)
+                
+                // Đánh dấu data đã được load
+                isDataLoaded = true
                 
                 val loadTime = System.currentTimeMillis() - startTime
                 val availableSIMs = simHelper.getAvailableSIMCards()
@@ -459,6 +476,7 @@ class ContactsFragment : BaseFragment() {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     // Refresh cache và load contacts sau khi có quyền SIM
                     contactCache.refreshCache()
+                    needsForceRefresh = true
                     loadAllContacts()
                 } else {
                     Toast.makeText(context, "Cần quyền truy cập thông tin SIM", Toast.LENGTH_LONG).show()
@@ -468,6 +486,7 @@ class ContactsFragment : BaseFragment() {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     // Refresh cache và load contacts sau khi có quyền danh bạ
                     contactCache.refreshCache()
+                    needsForceRefresh = true
                     loadAllContacts()
                 } else {
                     Toast.makeText(context, "Cần quyền truy cập danh bạ", Toast.LENGTH_LONG).show()
@@ -579,6 +598,7 @@ class ContactsFragment : BaseFragment() {
             onContactDeleted = {
                 // Làm mới danh sách liên hệ sau khi xóa
                 contactCache.refreshCache()
+                needsForceRefresh = true
                 loadAllContacts()
             },
             onDismiss = {
@@ -622,6 +642,16 @@ class ContactsFragment : BaseFragment() {
     private fun clearAllFavorites() {
         // TODO: Triển khai chức năng xóa tất cả yêu thích
         Toast.makeText(context, "Clear all favorites", Toast.LENGTH_SHORT).show()
+    }
+    
+    override fun onResume() {
+        super.onResume()
+        // Khi quay lại từ add contact hoặc các activity khác
+        // Kiểm tra xem có cần refresh contacts không
+        if (needsForceRefresh && checkPermissions() && checkContactPermissions()) {
+            contactCache.refreshCache()
+            loadAllContacts()
+        }
     }
     
     override fun getMainContentView(): View? {

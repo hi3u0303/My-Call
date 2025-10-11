@@ -11,7 +11,6 @@ import com.example.mycall.data.contact.ContactSearchResult
 import com.example.mycall.utils.AvatarHelper
 
 class ContactSearchResultsAdapter(
-    private val onContactClick: (ContactSearchResult) -> Unit,
     private val onCallClick: (ContactSearchResult) -> Unit
 ) : RecyclerView.Adapter<ContactSearchResultsAdapter.ContactViewHolder>() {
 
@@ -48,7 +47,6 @@ class ContactSearchResultsAdapter(
         private val imgContactIcon: ImageView = itemView.findViewById(R.id.img_contact_icon)
         private val textContactName: TextView = itemView.findViewById(R.id.text_contact_name)
         private val textContactNumber: TextView = itemView.findViewById(R.id.text_contact_number)
-        private val btnCallContact: ImageView = itemView.findViewById(R.id.btn_call_contact)
 
         fun bind(contact: ContactSearchResult) {
             textContactName.text = contact.displayName
@@ -60,18 +58,16 @@ class ContactSearchResultsAdapter(
             // Set avatar
             avatarHelper.setupAvatar(imgContactIcon, contact.displayName, contact.photoUri)
 
-            // Set click listeners
+            // Set click listener - thực hiện cuộc gọi khi click vào item
             itemView.setOnClickListener {
-                onContactClick(contact)
-            }
-
-            btnCallContact.setOnClickListener {
                 onCallClick(contact)
             }
         }
         
         /**
-         * Đổi màu phần số điện thoại trùng khớp với số đang tìm kiếm thành màu đen
+         * Đổi màu phần số điện thoại trùng khớp với số đang tìm kiếm
+         * - Dark mode: màu trắng
+         * - Light mode: màu đen
          */
         private fun highlightPhoneNumber(fullNumber: String, searchQuery: String): CharSequence {
             if (searchQuery.isEmpty()) return fullNumber
@@ -80,12 +76,24 @@ class ContactSearchResultsAdapter(
             val searchQueryLower = searchQuery.lowercase()
             val fullNumberLower = fullNumber.lowercase()
             
+            // Kiểm tra dark mode
+            val isDarkMode = (itemView.context.resources.configuration.uiMode and 
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK) == 
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+            
+            // Chọn màu phù hợp: trắng cho dark mode, đen cho light mode
+            val highlightColor = if (isDarkMode) {
+                android.graphics.Color.WHITE
+            } else {
+                android.graphics.Color.BLACK
+            }
+            
             // Tìm vị trí của search query trong số điện thoại
             val startIndex = fullNumberLower.indexOf(searchQueryLower)
             if (startIndex != -1) {
                 val endIndex = startIndex + searchQuery.length
                 spannableString.setSpan(
-                    android.text.style.ForegroundColorSpan(android.graphics.Color.BLACK),
+                    android.text.style.ForegroundColorSpan(highlightColor),
                     startIndex,
                     endIndex,
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE

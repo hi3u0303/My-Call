@@ -14,7 +14,7 @@ class RecentsViewModel(application: Application) : AndroidViewModel(application)
     
     companion object {
         private const val TAG = "RecentsViewModel"
-        private const val CACHE_DURATION_MS = 30000L // 30 giây
+        private const val CACHE_DURATION_MS = 120000L // 2 phút - tăng để giảm delay khi switch tab
     }
     
     private val _callLogs = MutableLiveData<List<CallLogEntry>>()
@@ -44,20 +44,26 @@ class RecentsViewModel(application: Application) : AndroidViewModel(application)
     
     fun loadCallLogs(forceRefresh: Boolean = false) {
         val currentTime = System.currentTimeMillis()
-        val shouldLoad = forceRefresh || !isDataLoaded || (currentTime - lastLoadTime) > CACHE_DURATION_MS
         
-        if (!shouldLoad) {
-            Log.d(TAG, "Skipping load - data is fresh (${currentTime - lastLoadTime}ms ago)")
-            return
+        // Nếu đã có data và không yêu cầu force refresh, chỉ cần re-apply filters
+        if (!forceRefresh && isDataLoaded && allCallLogs.isNotEmpty()) {
+            val cacheAge = currentTime - lastLoadTime
+            if (cacheAge <= CACHE_DURATION_MS) {
+                Log.d(TAG, "Using cached data (${cacheAge}ms old, ${allCallLogs.size} items)")
+                applyFilters() // Chỉ apply filter lại, không cần load từ database
+                return
+            }
         }
         
+        // Load data từ database
         viewModelScope.launch {
             _isLoading.value = true
             try {
-                Log.d(TAG, "Loading call logs...")
+                Log.d(TAG, "Loading call logs from database...")
                 val startTime = System.currentTimeMillis()
                 
-                val logs = recentsHelper.getCallLogs(100)
+                // Giảm từ 100 xuống 50 để load nhanh hơn
+                val logs = recentsHelper.getCallLogs(50)
                 allCallLogs = logs // Lưu danh sách gốc
                 isDataLoaded = true
                 lastLoadTime = currentTime

@@ -163,10 +163,10 @@
             android:id="@+id/button_voice_search"
             android:layout_width="20dp"
             android:layout_height="20dp"
-            android:src="@drawable/ic_mic"
-            android:padding="2dp"
             android:layout_marginEnd="6dp"
             android:contentDescription="Voice Search"
+            android:padding="2dp"
+            android:src="@drawable/ic_mic"
             app:tint="#898A8D" />
 
     </LinearLayout>

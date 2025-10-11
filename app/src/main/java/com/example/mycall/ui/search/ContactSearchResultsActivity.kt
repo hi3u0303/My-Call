@@ -69,10 +69,6 @@ class ContactSearchResultsActivity : AppCompatActivity() {
     
     private fun setupRecyclerView() {
         adapter = ContactSearchResultsAdapter(
-            onContactClick = { contact ->
-                // Có thể mở chi tiết liên lạc hoặc thực hiện hành động khác
-                Log.d("ContactSearchResults", "Contact clicked: ${contact.displayName}")
-            },
             onCallClick = { contact ->
                 makeCall(contact.phoneNumber)
             }

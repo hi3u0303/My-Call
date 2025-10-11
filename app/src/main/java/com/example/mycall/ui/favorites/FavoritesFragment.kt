@@ -5,9 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -22,6 +26,8 @@ import com.example.mycall.data.sim.SIMContactsHelper
 import com.example.mycall.ui.contact.ContactDetailActivity
 import com.example.mycall.ui.contacts.AlphabetScrollHelper
 import com.example.mycall.ui.contacts.ContactContextMenu
+import com.example.mycall.utils.SoundManager
+import com.example.mycall.utils.VibrationManager
 
 class FavoritesFragment : BaseFragment() {
 
@@ -34,7 +40,11 @@ class FavoritesFragment : BaseFragment() {
     private lateinit var contactCache: ContactCache
     private lateinit var simHelper: SIMHelper
     private lateinit var simContactsHelper: SIMContactsHelper
+    private lateinit var soundManager: SoundManager
+    private lateinit var vibrationManager: VibrationManager
     private var currentContextMenu: ContactContextMenu? = null // Lưu context menu hiện tại
+    private var allFavorites = listOf<Contact>() // Lưu tất cả favorites để search
+    private var isEditMode = false
     
     private val favoritesChangeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -90,6 +100,8 @@ class FavoritesFragment : BaseFragment() {
         contactCache = ContactCache(requireContext())
         simHelper = SIMHelper(requireContext())
         simContactsHelper = SIMContactsHelper(requireContext())
+        soundManager = SoundManager.getInstance(requireContext())
+        vibrationManager = VibrationManager.getInstance(requireContext())
 
         _binding = FragmentFavoritesBinding.inflate(inflater, container, false)
         val root: View = binding.root
@@ -131,7 +143,8 @@ class FavoritesFragment : BaseFragment() {
             favorites = emptyList(),
             onInfoClick = { contact -> handleInfoClick(contact) },
             onRemoveFavoriteClick = { contact -> showRemoveFavoriteDialog(contact) },
-            onContactLongClick = { contact, view -> showContextMenu(contact, view) }
+            onContactLongClick = { contact, view -> showContextMenu(contact, view) },
+            onDeleteClick = { contact -> showDeleteFavoriteDialog(contact) }
         )
 
         binding.recyclerViewFavorites.apply {
@@ -157,22 +170,73 @@ class FavoritesFragment : BaseFragment() {
     }
 
     private fun setupClickListeners() {
-        // Chức năng nút chỉnh sửa
+        // Edit button
         binding.btnEdit.setOnClickListener {
-            // TODO: Triển khai chức năng chế độ chỉnh sửa
-            android.widget.Toast.makeText(context, "Edit mode - Navigate to contacts to add favorites", android.widget.Toast.LENGTH_SHORT).show()
+            vibrationManager.vibrateButtonClick()
+            enterEditMode()
         }
         
-        // Chức năng nút hoàn thành (khi ở chế độ chỉnh sửa)
+        // Done button
         binding.btnDone.setOnClickListener {
-            // TODO: Thoát chế độ chỉnh sửa
-            android.widget.Toast.makeText(context, "Done editing", android.widget.Toast.LENGTH_SHORT).show()
+            vibrationManager.vibrateButtonClick()
+            exitEditMode()
         }
         
-        // Chức năng nút xóa (khi ở chế độ chỉnh sửa)
+        // Clear button
         binding.btnClear.setOnClickListener {
-            // TODO: Xóa tất cả yêu thích với xác nhận
-            android.widget.Toast.makeText(context, "Clear all favorites", android.widget.Toast.LENGTH_SHORT).show()
+            vibrationManager.vibrateImportantButton()
+            showClearAllFavoritesDialog()
+        }
+        
+        // Voice search button - double as clear button when text exists
+        binding.buttonVoiceSearch.setOnClickListener {
+            val currentText = binding.editTextSearch.text.toString()
+            if (currentText.isNotEmpty()) {
+                // Clear search when has text
+                binding.editTextSearch.setText("")
+            } else {
+                // Voice search when no text
+                android.widget.Toast.makeText(context, "Voice search not implemented yet", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+        
+        // Search EditText
+        binding.editTextSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchFavorites(s?.toString() ?: "")
+                updateVoiceSearchButton()
+            }
+            
+            override fun afterTextChanged(s: Editable?) {}
+        })
+    }
+    
+    private fun searchFavorites(query: String) {
+        if (query.isEmpty()) {
+            // Show all favorites
+            favoritesAdapter.updateFavorites(allFavorites)
+            alphabetScrollHelper.updateContacts(allFavorites)
+        } else {
+            // Filter favorites based on query
+            val filteredFavorites = allFavorites.filter { contact ->
+                contact.displayName.contains(query, ignoreCase = true) ||
+                contact.phoneNumber.contains(query, ignoreCase = true)
+            }
+            favoritesAdapter.updateFavorites(filteredFavorites)
+            alphabetScrollHelper.updateContacts(filteredFavorites)
+        }
+    }
+    
+    private fun updateVoiceSearchButton() {
+        val hasText = binding.editTextSearch.text.toString().isNotEmpty()
+        if (hasText) {
+            // Hiển thị biểu tượng xóa khi có văn bản
+            binding.buttonVoiceSearch.setImageResource(com.example.mycall.R.drawable.ic_delete)
+        } else {
+            // Hiển thị biểu tượng mic khi không có văn bản
+            binding.buttonVoiceSearch.setImageResource(com.example.mycall.R.drawable.ic_mic)
         }
     }
 
@@ -181,7 +245,17 @@ class FavoritesFragment : BaseFragment() {
             // Sắp xếp yêu thích theo thứ tự bảng chữ cái cho alphabet scroll
             val sortedFavorites = favorites.sortedBy { it.displayName.lowercase() }
             
-            favoritesAdapter.updateFavorites(sortedFavorites)
+            // Lưu tất cả favorites để search
+            allFavorites = sortedFavorites
+            
+            // Apply search filter if has search query
+            val searchQuery = binding.editTextSearch.text.toString()
+            if (searchQuery.isNotEmpty()) {
+                searchFavorites(searchQuery)
+            } else {
+                favoritesAdapter.updateFavorites(sortedFavorites)
+            }
+            
             updateEmptyState(sortedFavorites.isEmpty())
             
             // Khởi tạo hoặc cập nhật alphabet scroll với yêu thích đã sắp xếp
@@ -232,6 +306,73 @@ class FavoritesFragment : BaseFragment() {
         )
         
         dialog.show()
+    }
+
+    private fun enterEditMode() {
+        isEditMode = true
+        favoritesAdapter.setEditMode(true)
+        
+        // Hide Edit button, show Done and Clear buttons
+        binding.btnEdit.visibility = View.GONE
+        binding.editModeButtons.visibility = View.VISIBLE
+    }
+    
+    private fun exitEditMode() {
+        isEditMode = false
+        favoritesAdapter.setEditMode(false)
+        
+        // Show Edit button, hide Done and Clear buttons
+        binding.btnEdit.visibility = View.VISIBLE
+        binding.editModeButtons.visibility = View.GONE
+    }
+    
+    private fun showDeleteFavoriteDialog(contact: Contact) {
+        val dialog = RemoveFavoriteConfirmationDialog(
+            context = requireContext(),
+            contactName = contact.displayName,
+            onRemoveClick = {
+                performDeleteFavorite(contact)
+            },
+            onCancelClick = { /* Do nothing */ }
+        )
+        dialog.show()
+    }
+    
+    private fun showClearAllFavoritesDialog() {
+        val message = "Do you want to remove all favorites?"
+        
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle("Clear All Favorites")
+            .setMessage(message)
+            .setPositiveButton("Clear") { _, _ ->
+                performClearAllFavorites()
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        dialog.show()
+    }
+    
+    private fun performDeleteFavorite(contact: Contact) {
+        favoritesViewModel.removeFromFavorites(contact)
+        android.widget.Toast.makeText(
+            context, 
+            "Removed ${contact.displayName} from favorites", 
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
+    }
+    
+    private fun performClearAllFavorites() {
+        val allFavorites = favoritesAdapter.getFavorites()
+        allFavorites.forEach { contact ->
+            favoritesViewModel.removeFromFavorites(contact)
+        }
+        
+        exitEditMode()
+        android.widget.Toast.makeText(
+            context, 
+            "All favorites have been removed", 
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
     }
 
     override fun getMainContentView(): View? {

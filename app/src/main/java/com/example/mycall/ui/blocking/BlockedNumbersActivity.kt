@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.mycall.R
 import com.example.mycall.call.CallScreeningHelper
 import com.example.mycall.databinding.ActivityBlockedNumbersBinding
 import com.example.mycall.utils.SoundManager
@@ -60,6 +61,12 @@ class BlockedNumbersActivity : AppCompatActivity() {
     }
     
     private fun setupClickListeners() {
+        // Back button
+        binding.btnBack.setOnClickListener {
+            soundManager.playKeyClickSound()
+            onBackPressedDispatcher.onBackPressed()
+        }
+        
         // Restore button - Enter selection mode
         binding.btnRestore.setOnClickListener {
             soundManager.playKeyClickSound()
@@ -84,36 +91,47 @@ class BlockedNumbersActivity : AppCompatActivity() {
             showAddNumberDialog()
         }
         
-        // Clear search button
-        binding.buttonClearSearch.setOnClickListener {
-            soundManager.playKeyClickSound()
-            binding.searchInput.text.clear()
-        }
-        
-        // Voice search button
+        // Voice search button - double as clear button when text exists
         binding.buttonVoiceSearch.setOnClickListener {
             soundManager.playKeyClickSound()
-            Toast.makeText(this, "Chức năng tìm kiếm bằng giọng nói sẽ được thêm sau", Toast.LENGTH_SHORT).show()
+            val currentText = binding.editTextSearch.text.toString()
+            if (currentText.isNotEmpty()) {
+                // Xóa text khi nhấn nút voice search (giống như clear search)
+                binding.editTextSearch.text.clear()
+            } else {
+                Toast.makeText(this, "Voice search function will be added later", Toast.LENGTH_SHORT).show()
+            }
         }
         
         // Search input
-        binding.searchInput.addTextChangedListener(object : TextWatcher {
+        binding.editTextSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                // Hiển thị nút clear khi có text
-                binding.buttonClearSearch.visibility = if (s?.isNotEmpty() == true) View.VISIBLE else View.GONE
-                
                 // Phát âm thanh click khi người dùng gõ
                 if (count > 0) {
                     soundManager.playKeyClickSound()
                 }
                 
                 filterBlockedNumbers(s?.toString() ?: "")
+                
+                // Update voice search button icon based on text
+                updateVoiceSearchButton()
             }
             
             override fun afterTextChanged(s: Editable?) {}
         })
+    }
+    
+    private fun updateVoiceSearchButton() {
+        val hasText = binding.editTextSearch.text.toString().isNotEmpty()
+        if (hasText) {
+            // Hiển thị biểu tượng xóa khi có văn bản
+            binding.buttonVoiceSearch.setImageResource(R.drawable.ic_delete)
+        } else {
+            // Hiển thị biểu tượng mic khi không có văn bản
+            binding.buttonVoiceSearch.setImageResource(R.drawable.ic_mic)
+        }
     }
     
     private fun enterSelectionMode() {
@@ -265,10 +283,13 @@ class BlockedNumbersActivity : AppCompatActivity() {
     }
     
     private fun showAddNumberDialog() {
-        val dialog = AddNumberDialog { phoneNumber ->
-            addBlockedNumber(phoneNumber)
-        }
-        dialog.show(supportFragmentManager, "AddNumberDialog")
+        val dialog = AddNumberDialog(
+            context = this,
+            onNumberAdded = { phoneNumber ->
+                addBlockedNumber(phoneNumber)
+            }
+        )
+        dialog.show()
     }
     
     private fun addBlockedNumber(phoneNumber: String) {

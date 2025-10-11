@@ -25,7 +25,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:padding="12dp"
-            android:text="Light (Sáng)"
+            android:text="Light "
             android:textColor="@color/text_primary"
             android:textSize="16sp" />
 
@@ -34,7 +34,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:padding="12dp"
-            android:text="Dark (Tối)"
+            android:text="Dark"
             android:textColor="@color/text_primary"
             android:textSize="16sp" />
 
@@ -43,7 +43,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:padding="12dp"
-            android:text="System Default (Theo hệ thống)"
+            android:text="System Default"
             android:textColor="@color/text_primary"
             android:textSize="16sp" />
 

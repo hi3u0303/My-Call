@@ -48,13 +48,15 @@ class RecentsFragment : BaseFragment() {
     
     private val PERMISSION_REQUEST_CODE = 1001
     private var isEditMode = false
+    private var needsForceRefresh = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        viewModel = ViewModelProvider(this)[RecentsViewModel::class.java]
+        // Scope ViewModel theo Activity để giữ cache xuyên suốt app lifecycle
+        viewModel = ViewModelProvider(requireActivity())[RecentsViewModel::class.java]
         simHelper = SIMHelper(requireContext())
         callOutgoingManager = CallOutgoingManager(requireContext())
         soundManager = SoundManager.getInstance(requireContext())
@@ -375,8 +377,8 @@ class RecentsFragment : BaseFragment() {
                 val query = s?.toString() ?: ""
                 viewModel.setSearchQuery(query)
                 
-                // Show/hide clear button based on text content (trim chỉ để check empty)
-                binding.buttonClearSearch.visibility = if (query.trim().isNotEmpty()) View.VISIBLE else View.GONE
+                // Update voice search button icon based on text
+                updateVoiceSearchButton()
             }
             
             override fun afterTextChanged(s: Editable?) {}
@@ -396,29 +398,38 @@ class RecentsFragment : BaseFragment() {
         }
         
         // Handle search bar container click to focus EditText
-        binding.searchBar.setOnClickListener {
+        binding.layoutSearch.setOnClickListener {
             // Rung khi nhấn search bar
             vibrationManager.vibrateButtonClick()
             binding.editTextSearch.requestFocus()
             showKeyboard()
         }
         
-        // Clear search button
-        binding.buttonClearSearch.setOnClickListener {
-            // Rung khi nhấn nút clear search
-            vibrationManager.vibrateButtonClick()
-            binding.editTextSearch.setText("")
-            viewModel.clearSearch()
-            binding.buttonClearSearch.visibility = View.GONE
-            hideKeyboard()
-        }
-        
-        // Voice search button (placeholder for future implementation)
+        // Voice search button - double as clear button when text exists
         binding.buttonVoiceSearch.setOnClickListener {
             // Rung khi nhấn nút voice search
             vibrationManager.vibrateButtonClick()
-            // TODO: Implement voice search functionality
-            android.widget.Toast.makeText(context, "Voice search not implemented yet", android.widget.Toast.LENGTH_SHORT).show()
+            val currentText = binding.editTextSearch.text.toString()
+            if (currentText.isNotEmpty()) {
+                // Clear search khi có text
+                binding.editTextSearch.setText("")
+                viewModel.clearSearch()
+                hideKeyboard()
+            } else {
+                // Voice search khi không có text
+                android.widget.Toast.makeText(context, "Voice search not implemented yet", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    
+    private fun updateVoiceSearchButton() {
+        val hasText = binding.editTextSearch.text.toString().isNotEmpty()
+        if (hasText) {
+            // Hiển thị biểu tượng xóa khi có văn bản
+            binding.buttonVoiceSearch.setImageResource(R.drawable.ic_delete)
+        } else {
+            // Hiển thị biểu tượng mic khi không có văn bản
+            binding.buttonVoiceSearch.setImageResource(R.drawable.ic_mic)
         }
     }
     
@@ -473,9 +484,6 @@ class RecentsFragment : BaseFragment() {
         }
         
         viewModel.searchQuery.observe(viewLifecycleOwner) { query ->
-            // Cập nhật khả năng hiển thị nút xóa dựa trên truy vấn tìm kiếm
-            binding.buttonClearSearch.visibility = if (query.isNotEmpty()) View.VISIBLE else View.GONE
-            
             // Cập nhật EditText nếu nó khác với văn bản hiện tại (để tránh vòng lặp vô hạn)
             if (binding.editTextSearch.text.toString() != query) {
                 binding.editTextSearch.setText(query)
@@ -584,8 +592,8 @@ class RecentsFragment : BaseFragment() {
                 // TỐI ƯU: Refresh SIM cache sau khi thay đổi cấu hình SIM
                 refreshSIMCacheIfNeeded()
                 
-                // Refresh call logs sau khi thực hiện cuộc gọi để đảm bảo danh sách được cập nhật ngay lập tức
-                refreshCallLogs()
+                // Đánh dấu cần refresh để cập nhật khi quay lại fragment
+                needsForceRefresh = true
             } else {
                 android.widget.Toast.makeText(context, "Unable to make call", android.widget.Toast.LENGTH_SHORT).show()
             }
@@ -779,6 +787,9 @@ class RecentsFragment : BaseFragment() {
                 hideDeletingDialog()
                 android.widget.Toast.makeText(context, "The call has been deleted.", android.widget.Toast.LENGTH_SHORT).show()
                 
+                // Đánh dấu cần force refresh lần tới
+                needsForceRefresh = true
+                
             } catch (e: Exception) {
                 // Xử lý lỗi nếu có
                 hideDeletingDialog()
@@ -816,6 +827,9 @@ class RecentsFragment : BaseFragment() {
                 // Đóng dialog và hiển thị thông báo thành công
                 hideDeletingDialog()
                 android.widget.Toast.makeText(context, "All calls have been deleted", android.widget.Toast.LENGTH_SHORT).show()
+                
+                // Đánh dấu cần force refresh lần tới
+                needsForceRefresh = true
                 
             } catch (e: Exception) {
                 // Xử lý lỗi nếu có
@@ -864,17 +878,23 @@ class RecentsFragment : BaseFragment() {
     
     override fun onResume() {
         super.onResume()
-        // Tự động refresh dữ liệu khi fragment được hiển thị lại
-        // Đặc biệt quan trọng khi quay lại từ cuộc gọi
-        refreshCallLogs()
+        // Chỉ force refresh khi cần thiết (sau gọi điện, xóa call log)
+        // Ngược lại sử dụng cache để tránh delay
+        if (needsForceRefresh) {
+            refreshCallLogs()
+            needsForceRefresh = false
+        } else {
+            // Load với cache - nhanh hơn nhiều
+            if (::viewModel.isInitialized) {
+                viewModel.loadCallLogs(forceRefresh = false)
+            }
+        }
     }
     
     override fun onStart() {
         super.onStart()
-        // Chỉ load dữ liệu nếu chưa có hoặc đã quá cũ
-        if (::viewModel.isInitialized) {
-            viewModel.loadCallLogs() // Sẽ tự động kiểm tra cache
-        }
+        // onResume() sẽ xử lý load data, không cần load ở đây
+        // Tránh load 2 lần liên tiếp gây delay
     }
     
     /**

@@ -567,6 +567,8 @@ class KeypadFragment : Fragment() {
             binding.layoutMoreResults.visibility = View.VISIBLE
             // Hiển thị divider khi có more results
             binding.dividerContactMore.visibility = View.VISIBLE
+            // Cập nhật màu icon theo dark mode
+            updateMoreResultsIconColor()
         } else {
             binding.layoutMoreResults.visibility = View.GONE
             // Ẩn divider khi không có more results
@@ -642,7 +644,8 @@ class KeypadFragment : Fragment() {
     }
     
     /**
-     * Đổi màu phần số điện thoại trùng khớp với số đang nhập thành màu đen
+     * Đổi màu phần số điện thoại trùng khớp với số đang nhập
+     * Màu trắng trong dark mode, màu đen trong light mode
      */
     private fun highlightPhoneNumber(fullNumber: String, searchQuery: String): CharSequence {
         if (searchQuery.isEmpty()) return fullNumber
@@ -682,8 +685,17 @@ class KeypadFragment : Fragment() {
                 originalEndIndex = i + 1
             }
             
+            // Kiểm tra dark mode và chọn màu phù hợp
+            val nightModeFlags = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            val isDarkMode = nightModeFlags == Configuration.UI_MODE_NIGHT_YES
+            val highlightColor = if (isDarkMode) {
+                android.graphics.Color.WHITE
+            } else {
+                android.graphics.Color.BLACK
+            }
+            
             spannableString.setSpan(
-                android.text.style.ForegroundColorSpan(android.graphics.Color.BLACK),
+                android.text.style.ForegroundColorSpan(highlightColor),
                 originalStartIndex,
                 originalEndIndex,
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
@@ -726,6 +738,8 @@ class KeypadFragment : Fragment() {
                 binding.textMoreResults.text = "$moreCount more..."
                 binding.layoutMoreResults.visibility = View.VISIBLE
                 binding.dividerContactMore.visibility = View.VISIBLE
+                // Cập nhật màu icon theo dark mode
+                updateMoreResultsIconColor()
                 Log.d("KeypadFragment", "$moreCount more results remaining - showing divider")
             }
         } catch (e: Exception) {
@@ -1028,6 +1042,31 @@ class KeypadFragment : Fragment() {
         }
     }
     
+    
+    /**
+     * Cập nhật màu icon "more results" theo dark mode
+     */
+    private fun updateMoreResultsIconColor() {
+        try {
+            val nightModeFlags = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            val isDarkMode = nightModeFlags == Configuration.UI_MODE_NIGHT_YES
+            
+            if (isDarkMode) {
+                // Dark mode: icon màu trắng
+                binding.imgMoreResultsIcon.setColorFilter(
+                    android.graphics.Color.WHITE,
+                    android.graphics.PorterDuff.Mode.SRC_IN
+                )
+            } else {
+                // Light mode: xóa color filter để dùng màu mặc định
+                binding.imgMoreResultsIcon.clearColorFilter()
+            }
+            
+            Log.d("KeypadFragment", "Updated more results icon color - dark mode: $isDarkMode")
+        } catch (e: Exception) {
+            Log.e("KeypadFragment", "Error updating more results icon color", e)
+        }
+    }
     
     /**
      * Setup guideline positioning to match the original layout proportions

@@ -26,6 +26,7 @@ import com.example.mycall.debug.DefaultDialerComprehensiveDebugger
 import com.example.mycall.debug.DefaultDialerStatusChecker
 import com.example.mycall.ui.permission.PermissionHelper
 import com.example.mycall.ui.onboarding.OnboardingActivity
+import com.example.mycall.ui.onboarding.PrivacyPolicyActivity
 import com.example.mycall.utils.NotificationHelper
 import androidx.appcompat.app.AlertDialog
 
@@ -267,17 +268,30 @@ class PermissionActivity : AppCompatActivity() {
     }
 
     private fun navigateToMain() {
-        // Check if onboarding is completed
-        if (OnboardingActivity.isOnboardingCompleted(this)) {
-            // Navigate to MainActivity
-            val intent = Intent(this, MainActivity::class.java)
-            startActivity(intent)
-        } else {
-            // Navigate to OnboardingActivity
+        // Luồng: Permission → Onboarding → Privacy Policy → MainActivity
+        
+        // Bước 1: Kiểm tra onboarding
+        if (!OnboardingActivity.isOnboardingCompleted(this)) {
+            // Chưa xem onboarding → đi đến OnboardingActivity
             val intent = Intent(this, OnboardingActivity::class.java)
             startActivity(intent)
+            finish()
+            return
         }
-        finish() // Close PermissionActivity
+        
+        // Bước 2: Kiểm tra privacy policy
+        if (!PrivacyPolicyActivity.isPrivacyAccepted(this)) {
+            // Đã xem onboarding nhưng chưa chấp nhận privacy → đi đến PrivacyPolicyActivity
+            val intent = Intent(this, PrivacyPolicyActivity::class.java)
+            startActivity(intent)
+            finish()
+            return
+        }
+        
+        // Bước 3: Đã hoàn thành tất cả → đi đến MainActivity
+        val intent = Intent(this, MainActivity::class.java)
+        startActivity(intent)
+        finish()
     }
 
     private fun savePermissionCompleted() {
@@ -396,3 +410,4 @@ class PermissionActivity : AppCompatActivity() {
         }
     }
 }
+

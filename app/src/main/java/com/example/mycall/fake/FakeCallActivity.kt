@@ -14,12 +14,9 @@ import android.provider.MediaStore
 import android.util.Log
 import android.view.View
 import android.view.Window
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -68,7 +65,9 @@ class FakeCallActivity : AppCompatActivity() {
     private lateinit var cardContactSelection: CardView
     private lateinit var cardBackgroundSelection: CardView
     private lateinit var imageBackgroundPreview: ImageView
-    private lateinit var spinnerCallType: Spinner
+    private lateinit var cardCallType: CardView
+    private lateinit var imageCallTypeIcon: ImageView
+    private lateinit var textSelectedCallType: TextView
     private lateinit var editTextCountdown: EditText
     private lateinit var buttonStart: Button
     private lateinit var buttonBack: Button
@@ -143,14 +142,16 @@ class FakeCallActivity : AppCompatActivity() {
         initManagers()
         setupClickListeners()
         // Don't load contacts in onCreate - lazy load when needed
-        setupSpinners()
+        setupDefaultValues()
     }
     
     private fun initViews() {
         cardContactSelection = findViewById(R.id.card_contact_selection)
         cardBackgroundSelection = findViewById(R.id.card_background_selection)
         imageBackgroundPreview = findViewById(R.id.image_background_preview)
-        spinnerCallType = findViewById(R.id.spinner_call_type)
+        cardCallType = findViewById(R.id.card_call_type)
+        imageCallTypeIcon = findViewById(R.id.image_call_type_icon)
+        textSelectedCallType = findViewById(R.id.text_selected_call_type)
         editTextCountdown = findViewById(R.id.edit_text_countdown)
         buttonStart = findViewById(R.id.button_start_fake_call)
         buttonBack = findViewById(R.id.button_back)
@@ -196,6 +197,13 @@ class FakeCallActivity : AppCompatActivity() {
             showBackgroundMethodDialog()
         }
         
+        // Click vào card để chọn call type
+        cardCallType.setOnClickListener {
+            soundManager.playKeyClickSound()
+            vibrationManager.vibrateButtonClick()
+            showCallTypeSelectionDialog()
+        }
+        
         buttonStart.setOnClickListener {
             soundManager.playKeyClickSound()
             vibrationManager.vibrateButtonClick()
@@ -239,9 +247,9 @@ class FakeCallActivity : AppCompatActivity() {
         
         lifecycleScope.launch {
             try {
-                // Load contacts in background thread
+                // Load all contacts from phone (Google, Local, SIM) using optimized method
                 val contacts = withContext(Dispatchers.IO) {
-                    contactHelper.getAllContacts()
+                    contactHelper.getAllContactsOptimized()
                 }
                 
                 // Update UI on main thread
@@ -268,25 +276,72 @@ class FakeCallActivity : AppCompatActivity() {
         }
     }
     
-    private fun setupSpinners() {
-        // Setup call type spinner
-        val callTypes = arrayOf("Incoming Call", "Outgoing Call")
-        val callTypeAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, callTypes)
-        callTypeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spinnerCallType.adapter = callTypeAdapter
-        
-        spinnerCallType.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                selectedCallType = if (position == 0) FakeCallType.INCOMING else FakeCallType.OUTGOING
-            }
-            
-            override fun onNothingSelected(parent: AdapterView<*>?) {
-                selectedCallType = FakeCallType.INCOMING
-            }
-        }
+    private fun setupDefaultValues() {
+        // Set default call type to Incoming
+        selectedCallType = FakeCallType.INCOMING
+        updateCallTypeUI()
         
         // Set default countdown
         editTextCountdown.setText("5")
+    }
+    
+    /**
+     * Hiển thị dialog chọn call type
+     */
+    private fun showCallTypeSelectionDialog() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(R.layout.dialog_call_type_selection)
+        
+        // Set dialog width và background
+        dialog.window?.apply {
+            setLayout(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            setBackgroundDrawableResource(android.R.color.transparent)
+            // Add margin to the dialog
+            val layoutParams = attributes
+            layoutParams.width = (resources.displayMetrics.widthPixels * 0.9).toInt()
+            attributes = layoutParams
+        }
+        
+        val cardIncomingCall = dialog.findViewById<CardView>(R.id.card_incoming_call)
+        val cardOutgoingCall = dialog.findViewById<CardView>(R.id.card_outgoing_call)
+        
+        cardIncomingCall.setOnClickListener {
+            soundManager.playKeyClickSound()
+            vibrationManager.vibrateButtonClick()
+            selectedCallType = FakeCallType.INCOMING
+            updateCallTypeUI()
+            dialog.dismiss()
+        }
+        
+        cardOutgoingCall.setOnClickListener {
+            soundManager.playKeyClickSound()
+            vibrationManager.vibrateButtonClick()
+            selectedCallType = FakeCallType.OUTGOING
+            updateCallTypeUI()
+            dialog.dismiss()
+        }
+        
+        dialog.show()
+    }
+    
+    /**
+     * Cập nhật UI hiển thị call type đã chọn
+     */
+    private fun updateCallTypeUI() {
+        when (selectedCallType) {
+            FakeCallType.INCOMING -> {
+                textSelectedCallType.text = "Incoming Call"
+                imageCallTypeIcon.setImageResource(R.drawable.ic_call_incoming)
+            }
+            FakeCallType.OUTGOING -> {
+                textSelectedCallType.text = "Outgoing Call"
+                imageCallTypeIcon.setImageResource(R.drawable.ic_call_outgoing)
+            }
+        }
     }
     
     /**
@@ -441,80 +496,33 @@ class FakeCallActivity : AppCompatActivity() {
      * Hiển thị dialog chọn contact từ danh bạ
      */
     private fun showContactPickerDialog() {
+        soundManager.playKeyClickSound()
+        vibrationManager.vibrateButtonClick()
+        
         // Load contacts first if not loaded
         loadContactsAsync {
-            showContactPickerDialogInternal()
+            showContactPickerBottomSheet()
         }
     }
     
     /**
-     * Internal method to show contact picker after contacts are loaded
+     * Show BottomSheet to pick a contact
      */
-    private fun showContactPickerDialogInternal() {
-        val dialog = Dialog(this)
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        dialog.setContentView(R.layout.dialog_contact_picker)
-        
-        // Set dialog width và background
-        dialog.window?.apply {
-            setLayout(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-            setBackgroundDrawableResource(android.R.color.transparent)
-            // Add margin to the dialog
-            val layoutParams = attributes
-            layoutParams.width = (resources.displayMetrics.widthPixels * 0.9).toInt()
-            attributes = layoutParams
+    private fun showContactPickerBottomSheet() {
+        if (contactList.isEmpty()) {
+            Toast.makeText(this, "No contacts available", Toast.LENGTH_SHORT).show()
+            return
         }
         
-        val spinnerContacts = dialog.findViewById<Spinner>(R.id.spinner_dialog_contacts)
-        val buttonCancel = dialog.findViewById<Button>(R.id.button_cancel_picker)
-        val buttonConfirm = dialog.findViewById<Button>(R.id.button_confirm_picker)
-        
-        // Setup spinner
-        val adapter = ContactSpinnerAdapter(this, contactList)
-        spinnerContacts.adapter = adapter
-        
-        var tempSelectedContact: Contact? = null
-        
-        spinnerContacts.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                if (position > 0) {
-                    tempSelectedContact = contactList[position - 1]
-                } else {
-                    tempSelectedContact = null
-                }
-            }
-            
-            override fun onNothingSelected(parent: AdapterView<*>?) {
-                tempSelectedContact = null
-            }
-        }
-        
-        buttonCancel.setOnClickListener {
-            soundManager.playKeyClickSound()
-            vibrationManager.vibrateButtonClick()
-            dialog.dismiss()
-        }
-        
-        buttonConfirm.setOnClickListener {
-            soundManager.playKeyClickSound()
-            vibrationManager.vibrateButtonClick()
-            
-            if (tempSelectedContact == null) {
-                Toast.makeText(this, "Please select a contact", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            
-            selectedContact = tempSelectedContact
+        val bottomSheet = ContactPickerBottomSheet(contactList) { contact ->
+            selectedContact = contact
             selectedAvatarUri = null
             selectedAvatarBitmap = null
             updateContactInfo()
-            dialog.dismiss()
+            Toast.makeText(this, "Selected: ${contact.displayName}", Toast.LENGTH_SHORT).show()
         }
         
-        dialog.show()
+        bottomSheet.show(supportFragmentManager, ContactPickerBottomSheet.TAG)
     }
     
     /**
