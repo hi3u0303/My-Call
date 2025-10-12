@@ -105,6 +105,12 @@ class SettingFragment : Fragment() {
             soundManager.playKeyClickSound()
             testSIMSelectionDialog()
         }
+        
+        // Test Crashlytics card
+        binding.cardTestCrashlytics.setOnClickListener {
+            soundManager.playKeyClickSound()
+            testCrashlytics()
+        }
     }
     
     private fun loadSettings() {
@@ -307,6 +313,41 @@ class SettingFragment : Fragment() {
         }
         
         dialog.show(parentFragmentManager, "sim_selection_dialog")
+    }
+    
+    private fun testCrashlytics() {
+        // Hiển thị dialog xác nhận
+        android.app.AlertDialog.Builder(requireContext())
+            .setTitle("⚠️ Test Firebase Crashlytics")
+            .setMessage(
+                "This will crash the app immediately to test Crashlytics.\n\n" +
+                "After crash:\n" +
+                "1. Reopen the app\n" +
+                "2. Wait 5-10 minutes\n" +
+                "3. Check Firebase Console\n\n" +
+                "Continue?"
+            )
+            .setPositiveButton("💥 Force Crash") { _, _ ->
+                // Log context trước khi crash
+                AnalyticsHelper.logCrashMessage("User triggered test crash from Settings")
+                AnalyticsHelper.setCustomKey("crash_source", "settings_test_button")
+                AnalyticsHelper.setCustomKey("app_version", "2.0")
+                
+                Toast.makeText(
+                    requireContext(),
+                    "Crashing in 2 seconds...",
+                    Toast.LENGTH_SHORT
+                ).show()
+                
+                // Delay 2 giây để user thấy toast message
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    // Force crash để test Crashlytics
+                    AnalyticsHelper.forceTestCrash()
+                }, 2000)
+            }
+            .setNegativeButton("Cancel", null)
+            .setIcon(android.R.drawable.ic_dialog_alert)
+            .show()
     }
 
     override fun onDestroyView() {
