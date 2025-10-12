@@ -308,7 +308,7 @@ class SettingFragment : Fragment() {
             Toast.makeText(
                 requireContext(),
                 "Selected: ${selectedSIM.displayName} (${selectedSIM.carrierName})",
-                Toast.LENGTH_LONG
+                Toast.LENGTH_SHORT
             ).show()
         }
         

@@ -241,11 +241,11 @@ class ContactsFragment : BaseFragment() {
                 val availableSIMs = simHelper.getAvailableSIMCards()
                 
                 Log.d("ContactsFragment", "Loaded ${allContacts.size} contacts in ${loadTime}ms from ${availableSIMs.size} SIM(s)")
-                Toast.makeText(context, "Đã tải ${allContacts.size} liên lạc từ ${availableSIMs.size} SIM (${loadTime}ms)", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Loaded ${allContacts.size} contacts from ${availableSIMs.size} SIM(s) (${loadTime}ms)", Toast.LENGTH_SHORT).show()
                 
             } catch (e: Exception) {
                 Log.e("ContactsFragment", "Error loading all contacts", e)
-                Toast.makeText(context, "Lỗi khi tải danh sách liên lạc", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Error loading contact list", Toast.LENGTH_SHORT).show()
             }
         } else {
             // Yêu cầu quyền nếu chưa có
@@ -288,7 +288,7 @@ class ContactsFragment : BaseFragment() {
             // Kiểm tra có thể thực hiện cuộc gọi không
             if (!callOutgoingManager.canMakeCall(phoneNumber)) {
                 val error = callOutgoingManager.getCallError(phoneNumber)
-                Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, error ?: "Unable to make call", Toast.LENGTH_SHORT).show()
                 return
             }
             
@@ -329,11 +329,11 @@ class ContactsFragment : BaseFragment() {
                 // Refresh RecentsFragment nếu có để cập nhật danh sách cuộc gọi
                 refreshRecentsFragmentIfNeeded()
             } else {
-                Toast.makeText(context, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Unable to make call", Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             Log.e("ContactsFragment", "Error making call", e)
-            Toast.makeText(context, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Error making call: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
     
@@ -388,7 +388,7 @@ class ContactsFragment : BaseFragment() {
                     if (allContactIndex != -1) {
                         allContacts[allContactIndex] = contact.copy(isFavorite = wasFavorite)
                     }
-                    Toast.makeText(context, "Lỗi khi cập nhật trạng thái favorite", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Error updating favorite status", Toast.LENGTH_SHORT).show()
                 }
                 return@Thread
             }
@@ -396,9 +396,9 @@ class ContactsFragment : BaseFragment() {
             // BƯỚC 3: Hiển thị thông báo thành công
             activity?.runOnUiThread {
                 val message = if (newFavoriteStatus) {
-                    "Đã thêm ${contact.displayName} vào mục ưa thích"
+                    "Added ${contact.displayName} to favorites"
                 } else {
-                    "Đã bỏ ${contact.displayName} khỏi mục ưa thích"
+                    "Removed ${contact.displayName} from favorites"
                 }
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             }
@@ -479,7 +479,7 @@ class ContactsFragment : BaseFragment() {
                     needsForceRefresh = true
                     loadAllContacts()
                 } else {
-                    Toast.makeText(context, "Cần quyền truy cập thông tin SIM", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "SIM information access permission required", Toast.LENGTH_SHORT).show()
                 }
             }
             REQUEST_CONTACT_PERMISSIONS -> {
@@ -489,21 +489,21 @@ class ContactsFragment : BaseFragment() {
                     needsForceRefresh = true
                     loadAllContacts()
                 } else {
-                    Toast.makeText(context, "Cần quyền truy cập danh bạ", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Contacts access permission required", Toast.LENGTH_SHORT).show()
                 }
             }
             REQUEST_CALL_PERMISSION -> {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     // Quyền được cấp, người dùng có thể thực hiện cuộc gọi ngay bây giờ
                 } else {
-                    Toast.makeText(context, "Cần quyền gọi điện", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Phone permission required", Toast.LENGTH_SHORT).show()
                 }
             }
             REQUEST_WRITE_CONTACTS_PERMISSION -> {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     Toast.makeText(context, "Write contacts permission granted", Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(context, "Write contacts permission is required to delete contact", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Write contacts permission is required to delete contact", Toast.LENGTH_SHORT).show()
                 }
             }
         }

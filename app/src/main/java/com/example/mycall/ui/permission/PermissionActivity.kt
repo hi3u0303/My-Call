@@ -61,11 +61,11 @@ class PermissionActivity : AppCompatActivity() {
                     navigateToMain()
                 } else {
                     val errorInfo = DefaultDialerDebugger.getDetailedErrorInfo(this)
-                    Toast.makeText(this, "Cannot set as default dialer.\n$errorInfo", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Cannot set as default dialer.\n$errorInfo", Toast.LENGTH_SHORT).show()
                 }
             } else {
                 val errorInfo = DefaultDialerDebugger.getDetailedErrorInfo(this)
-                Toast.makeText(this, "Cannot be set as default dialer.\n$errorInfo", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Cannot be set as default dialer.\n$errorInfo", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -168,14 +168,14 @@ class PermissionActivity : AppCompatActivity() {
         if (!PermissionHelper.hasAllRequiredPermissions(this)) {
             val missingPermissions = PermissionHelper.getMissingPermissions(this)
             val errorMsg = "Lack of necessary rights:\n${missingPermissions.joinToString("\n")}"
-            Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, errorMsg, Toast.LENGTH_SHORT).show()
             PermissionHelper.requestRequiredPermissions(this, REQUEST_PERMISSIONS_CODE)
             return
         }
         
         // Kiểm tra notification permission
         if (!PermissionHelper.hasNotificationPermission(this)) {
-            Toast.makeText(this, "Notification permission required to act as default dialer", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Notification permission required to act as default dialer", Toast.LENGTH_SHORT).show()
             PermissionHelper.requestNotificationPermissions(this, REQUEST_NOTIFICATION_PERMISSIONS_CODE)
             return
         }
@@ -184,7 +184,7 @@ class PermissionActivity : AppCompatActivity() {
         if (!DefaultDialerStatusChecker.canBeSetAsDefaultDialer(this)) {
             val blockingIssues = DefaultDialerStatusChecker.getBlockingIssues(this)
             val errorMsg = "Cannot set as default dialer:\n${blockingIssues.joinToString("\n")}"
-            Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, errorMsg, Toast.LENGTH_SHORT).show()
             return
         }
         
@@ -203,7 +203,7 @@ class PermissionActivity : AppCompatActivity() {
                 }
             } else {
                 Log.e("PermissionActivity", "ROLE_DIALER not available")
-                Toast.makeText(this, "ROLE_DIALER is not available on this device", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "ROLE_DIALER is not available on this device", Toast.LENGTH_SHORT).show()
             }
         } else {
             // Cho Android cũ hơn, kiểm tra và hướng dẫn người dùng
@@ -251,7 +251,7 @@ class PermissionActivity : AppCompatActivity() {
             "3. Select ${getString(R.string.app_name)}"
         }
         
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         
         // Mở Settings sau 2 giây
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
@@ -314,7 +314,7 @@ class PermissionActivity : AppCompatActivity() {
                     checkPermissionsAndDefaultDialer()
                 } else {
                     val errorInfo = PermissionHelper.getPermissionErrorInfo(this)
-                    Toast.makeText(this, "Permissions required to use the app:\n$errorInfo", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Permissions required to use the app:\n$errorInfo", Toast.LENGTH_SHORT).show()
                 }
             }
             REQUEST_NOTIFICATION_PERMISSIONS_CODE -> {

@@ -835,7 +835,7 @@ class IncomingCallActivity : AppCompatActivity() {
                     startActivity(fallbackIntent)
                     Log.d(TAG, "Opening message app with fallback method for number: $phoneNumber")
                 } else {
-                    Toast.makeText(this, "No messaging app found on this device", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "No messaging app found on this device", Toast.LENGTH_SHORT).show()
                     Log.w(TAG, "No messaging app found for number: $phoneNumber")
                 }
             }

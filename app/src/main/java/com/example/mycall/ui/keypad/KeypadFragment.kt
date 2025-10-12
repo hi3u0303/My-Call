@@ -163,7 +163,7 @@ class KeypadFragment : Fragment() {
         // Kiểm tra quyền CALL_PHONE
         if (ActivityCompat.checkSelfPermission(requireContext(), Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
             Log.w("KeypadFragment", "Missing CALL_PHONE permission")
-            Toast.makeText(context, "Cần quyền gọi điện để thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Phone permission required to make calls", Toast.LENGTH_SHORT).show()
             PermissionHelper.requestRequiredPermissions(requireActivity(), REQUEST_CALL_PERMISSION)
             return
         }
@@ -171,7 +171,7 @@ class KeypadFragment : Fragment() {
         // Kiểm tra có thể thực hiện cuộc gọi không
         if (!callOutgoingManager.canMakeCall(phoneNumber)) {
             val error = callOutgoingManager.getCallError(phoneNumber)
-            Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, error ?: "Unable to make call", Toast.LENGTH_SHORT).show()
             return
         }
         
@@ -206,11 +206,11 @@ class KeypadFragment : Fragment() {
                 // Refresh RecentsFragment nếu có để cập nhật danh sách cuộc gọi
                 refreshRecentsFragmentIfNeeded()
             } else {
-                Toast.makeText(context, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Unable to make call", Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             Log.e("KeypadFragment", "Error making call from intent", e)
-            Toast.makeText(context, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Error making call: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -389,7 +389,7 @@ class KeypadFragment : Fragment() {
         // Kiểm tra có thể thực hiện cuộc gọi không
         if (!callOutgoingManager.canMakeCall(phoneNumber)) {
             val error = callOutgoingManager.getCallError(phoneNumber)
-            Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, error ?: "Unable to make call", Toast.LENGTH_SHORT).show()
             return
         }
         
@@ -404,7 +404,7 @@ class KeypadFragment : Fragment() {
             // Refresh RecentsFragment nếu có để cập nhật danh sách cuộc gọi
             refreshRecentsFragmentIfNeeded()
         } else {
-            Toast.makeText(context, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Unable to make call", Toast.LENGTH_SHORT).show()
         }
     }
     
@@ -467,18 +467,18 @@ class KeypadFragment : Fragment() {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     loadSIMData()
                 } else {
-                    Toast.makeText(context, "Cần quyền truy cập thông tin SIM", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "SIM information access permission required", Toast.LENGTH_SHORT).show()
                 }
             }
             REQUEST_CALL_PERMISSION -> {
                 if (PermissionHelper.isPermissionGranted(grantResults)) {
-                    Toast.makeText(context, "Đã cấp quyền gọi điện!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Phone permission granted!", Toast.LENGTH_SHORT).show()
                     // Thử gọi lại nếu có số điện thoại từ intent
                     if (phoneNumber.isNotEmpty()) {
                         makeCallFromIntent(phoneNumber)
                     }
                 } else {
-                    Toast.makeText(context, "Cần quyền gọi điện để thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Phone permission required to make calls", Toast.LENGTH_SHORT).show()
                 }
             }
         }

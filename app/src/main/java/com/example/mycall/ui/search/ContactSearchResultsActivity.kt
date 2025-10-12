@@ -119,7 +119,7 @@ class ContactSearchResultsActivity : AppCompatActivity() {
         
         // Kiểm tra quyền CALL_PHONE
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, "Cần quyền gọi điện để thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Phone permission required to make calls", Toast.LENGTH_SHORT).show()
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CALL_PHONE), REQUEST_CALL_PERMISSION)
             return
         }
@@ -127,7 +127,7 @@ class ContactSearchResultsActivity : AppCompatActivity() {
         // Kiểm tra có thể thực hiện cuộc gọi không
         if (!callOutgoingManager.canMakeCall(phoneNumber)) {
             val error = callOutgoingManager.getCallError(phoneNumber)
-            Toast.makeText(this, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, error ?: "Unable to make call", Toast.LENGTH_SHORT).show()
             return
         }
         
@@ -163,11 +163,11 @@ class ContactSearchResultsActivity : AppCompatActivity() {
                 // Lưu SIM đã sử dụng cho số này
                 simHelper.saveCustomSIM(phoneNumber, simAccount)
             } else {
-                Toast.makeText(this, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Unable to make call", Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             Log.e("ContactSearchResults", "Error making call", e)
-            Toast.makeText(this, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Error making call: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
     
@@ -180,9 +180,9 @@ class ContactSearchResultsActivity : AppCompatActivity() {
         when (requestCode) {
             REQUEST_CALL_PERMISSION -> {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    Toast.makeText(this, "Đã cấp quyền gọi điện!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Phone permission granted!", Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this, "Cần quyền gọi điện để thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Phone permission required to make calls", Toast.LENGTH_SHORT).show()
                 }
             }
         }

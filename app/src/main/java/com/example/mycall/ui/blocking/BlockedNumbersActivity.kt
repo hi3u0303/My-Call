@@ -199,11 +199,11 @@ class BlockedNumbersActivity : AppCompatActivity() {
             // Show result
             val message = buildString {
                 if (successCount > 0) {
-                    append("Đã khôi phục $successCount số")
+                    append("Restored $successCount number(s)")
                 }
                 if (failCount > 0) {
                     if (successCount > 0) append(", ")
-                    append("$failCount số thất bại")
+                    append("$failCount failed")
                 }
             }
             
@@ -241,7 +241,7 @@ class BlockedNumbersActivity : AppCompatActivity() {
                 updateEmptyState(allBlockedNumbers.isEmpty())
                 
             } catch (e: Exception) {
-                Toast.makeText(this@BlockedNumbersActivity, "Lỗi khi tải danh sách: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@BlockedNumbersActivity, "Error loading list: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -275,17 +275,17 @@ class BlockedNumbersActivity : AppCompatActivity() {
                     // Log analytics event
                     AnalyticsHelper.logNumberUnblocked()
                     
-                    Toast.makeText(this@BlockedNumbersActivity, "Đã xóa số $phoneNumber khỏi danh sách chặn", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@BlockedNumbersActivity, "Removed $phoneNumber from blocked list", Toast.LENGTH_SHORT).show()
                     loadBlockedNumbers()
                 } else {
-                    Toast.makeText(this@BlockedNumbersActivity, "Lỗi khi xóa số $phoneNumber", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@BlockedNumbersActivity, "Error removing number $phoneNumber", Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 // Log exception to Crashlytics
                 AnalyticsHelper.logException(e)
                 AnalyticsHelper.logCrashMessage("Failed to remove blocked number")
                 
-                Toast.makeText(this@BlockedNumbersActivity, "Lỗi: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@BlockedNumbersActivity, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -308,17 +308,17 @@ class BlockedNumbersActivity : AppCompatActivity() {
                     // Log analytics event
                     AnalyticsHelper.logNumberBlocked("manual")
                     
-                    Toast.makeText(this@BlockedNumbersActivity, "Đã thêm số $phoneNumber vào danh sách chặn", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@BlockedNumbersActivity, "Added $phoneNumber to blocked list", Toast.LENGTH_SHORT).show()
                     loadBlockedNumbers()
                 } else {
-                    Toast.makeText(this@BlockedNumbersActivity, "Lỗi khi thêm số $phoneNumber", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@BlockedNumbersActivity, "Error adding number $phoneNumber", Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 // Log exception to Crashlytics
                 AnalyticsHelper.logException(e)
                 AnalyticsHelper.logCrashMessage("Failed to add blocked number")
                 
-                Toast.makeText(this@BlockedNumbersActivity, "Lỗi: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@BlockedNumbersActivity, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -358,7 +358,7 @@ class BlockedNumbersActivity : AppCompatActivity() {
                 updateEmptyState(filteredNumbers.isEmpty())
                 
             } catch (e: Exception) {
-                Toast.makeText(this@BlockedNumbersActivity, "Lỗi khi tìm kiếm: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@BlockedNumbersActivity, "Error searching: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }

@@ -279,7 +279,7 @@ class FakeCallActivity : AppCompatActivity() {
                         Toast.makeText(
                             this@FakeCallActivity,
                             "No contacts found. Make sure you have contacts saved.",
-                            Toast.LENGTH_LONG
+                            Toast.LENGTH_SHORT
                         ).show()
                     }
                     
@@ -291,7 +291,7 @@ class FakeCallActivity : AppCompatActivity() {
                     Toast.makeText(
                         this@FakeCallActivity,
                         "Permission denied. Please grant contacts permission.",
-                        Toast.LENGTH_LONG
+                        Toast.LENGTH_SHORT
                     ).show()
                     
                     loadingDialog?.dismiss()
@@ -303,7 +303,7 @@ class FakeCallActivity : AppCompatActivity() {
                     Toast.makeText(
                         this@FakeCallActivity,
                         "Error loading contacts: ${e.message}",
-                        Toast.LENGTH_LONG
+                        Toast.LENGTH_SHORT
                     ).show()
                     
                     loadingDialog?.dismiss()
@@ -523,7 +523,7 @@ class FakeCallActivity : AppCompatActivity() {
             
             // Validate phone number
             if (!isValidPhoneNumber(phone)) {
-                Toast.makeText(this, "Invalid phone number format. Please enter a valid phone number (min 3 digits)", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Invalid phone number format. Please enter a valid phone number (min 3 digits)", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             
@@ -581,7 +581,7 @@ class FakeCallActivity : AppCompatActivity() {
         }
         
         if (contactList.isEmpty()) {
-            Toast.makeText(this, "No contacts available. Please check contacts permission.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "No contacts available. Please check contacts permission.", Toast.LENGTH_SHORT).show()
             Log.w(TAG, "Contact list is empty")
             return
         }
@@ -601,7 +601,7 @@ class FakeCallActivity : AppCompatActivity() {
             Log.d(TAG, "Contact picker bottom sheet shown successfully")
         } catch (e: Exception) {
             Log.e(TAG, "Error showing contact picker", e)
-            Toast.makeText(this, "Error showing contacts: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Error showing contacts: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
     
@@ -1092,7 +1092,7 @@ class FakeCallActivity : AppCompatActivity() {
             finish()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start fake call activity", e)
-            Toast.makeText(this, "Failed to start fake call: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Failed to start fake call: ${e.message}", Toast.LENGTH_SHORT).show()
             
             // Return to setup UI
             showSetupUI()

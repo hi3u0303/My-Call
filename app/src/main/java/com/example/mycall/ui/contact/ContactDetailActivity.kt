@@ -140,7 +140,7 @@ class ContactDetailActivity : AppCompatActivity() {
             Toast.makeText(
                 this,
                 "Permission denied. Photo updated in app only, not saved to contact.",
-                Toast.LENGTH_LONG
+                Toast.LENGTH_SHORT
             ).show()
             pendingPhotoUri = null
         }
@@ -320,7 +320,7 @@ class ContactDetailActivity : AppCompatActivity() {
             // Nút thanh toán
             actionLayout.getChildAt(4).setOnClickListener {
                 // TODO: Triển khai chức năng thanh toán
-                Toast.makeText(this, "Chức năng thanh toán sẽ được thêm sau", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Payment function will be added later", Toast.LENGTH_SHORT).show()
             }
         }
         
@@ -527,7 +527,7 @@ class ContactDetailActivity : AppCompatActivity() {
                     Toast.makeText(
                         this,
                         "Contact not found in system. Opening Contacts app...",
-                        Toast.LENGTH_LONG
+                        Toast.LENGTH_SHORT
                     ).show()
                 } else {
                     Toast.makeText(this, "Cannot open contact editor", Toast.LENGTH_SHORT).show()
@@ -548,7 +548,7 @@ class ContactDetailActivity : AppCompatActivity() {
             // Kiểm tra có thể thực hiện cuộc gọi không
             if (!callOutgoingManager.canMakeCall(phoneNumber)) {
                 val error = callOutgoingManager.getCallError(phoneNumber)
-                Toast.makeText(this, error ?: "Unable to make call", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, error ?: "Unable to make call", Toast.LENGTH_SHORT).show()
                 return
             }
             
@@ -587,7 +587,7 @@ class ContactDetailActivity : AppCompatActivity() {
             // Kiểm tra có thể thực hiện cuộc gọi không
             if (!callOutgoingManager.canMakeCall(contact.phoneNumber)) {
                 val error = callOutgoingManager.getCallError(contact.phoneNumber)
-                Toast.makeText(this, error ?: "Unable to make call", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, error ?: "Unable to make call", Toast.LENGTH_SHORT).show()
                 return
             }
             
@@ -609,23 +609,8 @@ class ContactDetailActivity : AppCompatActivity() {
     }
     
     private fun makeVideoCall() {
-        if (checkCallPermission()) {
-            // Kiểm tra có thể thực hiện cuộc gọi không
-            if (!callOutgoingManager.canMakeCall(contact.phoneNumber)) {
-                val error = callOutgoingManager.getCallError(contact.phoneNumber)
-                Toast.makeText(this, error ?: "Unable to make call", Toast.LENGTH_LONG).show()
-                return
-            }
-            
-            // Luôn hiển thị dialog chọn SIM
-            val availableSIMs = simHelper.getAvailableSIMCards()
-            val dialog = SIMSelectionDialog(availableSIMs) { selectedSIM ->
-                performCall(contact.phoneNumber, selectedSIM, true)
-            }
-            dialog.show(supportFragmentManager, "sim_selection_video_call")
-        } else {
-            requestCallPermission()
-        }
+        // Chức năng video call sẽ được thêm vào sau
+        Toast.makeText(this, "Make video calling feature will be added later", Toast.LENGTH_SHORT).show()
     }
     
     /**
@@ -687,11 +672,19 @@ class ContactDetailActivity : AppCompatActivity() {
         // BƯỚC 2: Thực hiện storage operations trong background thread
         Thread {
             try {
-                // Đồng bộ với SIM storage
+                // Đồng bộ với SIM storage (SharedPreferences)
                 if (newFavoriteStatus) {
                     simContactsHelper.markContactAsFavorite(contact.phoneNumber)
                 } else {
                     simContactsHelper.unmarkContactAsFavorite(contact.phoneNumber)
+                }
+                
+                // Cập nhật STARRED trong Android Contacts Database
+                val systemUpdateSuccess = updateSystemContactStarred(contact.phoneNumber, newFavoriteStatus)
+                if (systemUpdateSuccess) {
+                    Log.d("ContactDetailActivity", "✓ Successfully updated STARRED in system contacts")
+                } else {
+                    Log.w("ContactDetailActivity", "⚠ Failed to update STARRED in system contacts (contact may not exist)")
                 }
                 
                 // Lưu ghi chú liên hệ và thông báo thay đổi
@@ -736,6 +729,55 @@ class ContactDetailActivity : AppCompatActivity() {
             putExtra("is_favorite", contact.isFavorite)
         }
         sendBroadcast(intent)
+    }
+    
+    /**
+     * Cập nhật trạng thái STARRED trong Android Contacts Database
+     * Điều này đảm bảo favorite được đồng bộ với ứng dụng Contacts mặc định
+     */
+    private fun updateSystemContactStarred(phoneNumber: String, starred: Boolean): Boolean {
+        try {
+            // Tìm contact ID từ phone number
+            val normalizedPhone = phoneNumber.replace(Regex("[\\s\\-().]"), "")
+            val lookupUri = ContactsContract.PhoneLookup.CONTENT_FILTER_URI
+            val phoneUri = Uri.withAppendedPath(lookupUri, Uri.encode(normalizedPhone))
+            
+            var contactId: Long? = null
+            contentResolver.query(
+                phoneUri,
+                arrayOf(ContactsContract.PhoneLookup._ID),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    contactId = cursor.getLong(0)
+                }
+            }
+            
+            if (contactId == null) {
+                Log.w("ContactDetailActivity", "Contact not found in system for phone: $phoneNumber")
+                return false
+            }
+            
+            // Cập nhật STARRED field
+            val values = android.content.ContentValues().apply {
+                put(ContactsContract.Contacts.STARRED, if (starred) 1 else 0)
+            }
+            
+            val contactUri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId!!)
+            val rowsUpdated = contentResolver.update(contactUri, values, null, null)
+            
+            Log.d("ContactDetailActivity", "Updated STARRED=$starred for contact $contactId: $rowsUpdated rows")
+            return rowsUpdated > 0
+            
+        } catch (e: SecurityException) {
+            Log.e("ContactDetailActivity", "Permission denied to update contact STARRED", e)
+            return false
+        } catch (e: Exception) {
+            Log.e("ContactDetailActivity", "Error updating system contact STARRED", e)
+            return false
+        }
     }
     
     /**
@@ -790,7 +832,7 @@ class ContactDetailActivity : AppCompatActivity() {
                     Toast.makeText(
                         this@ContactDetailActivity,
                         "Avatar reset in app (database update may have failed)",
-                        Toast.LENGTH_LONG
+                        Toast.LENGTH_SHORT
                     ).show()
                 }
             } catch (e: Exception) {
@@ -863,7 +905,7 @@ class ContactDetailActivity : AppCompatActivity() {
                         Toast.makeText(
                             this@ContactDetailActivity, 
                             "Blocked ${contact.displayName} - They can still call but will be automatically rejected.",
-                            Toast.LENGTH_LONG
+                            Toast.LENGTH_SHORT
                         ).show()
                     }
                 } else {
@@ -877,7 +919,7 @@ class ContactDetailActivity : AppCompatActivity() {
                         Toast.makeText(
                             this@ContactDetailActivity, 
                             "Unblocked ${contact.displayName} - They can call normally.",
-                            Toast.LENGTH_LONG
+                            Toast.LENGTH_SHORT
                         ).show()
                     }
                 }
@@ -897,7 +939,7 @@ class ContactDetailActivity : AppCompatActivity() {
                     Toast.makeText(
                         this@ContactDetailActivity, 
                         "Error when ${if (newBlockedStatus) "block" else "unblock"} caller: ${e.message}",
-                        Toast.LENGTH_LONG
+                        Toast.LENGTH_SHORT
                     ).show()
                 }
                 Log.e("ContactDetailActivity", "Error toggling block status", e)
@@ -1057,7 +1099,7 @@ class ContactDetailActivity : AppCompatActivity() {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     // Quyền được cấp, người dùng có thể thực hiện cuộc gọi ngay bây giờ
                 } else {
-                    Toast.makeText(this, "Cần quyền gọi điện", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Phone call permission required", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -1119,7 +1161,7 @@ class ContactDetailActivity : AppCompatActivity() {
                 Toast.makeText(
                     this,
                     "Permission needed to select contact photo from gallery",
-                    Toast.LENGTH_LONG
+                    Toast.LENGTH_SHORT
                 ).show()
                 requestPermissionLauncher.launch(permission)
             }
@@ -1332,7 +1374,7 @@ class ContactDetailActivity : AppCompatActivity() {
                 Toast.makeText(
                     this,
                     "Permission needed to save photo to contact",
-                    Toast.LENGTH_LONG
+                    Toast.LENGTH_SHORT
                 ).show()
             }
             requestWriteContactsPermissionLauncher.launch(Manifest.permission.WRITE_CONTACTS)
@@ -1368,7 +1410,7 @@ class ContactDetailActivity : AppCompatActivity() {
                     Toast.makeText(
                         this@ContactDetailActivity,
                         "Photo updated in app only (not saved to contact)",
-                        Toast.LENGTH_LONG
+                        Toast.LENGTH_SHORT
                     ).show()
                 }
             } catch (e: Exception) {
@@ -1456,7 +1498,7 @@ class ContactDetailActivity : AppCompatActivity() {
                 Toast.makeText(
                     this,
                     "Permission denied. Cannot save photo to contact.",
-                    Toast.LENGTH_LONG
+                    Toast.LENGTH_SHORT
                 ).show()
             }
             return false

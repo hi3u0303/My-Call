@@ -111,18 +111,18 @@ class MainActivity : AppCompatActivity() {
         // Kiểm tra xem có thể thực hiện cuộc gọi không
         if (!callOutgoingManager.canMakeCall(phoneNumber)) {
             val error = callOutgoingManager.getCallError(phoneNumber)
-            Toast.makeText(this, "Không thể thực hiện cuộc gọi: $error", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Unable to make call: $error", Toast.LENGTH_SHORT).show()
             return
         }
         
         // Thực hiện cuộc gọi
         val success = callOutgoingManager.makeOutgoingCall(phoneNumber)
         if (success) {
-            Toast.makeText(this, "Đang gọi $phoneNumber...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Calling $phoneNumber...", Toast.LENGTH_SHORT).show()
             // Refresh RecentsFragment nếu có để cập nhật danh sách cuộc gọi
             refreshRecentsFragmentIfNeeded()
         } else {
-            Toast.makeText(this, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Unable to make call", Toast.LENGTH_SHORT).show()
         }
     }
     

@@ -553,7 +553,7 @@ class RecentsFragment : BaseFragment() {
         // Kiểm tra có thể thực hiện cuộc gọi không
         if (!callOutgoingManager.canMakeCall(phoneNumber)) {
             val error = callOutgoingManager.getCallError(phoneNumber)
-            android.widget.Toast.makeText(context, error ?: "Unable to make call", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(context, error ?: "Unable to make call", android.widget.Toast.LENGTH_SHORT).show()
             return
         }
         

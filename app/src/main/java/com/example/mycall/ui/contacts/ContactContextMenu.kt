@@ -347,7 +347,7 @@ class ContactContextMenu(
             // Kiểm tra có thể thực hiện cuộc gọi không
             if (!callOutgoingManager.canMakeCall(contact.phoneNumber)) {
                 val error = callOutgoingManager.getCallError(contact.phoneNumber)
-                Toast.makeText(context, error ?: "Không thể thực hiện cuộc gọi", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, error ?: "Unable to make call", Toast.LENGTH_SHORT).show()
                 return
             }
             
@@ -389,11 +389,11 @@ class ContactContextMenu(
                 // Refresh RecentsFragment nếu có để cập nhật danh sách cuộc gọi
                 refreshRecentsFragmentIfNeeded()
             } else {
-                Toast.makeText(context, "Không thể thực hiện cuộc gọi", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Unable to make call", Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             android.util.Log.e("ContactContextMenu", "Error making call", e)
-            Toast.makeText(context, "Lỗi khi thực hiện cuộc gọi: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Error making call: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
     
@@ -465,7 +465,7 @@ class ContactContextMenu(
                         Toast.makeText(
                             context, 
                             "Unable to delete contact. Please try again.", 
-                            Toast.LENGTH_LONG
+                            Toast.LENGTH_SHORT
                         ).show()
                     }
                 }
@@ -475,7 +475,7 @@ class ContactContextMenu(
                     Toast.makeText(
                         context, 
                         "Error deleting contact: ${e.message}", 
-                        Toast.LENGTH_LONG
+                        Toast.LENGTH_SHORT
                     ).show()
                 }
             }
@@ -513,7 +513,7 @@ class ContactContextMenu(
                 arrayOf(Manifest.permission.WRITE_CONTACTS),
                 REQUEST_WRITE_CONTACTS_PERMISSION
             )
-            Toast.makeText(context, "Write contacts permission is required to delete contact", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, "Write contacts permission is required to delete contact", Toast.LENGTH_SHORT).show()
         }
     }
     

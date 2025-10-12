@@ -176,7 +176,7 @@ class FakeCallManager(context: Context) {
     private fun showToast(message: String) {
         // Post to main thread to show toast
         android.os.Handler(android.os.Looper.getMainLooper()).post {
-            Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
+            Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
         }
     }
     
