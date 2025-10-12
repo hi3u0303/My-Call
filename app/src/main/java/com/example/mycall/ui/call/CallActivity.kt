@@ -261,17 +261,11 @@ class CallActivity : AppCompatActivity() {
                 fakeMuted = !fakeMuted
                 buttonMute.isSelected = fakeMuted
                 updateButtonTint(buttonMute, fakeMuted)
-                
-                val message = if (fakeMuted) "Micro đã tắt" else "Micro đã bật"
-                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             } else {
                 // Real call - gọi audioRouteManager
                 val success = audioRouteManager.toggleMute()
                 if (success) {
                     val isMuted = audioRouteManager.isMuted.value ?: false
-                    val message = if (isMuted) "Micro đã tắt" else "Micro đã bật"
-                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-                    
                     buttonMute.isSelected = isMuted
                     updateButtonTint(buttonMute, isMuted)
                 }
@@ -288,9 +282,6 @@ class CallActivity : AppCompatActivity() {
                 fakeSpeakerOn = !fakeSpeakerOn
                 buttonSpeaker.isSelected = fakeSpeakerOn
                 updateButtonTint(buttonSpeaker, fakeSpeakerOn)
-                
-                val message = if (fakeSpeakerOn) "Đã chuyển sang loa ngoài" else "Đã chuyển sang loa thoại"
-                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             } else {
                 // Real call - gọi audioRouteManager
                 Log.d(TAG, "Speaker button clicked")
@@ -300,17 +291,8 @@ class CallActivity : AppCompatActivity() {
                 if (success) {
                     val currentRoute = audioRouteManager.currentAudioRoute.value
                     val isSpeakerOn = currentRoute == AudioRoute.SPEAKER
-                    val message = when (currentRoute) {
-                        AudioRoute.SPEAKER -> "Đã chuyển sang loa ngoài"
-                        AudioRoute.EARPIECE -> "Đã chuyển sang loa thoại"
-                        else -> "Đã chuyển audio route"
-                    }
-                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-                    
                     buttonSpeaker.isSelected = isSpeakerOn
                     updateButtonTint(buttonSpeaker, isSpeakerOn)
-                } else {
-                    Toast.makeText(this, "Không thể thay đổi audio route", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -325,20 +307,15 @@ class CallActivity : AppCompatActivity() {
                 fakeHold = !fakeHold
                 buttonHold.isSelected = fakeHold
                 updateButtonTint(buttonHold, fakeHold)
-                
-                val message = if (fakeHold) "Đã tạm dừng cuộc gọi" else "Đã tiếp tục cuộc gọi"
-                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             } else {
                 // Real call - gọi callManager
                 val isCurrentlyHold = callManager.isHold.value ?: false
                 if (isCurrentlyHold) {
                     callManager.unholdCall()
-                    Toast.makeText(this, "Đã tiếp tục cuộc gọi", Toast.LENGTH_SHORT).show()
                     buttonHold.isSelected = false
                     updateButtonTint(buttonHold, false)
                 } else {
                     callManager.holdCall()
-                    Toast.makeText(this, "Đã tạm dừng cuộc gọi", Toast.LENGTH_SHORT).show()
                     buttonHold.isSelected = true
                     updateButtonTint(buttonHold, true)
                 }
@@ -586,13 +563,11 @@ class CallActivity : AppCompatActivity() {
                 startActivity(intent)
                 Log.d(TAG, "Opened contact page - Call continues in background")
             } else {
-                Toast.makeText(this, "Không tìm thấy ứng dụng Danh bạ", Toast.LENGTH_SHORT).show()
                 Log.w(TAG, "No app found to handle contact intent")
             }
             
         } catch (e: Exception) {
             Log.e(TAG, "Error opening contact page", e)
-            Toast.makeText(this, "Lỗi khi mở trang danh bạ: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
     
@@ -955,7 +930,6 @@ class CallActivity : AppCompatActivity() {
         // Kiểm tra quyền notification
         if (!checkNotificationPermission()) {
             Log.w(TAG, "Notification permission not granted")
-            Toast.makeText(this, "Vui lòng bật quyền thông báo cho ứng dụng", Toast.LENGTH_LONG).show()
         }
         
         val serviceIntent = Intent(this, CallBackgroundService::class.java).apply {

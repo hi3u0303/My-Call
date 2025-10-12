@@ -207,13 +207,13 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- No recents icon -->
+        <!-- No favorites icon -->
         <ImageView
             android:layout_width="120dp"
             android:layout_height="120dp"
             android:src="@drawable/no_recents"
             android:layout_marginBottom="24dp"
-            android:contentDescription="No recents" />
+            android:contentDescription="No favorites" />
 
         <!-- No favorites title -->
         <TextView

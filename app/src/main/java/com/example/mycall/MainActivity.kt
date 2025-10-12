@@ -14,6 +14,7 @@ import androidx.navigation.ui.setupWithNavController
 import com.example.mycall.call.CallOutgoingManager
 import com.example.mycall.databinding.ActivityMainBinding
 import com.example.mycall.utils.BottomNavigationUtils
+import com.example.mycall.utils.AnalyticsHelper
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
@@ -51,6 +52,21 @@ class MainActivity : AppCompatActivity() {
         
         // Thiết lập điều hướng không có ActionBar
         navView.setupWithNavController(navController)
+        
+        // Track tab selection
+        navView.setOnItemSelectedListener { item ->
+            val tabName = when (item.itemId) {
+                R.id.navigation_contacts -> "contacts"
+                R.id.navigation_recents -> "recents"
+                R.id.navigation_keypad -> "keypad"
+                R.id.navigation_favorites -> "favorites"
+                R.id.navigation_setting -> "settings"
+                else -> "unknown"
+            }
+            AnalyticsHelper.logTabSelected(tabName)
+            navController.navigate(item.itemId)
+            true
+        }
 
         // Thiết lập xử lý system window insets
         setupSystemWindowInsets()

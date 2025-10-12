@@ -194,6 +194,8 @@ class FavoritesFragment : BaseFragment() {
             if (currentText.isNotEmpty()) {
                 // Clear search when has text
                 binding.editTextSearch.setText("")
+                // Ẩn bàn phím
+                hideKeyboard()
             } else {
                 // Voice search when no text
                 android.widget.Toast.makeText(context, "Voice search not implemented yet", android.widget.Toast.LENGTH_SHORT).show()
@@ -205,6 +207,10 @@ class FavoritesFragment : BaseFragment() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                // Phát âm thanh click khi người dùng gõ
+                if (count > 0) {
+                    soundManager.playKeyClickSound()
+                }
                 searchFavorites(s?.toString() ?: "")
                 updateVoiceSearchButton()
             }
@@ -214,15 +220,16 @@ class FavoritesFragment : BaseFragment() {
     }
     
     private fun searchFavorites(query: String) {
-        if (query.isEmpty()) {
+        val trimmedQuery = query.trim()
+        if (trimmedQuery.isEmpty()) {
             // Show all favorites
             favoritesAdapter.updateFavorites(allFavorites)
             alphabetScrollHelper.updateContacts(allFavorites)
         } else {
             // Filter favorites based on query
             val filteredFavorites = allFavorites.filter { contact ->
-                contact.displayName.contains(query, ignoreCase = true) ||
-                contact.phoneNumber.contains(query, ignoreCase = true)
+                contact.displayName.contains(trimmedQuery, ignoreCase = true) ||
+                contact.phoneNumber.contains(trimmedQuery, ignoreCase = true)
             }
             favoritesAdapter.updateFavorites(filteredFavorites)
             alphabetScrollHelper.updateContacts(filteredFavorites)
@@ -420,5 +427,14 @@ class FavoritesFragment : BaseFragment() {
         
         // Hiển thị context menu
         contextMenu.show(anchorView)
+    }
+    
+    /**
+     * Ẩn bàn phím
+     */
+    private fun hideKeyboard() {
+        val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+        imm?.hideSoftInputFromWindow(binding.editTextSearch.windowToken, 0)
+        binding.editTextSearch.clearFocus()
     }
 }

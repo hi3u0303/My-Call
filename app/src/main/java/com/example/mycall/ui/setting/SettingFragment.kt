@@ -23,6 +23,7 @@ import com.example.mycall.ui.onboarding.OnboardingActivity
 import com.example.mycall.ui.onboarding.PrivacyPolicyActivity
 import com.example.mycall.data.sim.SIMHelper
 import com.example.mycall.ui.keypad.SIMSelectionDialog
+import com.example.mycall.utils.AnalyticsHelper
 
 class SettingFragment : Fragment() {
 
@@ -191,6 +192,9 @@ class SettingFragment : Fragment() {
                 else -> ThemeHelper.THEME_SYSTEM
             }
             
+            // Log analytics event
+            AnalyticsHelper.logThemeChanged(ThemeHelper.getThemeDisplayName(selectedTheme).lowercase())
+            
             // Lưu và áp dụng theme
             ThemeHelper.saveTheme(requireContext(), selectedTheme)
             ThemeHelper.applyTheme(selectedTheme)
@@ -213,6 +217,10 @@ class SettingFragment : Fragment() {
     private fun saveKeyboardSoundSetting(enabled: Boolean) {
         sharedPreferences.edit().putBoolean("keyboard_sound", enabled).apply()
         android.util.Log.d("SettingFragment", "Keyboard sound setting saved: $enabled")
+        
+        // Log analytics event
+        AnalyticsHelper.logKeyboardSoundToggled(enabled)
+        
         Toast.makeText(requireContext(), 
             if (enabled) "Keyboard sound enabled" else "Keyboard sound disabled", 
             Toast.LENGTH_SHORT).show()
@@ -220,6 +228,10 @@ class SettingFragment : Fragment() {
     
     private fun saveKeyboardVibrateSetting(enabled: Boolean) {
         sharedPreferences.edit().putBoolean("keyboard_vibrate", enabled).apply()
+        
+        // Log analytics event
+        AnalyticsHelper.logKeyboardVibrateToggled(enabled)
+        
         Toast.makeText(requireContext(), 
             if (enabled) "Keyboard vibration enabled" else "Keyboard vibration disabled", 
             Toast.LENGTH_SHORT).show()

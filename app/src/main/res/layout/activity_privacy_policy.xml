@@ -31,8 +31,9 @@
         android:layout_marginStart="20dp"
         android:layout_marginTop="24dp"
         android:layout_marginEnd="20dp"
+        android:layout_marginBottom="12dp"
         android:fillViewport="true"
-        app:layout_constraintBottom_toTopOf="@+id/checkboxContainer"
+        app:layout_constraintBottom_toTopOf="@+id/btnContinue"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/tvTitle">
@@ -277,38 +278,6 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- Checkbox Container -->
-    <LinearLayout
-        android:id="@+id/checkboxContainer"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
-        android:layout_marginBottom="12dp"
-        android:orientation="horizontal"
-        android:gravity="start"
-        app:layout_constraintBottom_toTopOf="@+id/btnContinue"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
-
-        <CheckBox
-            android:id="@+id/checkboxAgree"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:buttonTint="@color/primary_color"
-            android:minWidth="0dp"
-            android:minHeight="0dp" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:text="@string/privacy_agreement_text"
-            android:textColor="@color/text_secondary"
-            android:textSize="10sp" />
-    </LinearLayout>
-
     <!-- Continue Button -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnContinue"
@@ -318,11 +287,11 @@
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="40dp"
         android:text="@string/continue_button"
-        android:textColor="@color/button_start_text"
+        android:textColor="@android:color/white"
         android:textSize="16sp"
         android:textStyle="bold"
-        android:enabled="false"
-        app:backgroundTint="@color/button_continue_color"
+        android:enabled="true"
+        app:backgroundTint="@android:color/black"
         app:cornerRadius="10dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

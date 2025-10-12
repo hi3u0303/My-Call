@@ -15,6 +15,7 @@ import com.example.mycall.R
 import com.example.mycall.data.contact.Contact
 import com.example.mycall.ui.call.CallActivity
 import com.example.mycall.ui.call.IncomingCallActivity
+import com.example.mycall.utils.AnalyticsHelper
 
 /**
  * FakeCallManager - Quản lý logic cuộc gọi giả định
@@ -105,6 +106,9 @@ class FakeCallManager(context: Context) {
         isFakeCallActive = true
         
         Log.d(TAG, "Starting fake call for ${contact.displayName} in $countdownSeconds seconds")
+        
+        // Log analytics event
+        AnalyticsHelper.logFakeCallStarted(callType.name.lowercase(), countdownSeconds)
         
         // Bắt đầu countdown timer
         startCountdownTimer(contact, countdownSeconds, callType)
@@ -204,6 +208,12 @@ class FakeCallManager(context: Context) {
             Log.d(TAG, "Fake call activity started: ${activityClass.simpleName}")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start fake call activity", e)
+            
+            // Log exception to Crashlytics
+            AnalyticsHelper.logException(e)
+            AnalyticsHelper.logCrashMessage("Failed to start fake call activity")
+            AnalyticsHelper.setCustomKey("fake_call_type", callType.name)
+            
             isFakeCallActive = false
             
             // Thông báo cho user khi fail
@@ -222,7 +232,7 @@ class FakeCallManager(context: Context) {
             .setSmallIcon(R.drawable.ic_phone)
             .setContentTitle("Fake Call Error")
             .setContentText(message)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .build()
         
@@ -240,6 +250,9 @@ class FakeCallManager(context: Context) {
         
         // Xóa notification
         cancelNotification()
+        
+        // Log analytics event
+        AnalyticsHelper.logFakeCallCancelled()
         
         isFakeCallActive = false
         selectedContact = null

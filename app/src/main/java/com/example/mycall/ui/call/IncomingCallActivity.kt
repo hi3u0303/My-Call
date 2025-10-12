@@ -46,6 +46,7 @@ import java.io.InputStream
 import androidx.core.content.ContextCompat
 import com.example.mycall.fake.FakeCallManager
 import com.example.mycall.data.contact.Contact
+import com.example.mycall.utils.AnalyticsHelper
 
 
 class IncomingCallActivity : AppCompatActivity() {
@@ -223,6 +224,9 @@ class IncomingCallActivity : AppCompatActivity() {
     private fun setupClickListeners() {
         buttonAnswer.setOnClickListener {
             if (isFakeCall) {
+                // Log fake call answered
+                AnalyticsHelper.logFakeCallAnswered()
+                
                 // Fake call - chuyển sang CallActivity
                 val intent = Intent(this, CallActivity::class.java).apply {
                     putExtra(EXTRA_CALL_DISPLAY_NAME, callerName)
@@ -244,6 +248,8 @@ class IncomingCallActivity : AppCompatActivity() {
                 startActivity(intent)
                 finish()
             } else {
+                // Log real call answered
+                AnalyticsHelper.logCallAnswered()
                 callManager.answerCall()
             }
         }
@@ -262,6 +268,8 @@ class IncomingCallActivity : AppCompatActivity() {
                     Log.e(TAG, "Error stopping CallBackgroundService", e)
                 }
             } else {
+                // Log call rejected
+                AnalyticsHelper.logCallRejected()
                 callManager.rejectCall()
                 Log.d(TAG, "Decline button pressed")
                 // Navigate to ContactsFragment after declining call
@@ -362,12 +370,13 @@ class IncomingCallActivity : AppCompatActivity() {
                         putExtra(FakeCallManager.EXTRA_FAKE_CALL, true)
                         putExtra(FakeCallManager.EXTRA_FAKE_CALL_CONTACT, fakeCallContact)
                         
-                        // Pass background information from incoming intent
+                        // Truyền thông tin nền từ intent đến
                         getIntent().getStringExtra("background_type")?.let { bgType ->
                             putExtra("background_type", bgType)
                             when (bgType) {
                                 "uri" -> getIntent().getStringExtra("background_uri")?.let { putExtra("background_uri", it) }
                                 "resource" -> putExtra("background_res", getIntent().getIntExtra("background_res", 0))
+                                else -> {}
                             }
                         }
                     }

@@ -14,6 +14,7 @@ import androidx.viewpager2.widget.ViewPager2
 import com.example.mycall.MainActivity
 import com.example.mycall.R
 import com.example.mycall.databinding.ActivityOnboardingBinding
+import com.example.mycall.utils.AnalyticsHelper
 
 class OnboardingActivity : AppCompatActivity() {
 
@@ -43,6 +44,9 @@ class OnboardingActivity : AppCompatActivity() {
         setupIndicators(3)
         setCurrentIndicator(0)
         setupClickListeners()
+        
+        // Log onboarding started
+        AnalyticsHelper.logOnboardingStarted()
     }
 
     private fun setupViewPager() {
@@ -157,6 +161,9 @@ class OnboardingActivity : AppCompatActivity() {
         sharedPreferences.edit()
             .putBoolean(KEY_ONBOARDING_COMPLETED, true)
             .apply()
+        
+        // Log onboarding completed
+        AnalyticsHelper.logOnboardingCompleted()
         
         // Navigate to PrivacyPolicyActivity
         val intent = Intent(this, PrivacyPolicyActivity::class.java)

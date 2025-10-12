@@ -12,6 +12,7 @@ import com.example.mycall.R
 import com.example.mycall.call.CallScreeningHelper
 import com.example.mycall.databinding.ActivityBlockedNumbersBinding
 import com.example.mycall.utils.SoundManager
+import com.example.mycall.utils.AnalyticsHelper
 import kotlinx.coroutines.launch
 
 /**
@@ -271,12 +272,19 @@ class BlockedNumbersActivity : AppCompatActivity() {
             try {
                 val success = callScreeningHelper.removeBlockedNumberFromAllMethods(phoneNumber)
                 if (success) {
+                    // Log analytics event
+                    AnalyticsHelper.logNumberUnblocked()
+                    
                     Toast.makeText(this@BlockedNumbersActivity, "Đã xóa số $phoneNumber khỏi danh sách chặn", Toast.LENGTH_SHORT).show()
                     loadBlockedNumbers()
                 } else {
                     Toast.makeText(this@BlockedNumbersActivity, "Lỗi khi xóa số $phoneNumber", Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
+                // Log exception to Crashlytics
+                AnalyticsHelper.logException(e)
+                AnalyticsHelper.logCrashMessage("Failed to remove blocked number")
+                
                 Toast.makeText(this@BlockedNumbersActivity, "Lỗi: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
@@ -297,12 +305,19 @@ class BlockedNumbersActivity : AppCompatActivity() {
             try {
                 val success = callScreeningHelper.addBlockedNumberToAllMethods(phoneNumber)
                 if (success) {
+                    // Log analytics event
+                    AnalyticsHelper.logNumberBlocked("manual")
+                    
                     Toast.makeText(this@BlockedNumbersActivity, "Đã thêm số $phoneNumber vào danh sách chặn", Toast.LENGTH_SHORT).show()
                     loadBlockedNumbers()
                 } else {
                     Toast.makeText(this@BlockedNumbersActivity, "Lỗi khi thêm số $phoneNumber", Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
+                // Log exception to Crashlytics
+                AnalyticsHelper.logException(e)
+                AnalyticsHelper.logCrashMessage("Failed to add blocked number")
+                
                 Toast.makeText(this@BlockedNumbersActivity, "Lỗi: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }

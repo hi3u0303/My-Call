@@ -21,6 +21,7 @@ import com.example.mycall.ui.call.CallActivity
 import com.example.mycall.ui.wallpaper.adapter.WallpaperAdapter
 import com.example.mycall.ui.wallpaper.model.WallpaperItem
 import com.example.mycall.utils.SoundManager
+import com.example.mycall.utils.AnalyticsHelper
 
 class WallpaperSelectionActivity : AppCompatActivity() {
 
@@ -153,6 +154,9 @@ class WallpaperSelectionActivity : AppCompatActivity() {
      */
     private fun saveSelectedWallpaper(wallpaper: WallpaperItem) {
         WallpaperManager.saveSelectedWallpaper(this, wallpaper)
+        
+        // Log analytics event
+        AnalyticsHelper.logWallpaperChanged("custom_${wallpaper.drawableName}")
     }
     
     /**

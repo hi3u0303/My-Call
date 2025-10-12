@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import com.example.mycall.MainActivity
 import com.example.mycall.databinding.ActivityPrivacyPolicyBinding
+import com.example.mycall.utils.AnalyticsHelper
 
 class PrivacyPolicyActivity : AppCompatActivity() {
 
@@ -37,17 +38,10 @@ class PrivacyPolicyActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        // Checkbox listener - enable/disable Continue button
-        binding.checkboxAgree.setOnCheckedChangeListener { _, isChecked ->
-            binding.btnContinue.isEnabled = isChecked
-        }
-        
         // Continue button listener
         binding.btnContinue.setOnClickListener {
-            if (binding.checkboxAgree.isChecked) {
-                savePrivacyAcceptance()
-                navigateToMainActivity()
-            }
+            savePrivacyAcceptance()
+            navigateToMainActivity()
         }
     }
 
@@ -56,6 +50,9 @@ class PrivacyPolicyActivity : AppCompatActivity() {
         sharedPreferences.edit()
             .putBoolean(KEY_PRIVACY_ACCEPTED, true)
             .apply()
+        
+        // Log privacy policy accepted
+        AnalyticsHelper.logPrivacyPolicyAccepted()
     }
 
     private fun navigateToMainActivity() {

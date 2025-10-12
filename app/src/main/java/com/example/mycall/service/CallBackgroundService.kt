@@ -170,7 +170,7 @@ class CallBackgroundService : Service() {
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 CHANNEL_NAME,
-                NotificationManager.IMPORTANCE_HIGH
+                NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 description = "Hiển thị thông báo cuộc gọi đang diễn ra"
                 setShowBadge(false)
@@ -180,14 +180,14 @@ class CallBackgroundService : Service() {
                 
                 // setBypassDnd chỉ có trên API 26+
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    setBypassDnd(true)      // Bypass Do Not Disturb
+                    setBypassDnd(false)      // Don't bypass Do Not Disturb
                 }
                 setSound(null, null)    // We'll handle sound in notification
             }
             
             val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.createNotificationChannel(channel)
-            Log.d(TAG, "Notification channel created successfully with high importance")
+            Log.d(TAG, "Notification channel created successfully with default importance")
         } else {
             Log.d(TAG, "Android version < O, notification channel not required")
         }
@@ -280,11 +280,11 @@ class CallBackgroundService : Service() {
             )
             .setOngoing(true) // Không thể xóa - quan trọng nhất
             .setAutoCancel(false) // Không tự động ẩn khi click
-            .setPriority(NotificationCompat.PRIORITY_MAX) // Ưu tiên cao nhất
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT) // Ưu tiên mặc định
             .setCategory(NotificationCompat.CATEGORY_CALL) // Category là CALL
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC) // Hiển thị trên lock screen
-            .setFullScreenIntent(openIncomingCallPendingIntent, true) // Full screen intent
-            .setDefaults(NotificationCompat.DEFAULT_ALL) // Âm thanh và rung
+            .setFullScreenIntent(null, false) // Không hiển thị full screen
+            .setDefaults(0) // Không có âm thanh và rung mặc định
             .setDeleteIntent(null) // Không cho phép xóa bằng swipe
         
         // Thêm các thuộc tính chỉ có trên Android 8.0+
@@ -366,10 +366,10 @@ class CallBackgroundService : Service() {
             )
             .setOngoing(true) // Không thể xóa - quan trọng nhất
             .setAutoCancel(false) // Không tự động ẩn khi click
-            .setPriority(NotificationCompat.PRIORITY_HIGH) // Ưu tiên cao
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT) // Ưu tiên mặc định
             .setCategory(NotificationCompat.CATEGORY_CALL) // Category là CALL
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC) // Hiển thị trên lock screen
-            .setFullScreenIntent(openCallPendingIntent, true) // Full screen intent
+            .setFullScreenIntent(null, false) // Không hiển thị full screen
             // XÓA setShowWhen, setUsesChronometer, setChronometerCountDown để tránh timer tự động reset
             // Timer sẽ được hiển thị trong subText với format cố định
             .setDeleteIntent(null) // Không cho phép xóa bằng swipe

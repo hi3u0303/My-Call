@@ -51,7 +51,7 @@
     <string name="onboarding_description_3">Personalize your call screen with beautiful wallpapers to match your style.</string>
     
     <!-- Privacy Policy Strings -->
-    <string name="privacy_policy_title">Privacy and Data Usage Policy</string>
+    <string name="privacy_policy_title">Privacy Policy and Data Usage</string>
     <string name="privacy_policy_header">Your privacy matters to us. This Privacy Policy explains how our app ("the App", "we", "us") collects, uses, and protects your personal information when you use our phone call services.</string>
     
     <string name="privacy_section_1_title">1. Information We Collect</string>
@@ -84,5 +84,5 @@
     <string name="privacy_section_3_safety">• Necessary to protect the safety and security of users.</string>
     
     <string name="privacy_agreement_text">By pressing the Continue button, you acknowledge and agree to the terms of this Privacy Policy and Data Usage Policy.</string>
-    <string name="continue_button">Continue</string>
+    <string name="continue_button">I Agree</string>
 </resources>
