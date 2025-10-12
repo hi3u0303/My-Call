@@ -208,6 +208,32 @@ class ContactsFragment : BaseFragment() {
     }
     
     /**
+     * Nhóm contacts có cùng tên lại với nhau
+     */
+    private fun groupContactsByName(contacts: List<Contact>): List<Contact> {
+        // Nhóm contacts theo displayName
+        val grouped = contacts.groupBy { it.displayName }
+        
+        return grouped.map { (name, contactList) ->
+            if (contactList.size == 1) {
+                // Chỉ có 1 số điện thoại
+                contactList[0].copy(
+                    phoneNumbers = listOf(contactList[0].phoneNumber)
+                )
+            } else {
+                // Nhiều số điện thoại - lấy contact đầu tiên và gộp tất cả số
+                val firstContact = contactList[0]
+                val allPhoneNumbers = contactList.map { it.phoneNumber }.distinct()
+                
+                firstContact.copy(
+                    phoneNumber = allPhoneNumbers[0], // Số đầu tiên làm số chính
+                    phoneNumbers = allPhoneNumbers
+                )
+            }
+        }.sortedBy { it.displayName.lowercase() }
+    }
+    
+    /**
      * Tự động load tất cả contacts từ cache hoặc SIM (tối ưu hóa)
      */
     private fun loadAllContacts() {
@@ -221,8 +247,11 @@ class ContactsFragment : BaseFragment() {
                 allContacts.clear()
                 contactList.clear()
                 
+                // Nhóm contacts có cùng tên lại với nhau
+                val groupedContacts = groupContactsByName(cachedContacts)
+                
                 // Sắp xếp liên hệ theo thứ tự bảng chữ cái
-                allContacts.addAll(cachedContacts.sortedBy { it.displayName.lowercase() })
+                allContacts.addAll(groupedContacts.sortedBy { it.displayName.lowercase() })
                 
                 // Cập nhật trạng thái favorite từ SIM storage
                 updateFavoriteStatusFromSIM()
@@ -271,8 +300,12 @@ class ContactsFragment : BaseFragment() {
             // Cập nhật alphabet scroll với tất cả contacts
             alphabetScrollHelper.updateContacts(allContacts)
         } else {
-            // Sử dụng cache để tìm kiếm
-            val searchResults = contactCache.searchContacts(query)
+            // Tìm kiếm trong allContacts đã được nhóm
+            val searchResults = allContacts.filter { contact ->
+                contact.displayName.contains(query, ignoreCase = true) ||
+                contact.phoneNumber.contains(query, ignoreCase = true) ||
+                contact.getAllPhoneNumbers().any { it.contains(query, ignoreCase = true) }
+            }
             
             contactList.clear()
             contactList.addAll(searchResults)
@@ -409,6 +442,11 @@ class ContactsFragment : BaseFragment() {
         val intent = Intent(requireContext(), ContactDetailActivity::class.java)
         intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_NAME, contact.displayName)
         intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_PHONE, contact.phoneNumber)
+        // Truyền tất cả số điện thoại
+        intent.putStringArrayListExtra(
+            ContactDetailActivity.EXTRA_CONTACT_PHONE_NUMBERS, 
+            ArrayList(contact.getAllPhoneNumbers())
+        )
         intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_SIM_ID, contact.simId)
         intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_SIM_NAME, contact.simName)
         intent.putExtra(ContactDetailActivity.EXTRA_CONTACT_EMAIL, contact.email ?: "")

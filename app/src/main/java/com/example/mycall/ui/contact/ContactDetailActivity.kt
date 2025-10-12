@@ -450,13 +450,12 @@ class ContactDetailActivity : AppCompatActivity() {
     }
     
     private fun setupPhoneNumbersRecyclerView() {
-        // Tạo danh sách số điện thoại (chính + phụ)
-        val phoneNumbers = mutableListOf<String>()
-        phoneNumbers.add(contact.phoneNumber)
-
-        // Thêm số điện thoại bổ sung nếu có
-        // Lưu ý: Bạn có thể cần sửa đổi mô hình Liên hệ để lưu trữ nhiều số điện thoại
-        // Hiện tại, chúng tôi sẽ chỉ hiển thị số điện thoại chính
+            // Lấy tất cả số điện thoại từ intent
+        val contactPhoneNumbers = intent.getStringArrayListExtra(EXTRA_CONTACT_PHONE_NUMBERS)
+            ?: arrayListOf(contact.phoneNumber)
+        
+        // Loại bỏ trùng lặp và lưu lại
+        val phoneNumbers = contactPhoneNumbers.distinct()
         
         phoneNumberAdapter = SimplePhoneNumberAdapter(
             phoneNumbers,
@@ -1706,6 +1705,7 @@ class ContactDetailActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_CONTACT_NAME = "extra_contact_name"
         const val EXTRA_CONTACT_PHONE = "extra_contact_phone"
+        const val EXTRA_CONTACT_PHONE_NUMBERS = "extra_contact_phone_numbers"
         const val EXTRA_CONTACT_SIM_ID = "extra_contact_sim_id"
         const val EXTRA_CONTACT_SIM_NAME = "extra_contact_sim_name"
         const val EXTRA_CONTACT_EMAIL = "extra_contact_email"

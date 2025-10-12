@@ -11,6 +11,7 @@ data class Contact(
     val id: Long,
     val displayName: String,
     val phoneNumber: String,
+    val phoneNumbers: List<String> = listOf(),
     val simId: Int,
     val simName: String,
     val photoUri: String? = null,
@@ -20,6 +21,18 @@ data class Contact(
     val isEmergency: Boolean = false,
     val isBlocked: Boolean = false
 ) : Parcelable {
+    
+    /**
+     * Lấy tất cả số điện thoại (nếu phoneNumbers rỗng thì dùng phoneNumber)
+     */
+    fun getAllPhoneNumbers(): List<String> {
+        return if (phoneNumbers.isNotEmpty()) {
+            phoneNumbers
+        } else {
+            listOf(phoneNumber)
+        }
+    }
+    
     companion object {
         fun getDisplayPhoneNumber(phoneNumber: String): String {
             return phoneNumber.replace(Regex("[^0-9+]"), "")
