@@ -27,11 +27,11 @@
             android:text="Choose your phone number"
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
-        <!-- Divider -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/divider_line" />
+<!--        &lt;!&ndash; Divider &ndash;&gt;-->
+<!--        <View-->
+<!--            android:layout_width="match_parent"-->
+<!--            android:layout_height="1dp"-->
+<!--            android:background="@color/divider_line" />-->
 
         <!-- SIM Selection RecyclerView -->
         <androidx.recyclerview.widget.RecyclerView

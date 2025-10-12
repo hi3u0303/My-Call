@@ -151,6 +151,10 @@ class SettingFragment : Fragment() {
         // Tạo dialog
         val dialog = Dialog(requireContext())
         dialog.setContentView(R.layout.dialog_theme_selection)
+        
+        // Làm trong suốt background của dialog window để hiển thị viền bo góc
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        
         dialog.window?.setLayout(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT

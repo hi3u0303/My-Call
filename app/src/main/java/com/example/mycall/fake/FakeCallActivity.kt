@@ -191,6 +191,13 @@ class FakeCallActivity : AppCompatActivity() {
             showContactMethodDialog()
         }
         
+        // Click vào card phone number display để chỉnh sửa contact
+        cardPhoneNumberDisplay.setOnClickListener {
+            soundManager.playKeyClickSound()
+            vibrationManager.vibrateButtonClick()
+            showManualInputDialog(selectedContact)
+        }
+        
         // Click vào card để chọn background
         cardBackgroundSelection.setOnClickListener {
             soundManager.playKeyClickSound()
@@ -437,8 +444,9 @@ class FakeCallActivity : AppCompatActivity() {
     
     /**
      * Hiển thị dialog nhập thông tin thủ công
+     * @param existingContact Contact hiện tại để pre-fill và chỉnh sửa (nếu có)
      */
-    private fun showManualInputDialog() {
+    private fun showManualInputDialog(existingContact: Contact? = null) {
         val dialog = Dialog(this)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(R.layout.dialog_manual_phone_input)
@@ -463,9 +471,24 @@ class FakeCallActivity : AppCompatActivity() {
         val buttonCancel = dialog.findViewById<Button>(R.id.button_cancel_manual)
         val buttonConfirm = dialog.findViewById<Button>(R.id.button_confirm_manual)
         
-        // Reset avatar
-        selectedAvatarUri = null
-        selectedAvatarBitmap = null
+        // Pre-fill thông tin nếu có existing contact (đang chỉnh sửa)
+        if (existingContact != null) {
+            editTextName.setText(existingContact.displayName)
+            editTextPhone.setText(existingContact.phoneNumber)
+            
+            // Pre-fill avatar - ưu tiên avatar đã chọn, sau đó là avatar từ contact
+            if (selectedAvatarBitmap != null) {
+                imageAvatarPreview.setImageBitmap(selectedAvatarBitmap)
+            } else if (existingContact.photoUri != null) {
+                avatarHelper.setupAvatar(imageAvatarPreview, existingContact.displayName, existingContact.photoUri)
+            }
+            // Giữ nguyên selectedAvatarUri và selectedAvatarBitmap nếu đã có
+        } else {
+            // Reset avatar khi tạo contact mới
+            selectedAvatarUri = null
+            selectedAvatarBitmap = null
+        }
+        
         currentAvatarPreview = imageAvatarPreview
         
         buttonSelectAvatar.setOnClickListener {
