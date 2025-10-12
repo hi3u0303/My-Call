@@ -22,6 +22,17 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <!-- Gray Overlay for better text visibility -->
+    <View
+        android:id="@+id/overlay_background"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/call_screen_overlay"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <!-- Header với thông tin cuộc gọi -->
     <LinearLayout
         android:id="@+id/layout_call_header"
@@ -63,7 +74,7 @@
                 android:layout_height="wrap_content"
                 android:text="Contact Name"
                 android:textSize="18sp"
-                android:textColor="@android:color/white"
+                android:textColor="@color/text_primary"
                 android:textStyle="bold"/>
 
             <!-- Số điện thoại người gọi -->
@@ -73,7 +84,7 @@
                 android:layout_height="wrap_content"
                 android:text="0123456789"
                 android:textSize="20sp"
-                android:textColor="@android:color/white"
+                android:textColor="@color/text_primary"
                 android:textStyle="bold" />
 
             <!-- Trạng thái cuộc gọi hoặc thời gian -->
@@ -83,7 +94,7 @@
                 android:layout_height="wrap_content"
                 android:text="Incoming call..."
                 android:textSize="14sp"
-                android:textColor="@android:color/white"
+                android:textColor="@color/text_secondary"
                 android:alpha="0.8" />
 
         </LinearLayout>
@@ -136,7 +147,7 @@
                     android:layout_height="wrap_content"
                     android:text="Remind Me"
                     android:textSize="12sp"
-                    android:textColor="@android:color/white"
+                    android:textColor="@color/text_primary"
                     android:layout_marginTop="8dp" />
 
             </LinearLayout>
@@ -163,7 +174,7 @@
                     android:layout_height="wrap_content"
                     android:text="Message"
                     android:textSize="12sp"
-                    android:textColor="@android:color/white"
+                    android:textColor="@color/text_primary"
                     android:layout_marginTop="8dp" />
 
             </LinearLayout>
@@ -201,7 +212,7 @@
                 android:gravity="center"
                 android:text="Slide to answer"
                 android:textSize="16sp"
-                android:textColor="@android:color/white"/>
+                android:textColor="@color/text_primary"/>
 
         </FrameLayout>
 

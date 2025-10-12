@@ -90,4 +90,7 @@
     
     <!-- Ripple effect for dark mode -->
     <color name="ripple_primary_blue">#200A84FF</color>
+    
+    <!-- Call screen overlay for better text visibility - dark gray-black for dark mode -->
+    <color name="call_screen_overlay">#80000000</color>
 </resources>

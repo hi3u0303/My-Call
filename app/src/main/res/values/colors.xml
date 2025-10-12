@@ -117,4 +117,7 @@
     
     <!-- Ripple effect -->
     <color name="ripple_primary_blue">#20007AFF</color>
+    
+    <!-- Call screen overlay for better text visibility - light gray-white for light mode -->
+    <color name="call_screen_overlay">#80FFFFFF</color>
 </resources>
