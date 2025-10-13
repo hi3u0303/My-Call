@@ -181,17 +181,16 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        app:layout_constraintGuide_percent="0.38" />
+        app:layout_constraintGuide_percent="0.40" />
 
     <!-- Keypad Grid -->
     <GridLayout
         android:id="@+id/grid_keypad"
-        android:layout_width="280dp"
-        android:layout_height="400dp"
-        android:layout_marginStart="@dimen/keypad_grid_margin_horizontal"
-        android:layout_marginEnd="@dimen/keypad_grid_margin_horizontal"
-        android:layout_marginTop="@dimen/keypad_grid_margin_top"
-        android:paddingBottom="@dimen/keypad_grid_padding_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+
+
+        android:layout_marginHorizontal="@dimen/keypad_contact_margin_horizontal"
         android:alignmentMode="alignBounds"
         android:columnCount="3"
         android:rowCount="4"
@@ -585,13 +584,12 @@
     <FrameLayout
         android:id="@+id/btn_call"
         android:layout_width="@dimen/keypad_call_button_size"
+        android:layout_marginBottom="60dp"
         android:layout_height="@dimen/keypad_call_button_size"
-        android:layout_marginTop="@dimen/keypad_call_button_margin_top"
         android:background="@drawable/button_call_background_selector"
         android:clickable="true"
         android:focusable="true"
         android:elevation="8dp"
-        android:layout_marginBottom="60dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">

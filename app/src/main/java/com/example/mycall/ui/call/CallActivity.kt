@@ -20,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Observer
 import android.view.WindowManager
 import android.os.PowerManager
@@ -333,19 +334,23 @@ class CallActivity : AppCompatActivity() {
             // Rung khi nhấn nút end call
             vibrationManager.vibrateImportantButton()
             
-            if (isFakeCall) {
-                // Kết thúc fake call
-                fakeCallManager.endFakeCall()
-                
-                // Dừng CallBackgroundService nếu đang chạy
-                try {
-                    val serviceIntent = Intent(this, CallBackgroundService::class.java)
-                    stopService(serviceIntent)
-                    Log.d(TAG, "Fake call ended - CallBackgroundService stopped")
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error stopping CallBackgroundService", e)
-                }
-            } else {
+        if (isFakeCall) {
+            // Reset trạng thái button_hold cho fake call
+            buttonHold.isSelected = false
+            updateButtonTint(buttonHold, false)
+            
+            // Kết thúc fake call
+            fakeCallManager.endFakeCall()
+            
+            // Dừng CallBackgroundService nếu đang chạy
+            try {
+                val serviceIntent = Intent(this, CallBackgroundService::class.java)
+                stopService(serviceIntent)
+                Log.d(TAG, "Fake call ended - CallBackgroundService stopped")
+            } catch (e: Exception) {
+                Log.e(TAG, "Error stopping CallBackgroundService", e)
+            }
+        } else {
                 callManager.endCall()
                 // KHÔNG ẩn notification ngay lập tức
                 // Notification sẽ được ẩn khi cuộc gọi chuyển sang trạng thái DISCONNECTED
@@ -470,6 +475,11 @@ class CallActivity : AppCompatActivity() {
             CallState.DISCONNECTED -> {
                 textCallStatus.text = if (isFakeCall) "Fake call ended" else "Call ended"
                 stopCallTimer()
+                
+                // Reset trạng thái button_hold khi cuộc gọi kết thúc
+                buttonHold.isSelected = false
+                updateButtonTint(buttonHold, false)
+                
                 finish()
             }
             CallState.UNKNOWN -> {
@@ -750,6 +760,10 @@ class CallActivity : AppCompatActivity() {
             }
         }
         
+        // Reset trạng thái button_hold khi activity bị destroy
+        buttonHold.isSelected = false
+        updateButtonTint(buttonHold, false)
+        
         // Nếu là fake call, đảm bảo notification được dismiss
         if (isFakeCall) {
             // Kết thúc fake call và dismiss notification
@@ -777,6 +791,10 @@ class CallActivity : AppCompatActivity() {
     }
     
     override fun onBackPressed() {
+        // Reset trạng thái button_hold khi nhấn back
+        buttonHold.isSelected = false
+        updateButtonTint(buttonHold, false)
+        
         if (isFakeCall) {
             // Fake call - kết thúc fake call khi nhấn back
             Log.d(TAG, "Back button pressed during fake call - ending fake call")
@@ -1148,6 +1166,8 @@ class CallActivity : AppCompatActivity() {
         // Check if this is a fake call with custom background
         if (isFakeCall) {
             val backgroundType = intent.getStringExtra("background_type")
+            val isPreviewMode = intent.getBooleanExtra("is_preview_mode", false)
+            val previewIsDark = intent.getBooleanExtra("preview_is_dark", true)
             
             when (backgroundType) {
                 "uri" -> {
@@ -1162,6 +1182,11 @@ class CallActivity : AppCompatActivity() {
                                     .error(R.drawable.bg_call))
                                 .into(ivBackground)
                             Log.d(TAG, "Fake call background loaded from URI")
+                            
+                            // Áp dụng theme cho preview
+                            if (isPreviewMode) {
+                                applyTextColorTheme(previewIsDark)
+                            }
                             return
                         } catch (e: Exception) {
                             Log.e(TAG, "Error loading background from URI", e)
@@ -1180,6 +1205,11 @@ class CallActivity : AppCompatActivity() {
                                     .error(R.drawable.bg_call))
                                 .into(ivBackground)
                             Log.d(TAG, "Fake call background loaded from resource")
+                            
+                            // Áp dụng theme cho preview
+                            if (isPreviewMode) {
+                                applyTextColorTheme(previewIsDark)
+                            }
                             return
                         } catch (e: Exception) {
                             Log.e(TAG, "Error loading background from resource", e)
@@ -1211,11 +1241,122 @@ class CallActivity : AppCompatActivity() {
                 )
                 .into(ivBackground)
             Log.d(TAG, "Wallpaper loaded: ${selectedWallpaper.name}")
+            
+            // Xử lý màu text dựa trên isDark
+            applyTextColorTheme(selectedWallpaper.isDark)
         } else {
             // Sử dụng background mặc định nếu không có wallpaper
             ivBackground.setImageResource(R.drawable.bg_call)
             Log.d(TAG, "No wallpaper selected, using default background")
+            
+            // Áp dụng theme mặc định (light theme cho bg_call)
+            applyTextColorTheme(false)
         }
+    }
+    
+    /**
+     * Áp dụng theme cho cả text và nền activity
+     * @param isDark true = nền sáng (sử dụng màu cho nền sáng), false = nền tối (sử dụng màu cho nền tối)
+     */
+    private fun applyTextColorTheme(isDark: Boolean) {
+        val primaryTextColor = if (isDark) {
+            ContextCompat.getColor(this, R.color.text_light_theme_primary)  // Màu cho nền sáng
+        } else {
+            ContextCompat.getColor(this, R.color.text_dark_theme_primary)  // Màu cho nền tối
+        }
+        
+        val secondaryTextColor = if (isDark) {
+            ContextCompat.getColor(this, R.color.text_light_theme_secondary)  // Màu phụ cho nền sáng
+        } else {
+            ContextCompat.getColor(this, R.color.text_dark_theme_secondary)  // Màu phụ cho nền tối
+        }
+        
+        // Áp dụng màu cho các TextView
+        contactNameCaller.setTextColor(primaryTextColor)
+        phoneNumberCaller.setTextColor(primaryTextColor)
+        textCallStatus.setTextColor(secondaryTextColor)
+        
+        // Áp dụng màu cho tất cả TextView trong layout_call_controls_container
+        val controlsContainer = findViewById<LinearLayout>(R.id.layout_call_controls_container)
+        applyTextColorToAllTextViews(controlsContainer, primaryTextColor)
+        
+        // Áp dụng theme cho button và icon
+        applyButtonTheme(isDark)
+        
+        // Thay đổi nền của activity dựa trên theme
+        val rootLayout = findViewById<androidx.constraintlayout.widget.ConstraintLayout>(R.id.root_layout)
+        val overlayColor = if (isDark) {
+            ContextCompat.getColor(this, R.color.background_light_theme_overlay)  // Overlay sáng cho nền sáng
+        } else {
+            ContextCompat.getColor(this, R.color.background_dark_theme_overlay)  // Overlay tối cho nền tối
+        }
+        
+        // Áp dụng overlay màu lên root layout
+        rootLayout.setBackgroundColor(overlayColor)
+        
+        Log.d(TAG, "Theme applied: ${if (isDark) "Light Background Theme" else "Dark Background Theme"}")
+        Log.d(TAG, "Applied colors - Primary: ${Integer.toHexString(primaryTextColor)}, Secondary: ${Integer.toHexString(secondaryTextColor)}")
+    }
+    
+    /**
+     * Áp dụng màu text cho tất cả TextView trong một ViewGroup
+     */
+    private fun applyTextColorToAllTextViews(viewGroup: android.view.ViewGroup, textColor: Int) {
+        for (i in 0 until viewGroup.childCount) {
+            val child = viewGroup.getChildAt(i)
+            when (child) {
+                is TextView -> {
+                    child.setTextColor(textColor)
+                    Log.d(TAG, "Applied color to TextView: ${child.text}, color: ${Integer.toHexString(textColor)}")
+                }
+                is android.view.ViewGroup -> {
+                    applyTextColorToAllTextViews(child, textColor)
+                }
+            }
+        }
+    }
+    
+    /**
+     * Áp dụng theme cho button và icon
+     * @param isDark true = nền sáng, false = nền tối
+     */
+    private fun applyButtonTheme(isDark: Boolean) {
+        if (isDark) {
+            // Nền sáng - sử dụng button và icon mặc định
+            buttonMute.setImageResource(R.drawable.ic_mic)
+            buttonSpeaker.setImageResource(R.drawable.ic_speaker)
+            buttonHold.setImageResource(R.drawable.ic_pause)
+            buttonAdd.setImageResource(R.drawable.ic_add_contact)
+            buttonEndCall.setImageResource(R.drawable.ic_call_outgoing)
+            buttonKeypad.setImageResource(R.drawable.ic_keypad)
+            
+            // Sử dụng background mặc định
+            buttonMute.setBackgroundResource(R.drawable.button_selector)
+            buttonSpeaker.setBackgroundResource(R.drawable.button_selector)
+            buttonHold.setBackgroundResource(R.drawable.button_selector)
+            buttonAdd.setBackgroundResource(R.drawable.button_selector)
+            buttonKeypad.setBackgroundResource(R.drawable.button_selector)
+            buttonEndCall.setBackgroundResource(R.drawable.bg_decline_button)
+            
+        } else {
+            // Nền tối - sử dụng button và icon màu đen
+            buttonMute.setImageResource(R.drawable.ic_mic_black)
+            buttonSpeaker.setImageResource(R.drawable.ic_speaker_black)
+            buttonHold.setImageResource(R.drawable.ic_pause_black)
+            buttonAdd.setImageResource(R.drawable.ic_add_contact_black)
+            buttonEndCall.setImageResource(R.drawable.ic_call_outgoing_black)
+            buttonKeypad.setImageResource(R.drawable.ic_keypad_black)
+            
+            // Sử dụng background màu xám trắng
+            buttonMute.setBackgroundResource(R.drawable.button_selector_light)
+            buttonSpeaker.setBackgroundResource(R.drawable.button_selector_light)
+            buttonHold.setBackgroundResource(R.drawable.button_selector_light)
+            buttonAdd.setBackgroundResource(R.drawable.button_selector_light)
+            buttonKeypad.setBackgroundResource(R.drawable.button_selector_light)
+            buttonEndCall.setBackgroundResource(R.drawable.bg_decline_button_light)
+        }
+        
+        Log.d(TAG, "Button theme applied: ${if (isDark) "Light Background" else "Dark Background"}")
     }
     
     companion object {

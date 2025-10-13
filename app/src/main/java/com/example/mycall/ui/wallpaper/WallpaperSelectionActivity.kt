@@ -68,19 +68,19 @@ class WallpaperSelectionActivity : AppCompatActivity() {
 
     private fun loadWallpapers() {
         val wallpapers = listOf(
-            WallpaperItem(drawableName = "bg_call1", name = "Wallpaper 1"),
-            WallpaperItem(drawableName = "bg_call2", name = "Wallpaper 2"),
-            WallpaperItem(drawableName = "bg_call3", name = "Wallpaper 3"),
-            WallpaperItem(drawableName = "bg_call4", name = "Wallpaper 4"),
-            WallpaperItem(drawableName = "bg_call5", name = "Wallpaper 5"),
-            WallpaperItem(drawableName = "bg_call6", name = "Wallpaper 6"),
-            WallpaperItem(drawableName = "bg_call7", name = "Wallpaper 7"),
-            WallpaperItem(drawableName = "bg_call8", name = "Wallpaper 8"),
-            WallpaperItem(drawableName = "bg_call9", name = "Wallpaper 9"),
-            WallpaperItem(drawableName = "bg_call10", name = "Wallpaper 10"),
-            WallpaperItem(drawableName = "bg_call11", name = "Wallpaper 11"),
-            WallpaperItem(drawableName = "bg_call12", name = "Wallpaper 12"),
-            WallpaperItem(drawableName = "bg_call13", name = "Wallpaper 13")
+            WallpaperItem(drawableName = "bg_call1", name = "Wallpaper 1", isDark = true),
+            WallpaperItem(drawableName = "bg_call2", name = "Wallpaper 2", isDark = false),
+            WallpaperItem(drawableName = "bg_call3", name = "Wallpaper 3", isDark = false),
+            WallpaperItem(drawableName = "bg_call4", name = "Wallpaper 4", isDark = true),
+            WallpaperItem(drawableName = "bg_call5", name = "Wallpaper 5", isDark = false),
+            WallpaperItem(drawableName = "bg_call6", name = "Wallpaper 6", isDark = true),
+            WallpaperItem(drawableName = "bg_call7", name = "Wallpaper 7", isDark = false),
+            WallpaperItem(drawableName = "bg_call8", name = "Wallpaper 8", isDark = false),
+            WallpaperItem(drawableName = "bg_call9", name = "Wallpaper 9", isDark = true),
+            WallpaperItem(drawableName = "bg_call10", name = "Wallpaper 10", isDark = false),
+            WallpaperItem(drawableName = "bg_call11", name = "Wallpaper 11", isDark = false),
+            WallpaperItem(drawableName = "bg_call12", name = "Wallpaper 12", isDark = false),
+            WallpaperItem(drawableName = "bg_call13", name = "Wallpaper 13", isDark = true)
         )
 
         wallpaperAdapter.submitList(wallpapers)
@@ -198,6 +198,9 @@ class WallpaperSelectionActivity : AppCompatActivity() {
                 putExtra("background_type", "resource")
                 putExtra("background_res", drawableResId)
                 putExtra("is_preview_mode", true)
+                
+                // Pass isDark để áp dụng theme cho preview
+                putExtra("preview_is_dark", wallpaper.isDark)
                 
                 // Flags để activity mở như một task mới
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK

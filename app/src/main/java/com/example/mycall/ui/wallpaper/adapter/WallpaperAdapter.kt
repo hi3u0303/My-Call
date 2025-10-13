@@ -40,7 +40,7 @@ class WallpaperAdapter(
         val previousSelected = selectedWallpaper
         selectedWallpaper = wallpaper
         
-        // Notify changes for both previous and current selection
+        // Thông báo thay đổi cho cả lựa chọn trước đó và hiện tại
         previousSelected?.let { 
             val previousIndex = currentList.indexOf(it)
             if (previousIndex != -1) {
@@ -58,7 +58,7 @@ class WallpaperAdapter(
         val previousSelected = selectedWallpaper
         selectedWallpaper = null
         
-        // Notify change for previous selection to hide checkmark
+        // Thông báo thay đổi cho lựa chọn trước đó để ẩn dấu kiểm
         previousSelected?.let {
             val previousIndex = currentList.indexOf(it)
             if (previousIndex != -1) {
@@ -89,7 +89,7 @@ class WallpaperAdapter(
                     RequestOptions()
                         .placeholder(R.drawable.ic_person_placeholder) // Placeholder while loading
                         .error(R.drawable.ic_person_placeholder) // Error image if load fails
-                        .transform(RoundedCorners(16)) // Rounded corners
+                        .transform(RoundedCorners(12)) // Rounded corners - giảm radius để giảm viền trắng
                         .centerCrop()
                 )
                 .into(ivWallpaper)

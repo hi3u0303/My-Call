@@ -1,5 +1,6 @@
 package com.example.mycall.ui.adapter
 
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -32,7 +33,8 @@ class SIMAdapter(
         val sim = simList[position]
         
         holder.textSimName.text = sim.displayName
-        holder.textPhoneNumber.text = sim.phoneNumber ?: "Không có số điện thoại"
+        holder.textPhoneNumber.text = sim.phoneNumber ?: ""
+        Log.d("phone_tag", "onBindViewHolder: ${sim.phoneNumber}")
         
         if (isSelectionMode) {
             // Chế độ selection - ẩn carrier name và status
@@ -48,10 +50,10 @@ class SIMAdapter(
             holder.textCarrierName.text = sim.carrierName
             
             if (sim.isActive) {
-                holder.textSimStatus.text = "Hoạt động"
+                holder.textSimStatus.text = "Active"
                 holder.textSimStatus.setTextColor(holder.itemView.context.getColor(android.R.color.holo_green_dark))
             } else {
-                holder.textSimStatus.text = "Không hoạt động"
+                holder.textSimStatus.text = "InActive"
                 holder.textSimStatus.setTextColor(holder.itemView.context.getColor(android.R.color.holo_red_dark))
             }
         }

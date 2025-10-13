@@ -120,4 +120,14 @@
     
     <!-- Call screen overlay for better text visibility - light gray-white for light mode -->
     <color name="call_screen_overlay">#80FFFFFF</color>
+    
+    <!-- Theme-aware text colors for call screen -->
+    <color name="text_light_theme_primary">#212121</color>    <!-- Dark text for light background -->
+    <color name="text_light_theme_secondary">#757575</color>  <!-- Gray text for light background -->
+    <color name="text_dark_theme_primary">#FFFFFF</color>    <!-- White text for dark background -->
+    <color name="text_dark_theme_secondary">#B3FFFFFF</color>  <!-- Light gray text for dark background -->
+    
+    <!-- Background overlay colors for call screen -->
+    <color name="background_light_theme_overlay">#80FFFFFF</color>  <!-- Light overlay for light theme -->
+    <color name="background_dark_theme_overlay">#80000000</color>   <!-- Dark overlay for dark theme -->
 </resources>

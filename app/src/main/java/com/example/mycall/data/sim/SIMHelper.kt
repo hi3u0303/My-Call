@@ -39,6 +39,7 @@ class SIMHelper(private val context: Context) {
             val subscriptionInfoList = subscriptionManager.activeSubscriptionInfoList
             subscriptionInfoList?.forEach { info ->
                 val simAccount = SIMAccount.fromSubscriptionInfo(info)
+                Log.d(TAG, "getAvailableSIMCards: ${simAccount.carrierName} ${simAccount.phoneNumber}")
                 simList.add(simAccount)
                 Log.d(TAG, "Found SIM: ${simAccount.displayName} (ID: ${simAccount.subscriptionId})")
             }

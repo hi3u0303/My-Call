@@ -12,6 +12,7 @@ object WallpaperManager {
     private const val PREFS_NAME = "wallpaper_prefs"
     private const val KEY_SELECTED_WALLPAPER_DRAWABLE = "selected_wallpaper_drawable"
     private const val KEY_SELECTED_WALLPAPER_NAME = "selected_wallpaper_name"
+    private const val KEY_SELECTED_WALLPAPER_ISDARK = "selected_wallpaper_isdark"
     
     /**
      * Lưu wallpaper đã chọn vào SharedPreferences
@@ -21,6 +22,7 @@ object WallpaperManager {
         sharedPreferences.edit().apply {
             putString(KEY_SELECTED_WALLPAPER_DRAWABLE, wallpaper.drawableName)
             putString(KEY_SELECTED_WALLPAPER_NAME, wallpaper.name)
+            putBoolean(KEY_SELECTED_WALLPAPER_ISDARK, wallpaper.isDark)
             apply()
         }
     }
@@ -32,11 +34,13 @@ object WallpaperManager {
         val sharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val drawableName = sharedPreferences.getString(KEY_SELECTED_WALLPAPER_DRAWABLE, null)
         val name = sharedPreferences.getString(KEY_SELECTED_WALLPAPER_NAME, null)
+        val isDark = sharedPreferences.getBoolean(KEY_SELECTED_WALLPAPER_ISDARK, true)
         
         return if (drawableName != null && name != null) {
             WallpaperItem(
                 drawableName = drawableName,
-                name = name
+                name = name,
+                isDark = isDark
             )
         } else null
     }
@@ -57,6 +61,7 @@ object WallpaperManager {
         sharedPreferences.edit().apply {
             remove(KEY_SELECTED_WALLPAPER_DRAWABLE)
             remove(KEY_SELECTED_WALLPAPER_NAME)
+            remove(KEY_SELECTED_WALLPAPER_ISDARK)
             apply()
         }
     }

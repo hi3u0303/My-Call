@@ -990,10 +990,75 @@ class IncomingCallActivity : AppCompatActivity() {
                 )
                 .into(ivBackground)
             Log.d(TAG, "Wallpaper loaded: ${selectedWallpaper.name}")
+            
+            // Xử lý màu text dựa trên isDark
+            applyTextColorTheme(selectedWallpaper.isDark)
         } else {
             // Sử dụng background mặc định nếu không có wallpaper
             ivBackground.setImageResource(R.drawable.bg_call)
             Log.d(TAG, "No wallpaper selected, using default background")
+            
+            // Áp dụng theme mặc định (dark theme)
+            applyTextColorTheme(true)
+        }
+    }
+    
+    /**
+     * Áp dụng theme cho cả text và nền activity
+     * @param isDark true = nền sáng (sử dụng màu cho nền sáng), false = nền tối (sử dụng màu cho nền tối)
+     */
+    private fun applyTextColorTheme(isDark: Boolean) {
+        val primaryTextColor = if (isDark) {
+            ContextCompat.getColor(this, R.color.text_light_theme_primary)  // Màu cho nền sáng
+        } else {
+            ContextCompat.getColor(this, R.color.text_dark_theme_primary)  // Màu cho nền tối
+        }
+        
+        val secondaryTextColor = if (isDark) {
+            ContextCompat.getColor(this, R.color.text_light_theme_secondary)  // Màu phụ cho nền sáng
+        } else {
+            ContextCompat.getColor(this, R.color.text_dark_theme_secondary)  // Màu phụ cho nền tối
+        }
+        
+        // Áp dụng màu cho các TextView
+        contactNameCaller.setTextColor(primaryTextColor)
+        phoneNumberCaller.setTextColor(primaryTextColor)
+        textCallStatus.setTextColor(secondaryTextColor)
+        
+        // Áp dụng màu cho tất cả TextView trong layout_incoming_call
+        val incomingCallLayout = findViewById<LinearLayout>(R.id.layout_incoming_call)
+        applyTextColorToAllTextViews(incomingCallLayout, primaryTextColor)
+        
+        // Thay đổi nền của activity dựa trên theme
+        val rootLayout = findViewById<androidx.constraintlayout.widget.ConstraintLayout>(R.id.root_layout)
+        val overlayColor = if (isDark) {
+            ContextCompat.getColor(this, R.color.background_light_theme_overlay)  // Overlay sáng cho nền sáng
+        } else {
+            ContextCompat.getColor(this, R.color.background_dark_theme_overlay)  // Overlay tối cho nền tối
+        }
+        
+        // Áp dụng overlay màu lên root layout
+        rootLayout.setBackgroundColor(overlayColor)
+        
+        Log.d(TAG, "Theme applied: ${if (isDark) "Light Background Theme" else "Dark Background Theme"}")
+        Log.d(TAG, "Applied colors - Primary: ${Integer.toHexString(primaryTextColor)}, Secondary: ${Integer.toHexString(secondaryTextColor)}")
+    }
+    
+    /**
+     * Áp dụng màu text cho tất cả TextView trong một ViewGroup
+     */
+    private fun applyTextColorToAllTextViews(viewGroup: android.view.ViewGroup, textColor: Int) {
+        for (i in 0 until viewGroup.childCount) {
+            val child = viewGroup.getChildAt(i)
+            when (child) {
+                is TextView -> {
+                    child.setTextColor(textColor)
+                    Log.d(TAG, "Applied color to TextView: ${child.text}, color: ${Integer.toHexString(textColor)}")
+                }
+                is android.view.ViewGroup -> {
+                    applyTextColorToAllTextViews(child, textColor)
+                }
+            }
         }
     }
     
