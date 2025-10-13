@@ -16,13 +16,14 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import android.widget.Toast
 import android.os.Vibrator
 import android.os.VibrationEffect
 import android.content.Context
 import android.content.res.Configuration
-import android.util.DisplayMetrics
-import android.view.WindowManager
+// Removed unused imports for responsive sizing
 import androidx.core.app.ActivityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -91,14 +92,12 @@ class KeypadFragment : Fragment() {
         // Khôi phục số điện thoại từ ViewModel nếu có
         restorePhoneNumberFromViewModel(keypadViewModel)
         
-        // Áp dụng kích thước phản hồi dựa trên kích thước màn hình
-        applyResponsiveSizing()
+        // Responsive sizing được xử lý bằng XML và dimens
         
         // Thiết lập xử lý system window insets
         setupSystemWindowInsets()
         
-        // Thiết lập vị trí guideline
-        setupGuidelinePositioning()
+        // Guideline positioning được xử lý bằng XML
         
         setupKeypadButtons()
         setupActionButtons()
@@ -215,30 +214,22 @@ class KeypadFragment : Fragment() {
     }
 
     private fun setupKeypadButtons() {
-        val keypadButtons = listOf(
-            binding.btn1 to "1",
-            binding.btn2 to "2", 
-            binding.btn3 to "3",
-            binding.btn4 to "4",
-            binding.btn5 to "5",
-            binding.btn6 to "6",
-            binding.btn7 to "7",
-            binding.btn8 to "8",
-            binding.btn9 to "9",
-            binding.btnStar to "*",
-            binding.btn0 to "0",
-            binding.btnHash to "#"
-        )
-
-        keypadButtons.forEach { (frameLayout, digit) ->
-            frameLayout.setOnClickListener {
-                // Phát âm thanh click và rung trước khi thêm số
-                android.util.Log.d("KeypadFragment", "Keypad button clicked: $digit")
-                soundManager.playKeyClickSound()
-                vibrationManager.vibrateButtonClick()
-                addDigit(digit)
-            }
+        val recyclerView = binding.recyclerKeypad
+        val adapter = KeypadAdapter { digit ->
+            // Phát âm thanh click và rung trước khi thêm số
+            android.util.Log.d("KeypadFragment", "Keypad button clicked: $digit")
+            soundManager.playKeyClickSound()
+            vibrationManager.vibrateButtonClick()
+            addDigit(digit)
         }
+        
+        // Sử dụng GridLayoutManager với 3 cột
+        recyclerView.layoutManager = GridLayoutManager(requireContext(), 3)
+        recyclerView.adapter = adapter
+        
+        // Tối ưu performance
+        recyclerView.setHasFixedSize(true)
+        recyclerView.setItemViewCacheSize(12) // Cache cho 12 buttons
     }
 
     private fun setupActionButtons() {
@@ -859,162 +850,8 @@ class KeypadFragment : Fragment() {
         }
     }
     
-    /**
-     * Apply responsive sizing based on screen size and density
-     */
-    private fun applyResponsiveSizing() {
-        val context = requireContext()
-        val displayMetrics = DisplayMetrics()
-        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        windowManager.defaultDisplay.getMetrics(displayMetrics)
-        
-        val screenWidthDp = displayMetrics.widthPixels / displayMetrics.density
-        val screenHeightDp = displayMetrics.heightPixels / displayMetrics.density
-        val smallestWidthDp = minOf(screenWidthDp, screenHeightDp)
-        
-        Log.d("KeypadFragment", "Screen dimensions: ${displayMetrics.widthPixels}x${displayMetrics.heightPixels}")
-        Log.d("KeypadFragment", "Screen density: ${displayMetrics.density}")
-        Log.d("KeypadFragment", "Screen width DP: $screenWidthDp, height DP: $screenHeightDp")
-        Log.d("KeypadFragment", "Smallest width DP: $smallestWidthDp")
-        
-        // Calculate responsive scale factor based on screen size
-        val scaleFactor = calculateResponsiveScaleFactor(smallestWidthDp, screenHeightDp)
-        
-        // Apply responsive sizing to all components
-        adjustKeypadButtonSizes(smallestWidthDp, displayMetrics.density, scaleFactor)
-        adjustPhoneNumberTextSize(screenWidthDp, scaleFactor)
-        adjustCallButtonSize(smallestWidthDp, scaleFactor)
-        adjustDeleteButtonSize(smallestWidthDp, scaleFactor)
-        adjustGridKeypadSize(smallestWidthDp, displayMetrics.density, scaleFactor)
-        
-        Log.d("KeypadFragment", "Applied responsive scale factor: $scaleFactor")
-    }
-    
-    /**
-     * Calculate responsive scale factor based on screen dimensions
-     */
-    private fun calculateResponsiveScaleFactor(smallestWidthDp: Float, screenHeightDp: Float): Float {
-        return when {
-            smallestWidthDp < 320 -> 0.7f // Very small screens
-            smallestWidthDp < 360 -> 0.8f // Small screens
-            smallestWidthDp < 400 -> 0.9f // Medium-small screens
-            smallestWidthDp < 480 -> 1.0f // Normal screens
-            else -> 1.1f // Large screens
-        }
-    }
-    
-    /**
-     * Adjust keypad button sizes based on screen size
-     */
-    private fun adjustKeypadButtonSizes(smallestWidthDp: Float, density: Float, scaleFactor: Float) {
-        val keypadButtons = listOf(
-            binding.btn1, binding.btn2, binding.btn3,
-            binding.btn4, binding.btn5, binding.btn6,
-            binding.btn7, binding.btn8, binding.btn9,
-            binding.btnStar, binding.btn0, binding.btnHash
-        )
-        
-        // Calculate dynamic button height based on screen size and scale factor
-        val baseButtonHeight = when {
-            smallestWidthDp < 360 -> 60f // Small screens
-            smallestWidthDp < 600 -> 80f // Normal screens
-            else -> 100f // Large screens
-        }
-        
-        val buttonHeightPx = (baseButtonHeight * density * scaleFactor).toInt()
-        
-        keypadButtons.forEach { button ->
-            val layoutParams = button.layoutParams
-            layoutParams.height = buttonHeightPx
-            button.layoutParams = layoutParams
-        }
-        
-        Log.d("KeypadFragment", "Adjusted keypad button height to: ${buttonHeightPx}px ($baseButtonHeight dp * $scaleFactor)")
-    }
-    
-    /**
-     * Adjust phone number text size based on screen width
-     */
-    private fun adjustPhoneNumberTextSize(screenWidthDp: Float, scaleFactor: Float) {
-        val baseTextSize = when {
-            screenWidthDp < 360 -> 28f // Small screens
-            screenWidthDp < 600 -> 36f // Normal screens
-            else -> 48f // Large screens
-        }
-        
-        phoneNumberTextView.textSize = baseTextSize * scaleFactor
-        Log.d("KeypadFragment", "Adjusted phone number text size to: ${baseTextSize * scaleFactor}sp")
-    }
-    
-    /**
-     * Adjust call button size based on screen size - same size as grid buttons
-     */
-    private fun adjustCallButtonSize(smallestWidthDp: Float, scaleFactor: Float) {
-        // Use the same base button height as grid buttons
-        val baseButtonHeight = when {
-            smallestWidthDp < 360 -> 60f // Small screens
-            smallestWidthDp < 600 -> 80f // Normal screens
-            else -> 100f // Large screens
-        }
-        
-        val density = resources.displayMetrics.density
-        val buttonSizePx = (baseButtonHeight * density * scaleFactor).toInt()
-        
-        val layoutParams = binding.btnCall.layoutParams
-        layoutParams.width = buttonSizePx
-        layoutParams.height = buttonSizePx
-        binding.btnCall.layoutParams = layoutParams
-        
-        Log.d("KeypadFragment", "Adjusted call button size to: ${buttonSizePx}px ($baseButtonHeight dp * $scaleFactor) - same as grid buttons")
-    }
-    
-    /**
-     * Adjust delete button size based on screen size
-     */
-    private fun adjustDeleteButtonSize(smallestWidthDp: Float, scaleFactor: Float) {
-        val baseButtonSize = when {
-            smallestWidthDp < 360 -> 32f // Small screens
-            smallestWidthDp < 600 -> 40f // Normal screens
-            else -> 48f // Large screens
-        }
-        
-        val density = resources.displayMetrics.density
-        val buttonSizePx = (baseButtonSize * density * scaleFactor).toInt()
-        
-        val layoutParams = binding.btnDelete.layoutParams
-        layoutParams.width = buttonSizePx
-        layoutParams.height = buttonSizePx
-        binding.btnDelete.layoutParams = layoutParams
-        
-        Log.d("KeypadFragment", "Adjusted delete button size to: ${buttonSizePx}px ($baseButtonSize dp * $scaleFactor)")
-    }
-    
-    /**
-     * Adjust grid keypad size based on screen size
-     */
-    private fun adjustGridKeypadSize(smallestWidthDp: Float, density: Float, scaleFactor: Float) {
-        val baseWidth = when {
-            smallestWidthDp < 360 -> 240f // Small screens
-            smallestWidthDp < 600 -> 280f // Normal screens
-            else -> 320f // Large screens
-        }
-        
-        val baseHeight = when {
-            smallestWidthDp < 360 -> 320f // Small screens
-            smallestWidthDp < 600 -> 400f // Normal screens
-            else -> 480f // Large screens
-        }
-        
-        val widthPx = (baseWidth * density * scaleFactor).toInt()
-        val heightPx = (baseHeight * density * scaleFactor).toInt()
-        
-        val layoutParams = binding.gridKeypad.layoutParams
-        layoutParams.width = widthPx
-        layoutParams.height = heightPx
-        binding.gridKeypad.layoutParams = layoutParams
-        
-        Log.d("KeypadFragment", "Adjusted grid keypad size to: ${widthPx}x${heightPx}px (${baseWidth}x${baseHeight} dp * $scaleFactor)")
-    }
+    // Responsive sizing được xử lý hoàn toàn bằng XML và dimens
+    // Không cần code dynamic sizing trong Kotlin
     
     /**
      * Setup system window insets handling to adjust root layout padding
@@ -1068,72 +905,8 @@ class KeypadFragment : Fragment() {
         }
     }
     
-    /**
-     * Setup guideline positioning to match the original layout proportions
-     */
-    private fun setupGuidelinePositioning() {
-        // Delay to ensure layout is ready
-        binding.root.post {
-            if (_binding == null) {
-                Log.w("KeypadFragment", "Cannot setup guideline positioning - binding is null")
-                return@post
-            }
-            
-            try {
-                val guideline = binding.root.findViewById<androidx.constraintlayout.widget.Guideline>(R.id.guideline_keypad_fixed)
-                val layoutParams = guideline.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-                
-                // Get screen dimensions
-                val displayMetrics = resources.displayMetrics
-                val screenHeight = displayMetrics.heightPixels
-                val screenWidthDp = displayMetrics.widthPixels / displayMetrics.density
-                val screenHeightDp = displayMetrics.heightPixels / displayMetrics.density
-                val smallestWidthDp = minOf(screenWidthDp, screenHeightDp)
-                
-                // Calculate responsive scale factor
-                val scaleFactor = calculateResponsiveScaleFactor(smallestWidthDp, screenHeightDp)
-                
-                // Calculate heights of components above keypad with scale factor
-                val density = displayMetrics.density
-                val phoneNumberHeight = (resources.getDimensionPixelSize(R.dimen.keypad_phone_number_text_size) * scaleFactor).toInt() + 
-                                       (resources.getDimensionPixelSize(R.dimen.keypad_phone_number_margin_top) * scaleFactor).toInt() +
-                                       (16 * density * scaleFactor).toInt() // Extra margin
-                
-                val contactResultHeight = (resources.getDimensionPixelSize(R.dimen.keypad_contact_icon_size) * scaleFactor).toInt() + 
-                                        (resources.getDimensionPixelSize(R.dimen.keypad_contact_margin_top) * scaleFactor).toInt() +
-                                        (resources.getDimensionPixelSize(R.dimen.keypad_contact_margin_bottom) * scaleFactor).toInt() +
-                                        (8 * density * scaleFactor).toInt() // Extra margin
-                
-                val moreResultsHeight = (resources.getDimensionPixelSize(R.dimen.keypad_more_results_min_height) * scaleFactor).toInt() +
-                                       (resources.getDimensionPixelSize(R.dimen.keypad_more_results_margin_bottom) * scaleFactor).toInt() +
-                                       (8 * density * scaleFactor).toInt() // Extra margin
-                
-                // Calculate total space needed above keypad
-                val totalSpaceAbove = phoneNumberHeight + contactResultHeight + moreResultsHeight
-                
-                // Calculate guideline position as percentage
-                val guidelinePercent = totalSpaceAbove.toFloat() / screenHeight.toFloat()
-                
-                // Adjust guideline position based on screen size
-                val adjustedPercent = when {
-                    smallestWidthDp < 360 -> guidelinePercent * 0.9f // Move up slightly for small screens
-                    smallestWidthDp < 400 -> guidelinePercent * 0.95f // Move up slightly for medium-small screens
-                    else -> guidelinePercent
-                }
-                
-                // Ensure guideline is within reasonable bounds (0.25 to 0.45)
-                val clampedPercent = adjustedPercent.coerceIn(0.25f, 0.45f)
-                
-                layoutParams.guidePercent = clampedPercent
-                guideline.layoutParams = layoutParams
-                
-                Log.d("KeypadFragment", "Guideline positioned at ${(clampedPercent * 100).toInt()}% (calculated: ${(guidelinePercent * 100).toInt()}%, adjusted: ${(adjustedPercent * 100).toInt()}%)")
-                Log.d("KeypadFragment", "Screen: ${screenHeight}px, Space above: ${totalSpaceAbove}px, Scale factor: $scaleFactor")
-            } catch (e: Exception) {
-                Log.e("KeypadFragment", "Error setting up guideline positioning", e)
-            }
-        }
-    }
+    // Guideline positioning được xử lý hoàn toàn bằng XML
+    // Không cần code dynamic positioning trong Kotlin
     
     
     companion object {

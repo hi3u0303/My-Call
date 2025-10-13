@@ -1,54 +1,47 @@
 <resources>
-    <!-- Large screen dimensions (sw600dp) -->
+    <!-- Extra large screens (width >= 480dp) -->
     
-    <!-- Keypad responsive dimensions for large screens -->
     <!-- Phone number display -->
-    <dimen name="keypad_phone_number_text_size">48sp</dimen>
-    <dimen name="keypad_phone_number_margin_top">74dp</dimen>
-    <dimen name="keypad_phone_number_margin_horizontal">48dp</dimen>
+    <dimen name="keypad_phone_number_text_size">42sp</dimen>
+    <dimen name="keypad_phone_number_margin_top">68dp</dimen>
+    <dimen name="keypad_phone_number_margin_horizontal">38dp</dimen>
     
     <!-- Keypad buttons -->
-    <dimen name="keypad_button_height">100dp</dimen>
-    <dimen name="keypad_button_margin">12dp</dimen>
-    <dimen name="keypad_button_text_size">36sp</dimen>
-    <dimen name="keypad_button_letter_text_size">12sp</dimen>
-    <dimen name="keypad_button_letter_margin_top">3dp</dimen>
+    <dimen name="keypad_button_height">95dp</dimen>
+    <dimen name="keypad_button_width">95dp</dimen>
+    <dimen name="keypad_button_margin">7.5dp</dimen>
+    <dimen name="keypad_button_margin_vertical">18dp</dimen>
+    <dimen name="keypad_button_text_size">38sp</dimen>
+    <dimen name="keypad_button_letter_text_size">11.5sp</dimen>
+    <dimen name="keypad_button_letter_margin_top">2.5dp</dimen>
     
     <!-- Keypad grid margins -->
-    <dimen name="keypad_grid_margin_horizontal">80dp</dimen>
-    <dimen name="keypad_grid_padding_bottom">40dp</dimen>
+    <dimen name="keypad_contact_margin_horizontal">44dp</dimen>
     
     <!-- Call button -->
-    <dimen name="keypad_call_button_size">88dp</dimen>
-    <dimen name="keypad_call_button_margin_top">40dp</dimen>
-    <dimen name="keypad_call_button_margin_bottom">160dp</dimen>
-    <dimen name="keypad_call_button_padding">20dp</dimen>
+    <dimen name="keypad_call_button_size">95dp</dimen>
+    <dimen name="keypad_call_button_margin_bottom">135dp</dimen>
     
     <!-- Delete button -->
-    <dimen name="keypad_delete_button_size">56dp</dimen>
-    <dimen name="keypad_delete_button_margin_start">36dp</dimen>
+    <dimen name="keypad_delete_button_size">52dp</dimen>
+    <dimen name="keypad_delete_button_margin_start">34dp</dimen>
     
     <!-- Contact search result -->
-    <dimen name="keypad_contact_icon_size">40dp</dimen>
-    <dimen name="keypad_contact_name_text_size">18sp</dimen>
-    <dimen name="keypad_contact_number_text_size">16sp</dimen>
-    <dimen name="keypad_contact_margin_horizontal">48dp</dimen>
-    <dimen name="keypad_contact_margin_bottom">12dp</dimen>
-    <dimen name="keypad_contact_margin_top">20dp</dimen>
+    <dimen name="keypad_contact_icon_size">27dp</dimen>
+    <dimen name="keypad_contact_name_text_size">17.5sp</dimen>
+    <dimen name="keypad_contact_number_text_size">15.5sp</dimen>
+    <dimen name="keypad_contact_margin_top">19dp</dimen>
+    <dimen name="keypad_contact_margin_bottom">9.5dp</dimen>
     
     <!-- More results -->
-    <dimen name="keypad_more_results_icon_size">24dp</dimen>
-    <dimen name="keypad_more_results_text_size">16sp</dimen>
-    <dimen name="keypad_more_results_padding">16dp</dimen>
-    <dimen name="keypad_more_results_margin_bottom">20dp</dimen>
+    <dimen name="keypad_more_results_icon_size">23dp</dimen>
+    <dimen name="keypad_more_results_text_size">15.5sp</dimen>
+    <dimen name="keypad_more_results_padding">17dp</dimen>
+    <dimen name="keypad_more_results_margin_bottom">19dp</dimen>
+    <dimen name="keypad_more_results_min_height">54dp</dimen>
     
     <!-- Add contact button -->
-    <dimen name="keypad_add_contact_button_size">36dp</dimen>
-    <dimen name="keypad_add_contact_margin_top">20dp</dimen>
-    <dimen name="keypad_add_contact_margin_end">20dp</dimen>
-    
-    <!-- Bottom Navigation for large screens -->
-    <dimen name="bottom_nav_height">64dp</dimen>
-    <dimen name="fragment_bottom_margin">64dp</dimen>
-    <dimen name="fragment_bottom_margin_with_padding">72dp</dimen>
+    <dimen name="keypad_add_contact_button_size">31dp</dimen>
+    <dimen name="keypad_add_contact_margin_top">19dp</dimen>
+    <dimen name="keypad_add_contact_margin_end">19dp</dimen>
 </resources>

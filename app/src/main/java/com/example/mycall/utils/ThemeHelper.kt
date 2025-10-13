@@ -58,8 +58,8 @@ object ThemeHelper {
      */
     fun getThemeDisplayName(theme: String): String {
         return when (theme) {
-            THEME_LIGHT -> "Light (Sáng)"
-            THEME_DARK -> "Dark (Tối)"
+            THEME_LIGHT -> "Light"
+            THEME_DARK -> "Dark"
             THEME_SYSTEM -> "System Default"
             else -> "System Default"
         }
