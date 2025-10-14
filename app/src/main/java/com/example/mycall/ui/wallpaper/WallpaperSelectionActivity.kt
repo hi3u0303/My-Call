@@ -218,7 +218,7 @@ class WallpaperSelectionActivity : AppCompatActivity() {
      * Hiển thị Dialog xác nhận khi reset về background mặc định (Custom Dialog)
      */
     private fun showDefaultBackgroundConfirmationDialog() {
-        val defaultWallpaper = WallpaperItem(drawableName = "bg_call", name = "Default Background")
+        val defaultWallpaper = WallpaperItem(drawableName = "bg_call", name = "Default Background", isDark = false)
         
         // Tạo custom dialog với layout mới
         val dialog = Dialog(this)
