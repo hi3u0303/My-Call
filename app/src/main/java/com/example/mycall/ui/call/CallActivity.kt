@@ -1343,9 +1343,9 @@ class CallActivity : AppCompatActivity() {
             buttonMute.setImageResource(R.drawable.ic_mic_black)
             buttonSpeaker.setImageResource(R.drawable.ic_speaker_black)
             buttonHold.setImageResource(R.drawable.ic_pause_black)
-            buttonAdd.setImageResource(R.drawable.ic_add_contact_black)
-            buttonEndCall.setImageResource(R.drawable.ic_call_outgoing_black)
-            buttonKeypad.setImageResource(R.drawable.ic_keypad_black)
+            buttonAdd.setImageResource(R.drawable.ic_add_contact)
+            buttonEndCall.setImageResource(R.drawable.ic_call_outgoing)
+            buttonKeypad.setImageResource(R.drawable.ic_keypad)
             
             // Sử dụng background màu xám trắng
             buttonMute.setBackgroundResource(R.drawable.button_selector_light)

@@ -1009,15 +1009,15 @@ class IncomingCallActivity : AppCompatActivity() {
      */
     private fun applyTextColorTheme(isDark: Boolean) {
         val primaryTextColor = if (isDark) {
-            ContextCompat.getColor(this, R.color.text_light_theme_primary)  // Màu cho nền sáng
+            ContextCompat.getColor(this, R.color.text_dark_theme_primary)  // Màu cho nền sáng
         } else {
-            ContextCompat.getColor(this, R.color.text_dark_theme_primary)  // Màu cho nền tối
+            ContextCompat.getColor(this, R.color.text_light_theme_primary)  // Màu cho nền tối
         }
         
         val secondaryTextColor = if (isDark) {
-            ContextCompat.getColor(this, R.color.text_light_theme_secondary)  // Màu phụ cho nền sáng
+            ContextCompat.getColor(this, R.color.text_dark_theme_secondary)  // Màu phụ cho nền sáng
         } else {
-            ContextCompat.getColor(this, R.color.text_dark_theme_secondary)  // Màu phụ cho nền tối
+            ContextCompat.getColor(this, R.color.text_light_theme_secondary)  // Màu phụ cho nền tối
         }
         
         // Áp dụng màu cho các TextView
@@ -1032,9 +1032,10 @@ class IncomingCallActivity : AppCompatActivity() {
         // Thay đổi nền của activity dựa trên theme
         val rootLayout = findViewById<androidx.constraintlayout.widget.ConstraintLayout>(R.id.root_layout)
         val overlayColor = if (isDark) {
-            ContextCompat.getColor(this, R.color.background_light_theme_overlay)  // Overlay sáng cho nền sáng
-        } else {
             ContextCompat.getColor(this, R.color.background_dark_theme_overlay)  // Overlay tối cho nền tối
+
+        } else {
+            ContextCompat.getColor(this, R.color.background_light_theme_overlay)  // Overlay sáng cho nền sáng
         }
         
         // Áp dụng overlay màu lên root layout
